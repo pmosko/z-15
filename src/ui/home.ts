@@ -8,7 +8,8 @@ import { today, type App } from './app';
 import { canCorrect, correct, describePeriods } from './care';
 import { daysBar, legend } from './check';
 import { downloadAgain } from './create';
-import { button, h, link } from './dom';
+import { button, h, link, tip } from './dom';
+import { TIPS } from './tips';
 import { startSession, unfinished } from './session';
 
 /** 60 dni, a 30, gdy w roku nie było i nie będzie opieki nad dzieckiem do 14 lat. */
@@ -32,9 +33,9 @@ export function renderHome(root: HTMLElement, app: App) {
 
   const limit = yearLimit(s, year), used = usage(s, year).all.total;
   root.append(h('section', { className: 'days', 'aria-labelledby': 'days' }, h('div', { className: 'actions between' }, h('h2', { id: 'days' }, `Dni opieki w ${year}`), h('p', { className: 'left' }, used > limit ? `${used - limit} ponad limit ${limit}` : 'zostało ', used > limit ? null : h('strong', {}, `${limit - used} z ${limit}`))),
-    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), link('Dopisz dni spoza aplikacji', '#/dni', 'btn'))));
+    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), tip(link('Dopisz dni spoza aplikacji', '#/dni', 'btn'), TIPS.days))));
 
   root.append(h('section', { 'aria-labelledby': 'recent' }, h('h2', { id: 'recent' }, 'Ostatnie wnioski'), records.length ? h('ul', { className: 'entries' }, ...records.slice(0, 3).map((r) => h('li', {},
     h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, `z ${formatPl(r.draft.date)}`)),
-    h('div', { className: 'actions' }, canCorrect(s, r) && button('Popraw', () => correct(app, r)), button('PDF', () => void downloadAgain(app, r)))))) : h('p', { className: 'muted' }, 'Tu pojawią się wnioski, które utworzysz.')));
+    h('div', { className: 'actions' }, canCorrect(s, r) && tip(button('Popraw', () => correct(app, r)), TIPS.correct), tip(button('PDF', () => void downloadAgain(app, r)), TIPS.pdf))))) : h('p', { className: 'muted' }, 'Tu pojawią się wnioski, które utworzysz.')));
 }

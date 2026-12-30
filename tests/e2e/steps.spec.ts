@@ -37,7 +37,7 @@ test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
 });
 test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
-  await expect(box.locator('.need')).toHaveCount(0); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveText([/suma kontrolna/]);
+  await expect(box.locator('.judge')).toHaveText(/suma kontrolna|w kalendarzu/); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveCount(0);
 });
 test('nowe dziecko: dni, dziecko, druk', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Krok 1 z 3')).toBeVisible(); await setPeriod(page, '2027-01-07'); await next(page);

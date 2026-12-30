@@ -1,6 +1,6 @@
 import { FIELDS } from '../pdf/fields';
 import { digits } from './identifiers';
-import { ROWS, activeRecords, usage } from './ledger';
+import { ROWS, activeRecords, relativesKnown } from './ledger';
 import type { Draft, Extra, FieldKey, State, YesNo } from './types';
 
 /** Części druku o ludziach, których aplikacja nie zna: małżonek spoza rodziców i inni krewni. */
@@ -53,7 +53,7 @@ export function firstMissing(d: Draft, part: ExtraPart): FieldKey | null {
 export function carriedExtra(s: State, childId: string, year: number): Extra | undefined {
   const last = activeRecords(s).filter((r) => r.draft.childId === childId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
   // Krewny, który w tym roku nic nie brał, nie może trafić na druk przez zapomnienie.
-  return identityOnly(last?.draft.extra, usage(s, year).other.total > 0);
+  return identityOnly(last?.draft.extra, relativesKnown(s, year));
 }
 export function identityOnly(e: Extra | undefined, relatives: boolean): Extra | undefined {
   const text = Object.fromEntries(Object.entries(e?.text ?? {}).filter(([k]) => (k.startsWith('spouse.') || relatives) && !isExtraDays(k)));

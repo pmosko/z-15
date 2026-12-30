@@ -3,7 +3,7 @@ import { makeNip, makeNrb, makePesel } from './ids';
 export const NIP = makeNip('123456785');
 export const NIP2 = makeNip('987654321');
 export const ACCOUNT = makeNrb('101000000000123456789012');
-export const PESEL = { me: makePesel('1990-05-17', '1111'), parent: makePesel('1991-08-02', '2222'), ola: makePesel('2021-06-01', '3333'), jan: makePesel('2019-02-03', '4444') };
+export const PESEL = { me: makePesel('1990-05-17', '1111'), parent: makePesel('1991-08-02', '2222'), ola: makePesel('2021-06-01', '3332'), jan: makePesel('2019-02-03', '4443') };
 export const noDays = () => ({ a: 0, b: 0, c: 0 });
 export const child = (o: Partial<Child> = {}): Child => ({
   id: 'ola', firstName: 'Ola', lastName: 'Kowalska', identity: { pesel: PESEL.ola, birthDate: '', document: '' },

@@ -1,7 +1,7 @@
 import { careYear, printableDays, suggestedParentDays } from '../domain/answers';
 import { eachDay, yearOf } from '../domain/dates';
 import { extraStarted, firstMissing } from '../domain/extra';
-import { ROWS, samePayer, sumDays, usage } from '../domain/ledger';
+import { ROWS, relativesKnown, samePayer, sumDays, usage } from '../domain/ledger';
 import { limitCheck } from '../domain/limits';
 import { info, plural, warn, type Validator } from './context';
 
@@ -33,7 +33,7 @@ const together: Validator = ({ state, draft, days }) => {
 };
 const relatives: Validator = ({ state, draft }) =>
 {
-  const year = careYear(draft), took = usage(state, year).other.total > 0;
+  const year = careYear(draft), took = relativesKnown(state, year);
   const half = (['rel1', 'rel2'] as const).filter((p) => extraStarted(draft, p) && firstMissing(draft, p));
   if (!half.length && (!took || !firstMissing(draft, 'rel1') || !firstMissing(draft, 'rel2'))) return [];
   // Pierwsza część dotyczy opieki nad tym dzieckiem, druga opieki nad kimś innym.

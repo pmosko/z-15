@@ -35,13 +35,13 @@ const household: Validator = ({ full, birth, days }) => {
   }
   return out;
 };
-const answers: Validator = ({ full, state, child }) => {
+const answers: Validator = ({ full, state, child, birth }) => {
   const q: [string, boolean, string][] = [
     ['child.disability.yes', full.disability === null, 'orzeczenie o niepełnosprawności dziecka'], ['decl.household.yes', full.household === null, 'czy domownik może zapewnić opiekę'],
     ['decl.shared.yes', full.shared === null && !!child, 'wspólne gospodarstwo'], ['decl.payer.yes', full.payerChange === null, 'zmiana pracodawcy'],
     ['parent.received.yes', full.parentReceived === null && !!child && !child.otherParentUnknown && state.parents.some((p) => p.id === child.otherParentId), 'zasiłek drugiego rodzica'],
   ];
-  return q.filter(([, empty]) => empty).map(([k, , n]) => warn('answer-missing', k, `Brak odpowiedzi: ${n}.`));
+  return q.filter(([, empty]) => empty).map(([k, , n]) => warn('answer-missing', k, `Brak odpowiedzi: ${n}.${k === 'decl.shared.yes' && !birth ? ' Wyliczymy ją sami, gdy PESEL dziecka będzie poprawny.' : ''}`));
 };
 const disability: Validator = ({ full, child }) =>
   child?.lastDisabilityAnswer && full.disability && full.disability !== child.lastDisabilityAnswer

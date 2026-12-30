@@ -19,8 +19,10 @@ export function check(app: App): Checked {
   const warnings = validate({ state: s, draft: d, answers, today: today(), replacesId: null }).filter((w) => w.code !== 'disability-changed' || before || !ses.recordId);
   return { s, d, answers, warnings };
 }
-export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, w.message, ...more);
+export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, h('span', {}, w.message), ...more);
 
+/** Te błędy pole z numerem opisuje samo, także poza wnioskiem. */
+const JUDGED = new Set(['checksum', 'zus-account', 'foreign-account']);
 const HINT = 'Uzupełnij albo zostaw do sprawdzenia na druku';
 /** Uwagi przy polach. `missing` włącza też te o pustych polach. Pola, w którym ktoś właśnie pisze, nie poprawiamy. */
 export function markFields(root: HTMLElement, { answers, warnings }: Checked, missing: boolean) {
@@ -29,7 +31,7 @@ export function markFields(root: HTMLElement, { answers, warnings }: Checked, mi
   if (typing && root.contains(typing) && typing.tagName !== 'FIELDSET' && document.activeElement instanceof HTMLInputElement) typing.querySelector(':scope > .need')?.remove();
   const boxes = [...root.querySelectorAll<HTMLElement>('[data-key]')].filter((b) => !b.contains(document.activeElement) || !(document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'text'));
   for (const box of boxes) {
-    const key = box.dataset.key!, w = warnings.find((x) => x.field && (x.field === key || (box.tagName === 'FIELDSET' && x.field.startsWith(`${key}.`))) && x.level === 'warning');
+    const key = box.dataset.key!, w = warnings.find((x) => x.field && (x.field === key || (box.tagName === 'FIELDSET' && x.field.startsWith(`${key}.`))) && x.level === 'warning' && !(box.querySelector('.count, .judge') && !isMissing(x, answers) && JUDGED.has(x.code)));
     const text = !w ? '' : isMissing(w, answers) ? (missing ? HINT : '') : w.message;
     let note = box.querySelector<HTMLElement>(':scope > .need');
     const target = box.tagName === 'FIELDSET' ? box : box.querySelector('input, textarea');

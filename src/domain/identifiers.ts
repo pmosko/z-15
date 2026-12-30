@@ -12,6 +12,27 @@ export function birthDateFromPesel(s: string): IsoDate | null {
   const d = `${year}-${String(mm % 20).padStart(2, '0')}-${s.slice(4, 6)}`;
   return existsInCalendar(d) ? d : null;
 }
+export type PeselProblem = 'length' | 'date' | 'checksum';
+export function peselProblem(s: string): PeselProblem | null {
+  if (!/^\d{11}$/.test(s)) return 'length';
+  return birthDateFromPesel(s) === null ? 'date' : isValidPesel(s) ? null : 'checksum';
+}
+export const sexFromPesel = (s: string): 'male' | 'female' | null => (isValidPesel(s) ? (Number(s[9]) % 2 ? 'male' : 'female') : null);
+/** Jeden opis dla pola i dla druku; `whose` np. „dziecka”. */
+export function peselMessage(s: string, whose = ''): string | null {
+  const name = `PESEL${whose ? ` ${whose}` : ''}`;
+  switch (peselProblem(s)) {
+    case null: return null;
+    case 'length': return `${name} ma 11 cyfr, a wpisano ${s.length}.`;
+    case 'date': return `${name} zawiera datę, której nie ma w kalendarzu. Sprawdź pierwsze sześć cyfr.`;
+    case 'checksum': return `${name}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`;
+  }
+}
+export function accountMessage(s: string): string | null {
+  if (s.length !== 26) return `Numer konta ma 26 cyfr, a wpisano ${s.length}.`;
+  if (isZusContributionAccount(s)) return 'To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.';
+  return isValidNrb(s) ? null : 'Numer konta: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.';
+}
 export function isValidPesel(s: string): boolean {
   if (birthDateFromPesel(s) === null) return false;
   return (10 - (weighted(s, [1, 3, 7, 9, 1, 3, 7, 9, 1, 3]) % 10)) % 10 === Number(s[10]);

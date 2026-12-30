@@ -4,7 +4,8 @@ import { birthDateOf } from '../domain/identifiers';
 import { AGE } from '../domain/care';
 import { today, type App } from './app';
 import { check, counter, markFields, warningItem } from './check';
-import { afterPress, button, choice, h, link } from './dom';
+import { afterPress, button, choice, h, link, tip } from './dom';
+import { TIPS } from './tips';
 import { VIEWS, type FieldContext } from './fields/index';
 import { groupOf, isMissing, GROUP, type GroupId } from './groups';
 import { hashOf, type Step } from './router';
@@ -59,7 +60,7 @@ export function stepForm(app: App, step: Form): HTMLElement {
     });
     if (id === 'parentCare') ctx.live(() => { const s = app.store.get(), child = s.children.find((x) => x.id === app.session!.draft.childId); card.hidden = !child || child.otherParentUnknown || !s.parents.some((p) => p.id === child.otherParentId); });
   }
-  const reset = button('Zacznij od nowa', () => app.restart(), 'btn quiet reset');
+  const reset = tip(button('Zacznij od nowa', () => app.restart(), 'btn quiet reset'), TIPS.restart);
   ctx.live(() => { reset.hidden = !unfinished(app.session); });
   const mark = () => {
     const c = check(app), tried = app.session!.tried.includes(step);

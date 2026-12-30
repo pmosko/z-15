@@ -90,7 +90,7 @@ test('telefon poziomo ma układ telefonu', async ({ page }, info) => {
   await expect(page.getByRole('button', { name: 'Powiększ' })).toBeVisible(); expect((await sheet.boundingBox())!.width).toBeGreaterThan(700);
 });
 test('uwaga przy polu jest z nim połączona dla czytnika ekranu', async ({ page }) => {
-  await open(page, baseState({ applicant: { ...baseState().applicant, identity: { pesel: '12345678901', birthDate: '', document: '' } } })); await toForm(page, '2027-01-07'); await page.getByRole('button', { name: 'Strona 1' }).click(); await field(page, 'me.lastName').click(); await expect(dialog(page).getByLabel('PESEL', { exact: true })).toHaveAccessibleDescription(/suma kontrolna/);
+  await open(page, baseState({ applicant: { ...baseState().applicant, identity: { pesel: '12345678901', birthDate: '', document: '' } } })); await toForm(page, '2027-01-07'); await page.getByRole('button', { name: 'Strona 1' }).click(); await field(page, 'me.lastName').click(); await expect(dialog(page).getByLabel('PESEL', { exact: true })).toHaveAccessibleDescription(/której nie ma w kalendarzu/);
 });
 test('zmiana w drugiej karcie nie zamyka okienka', async ({ page, context }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'household'); const b = await context.newPage(); await b.goto('./#/dane/ty'); await b.getByLabel('Telefon', { exact: true }).fill('111'); await page.waitForTimeout(300); await expect(dialog(page)).toBeVisible(); await done(page); await page.getByRole('button', { name: 'Strona 1' }).click(); await expect(field(page, 'me.phone')).toHaveText('111');

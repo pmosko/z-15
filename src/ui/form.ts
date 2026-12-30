@@ -13,7 +13,8 @@ import { isPhone, type App } from './app';
 import { check, counter, warningItem, type Checked } from './check';
 import { createPdf } from './create';
 import { openGroup } from './dialog';
-import { button, h, link } from './dom';
+import { button, h, link, tip } from './dom';
+import { TIPS } from './tips';
 import { VIEWS } from './fields/index';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
 import { preview } from './pdf';
@@ -27,12 +28,12 @@ const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 const question = (key: FieldKey) => key.replace(/\.(yes|no|unchanged)$/, '');
 
 /** Pole druku jako przycisk, ustawiony tam, gdzie wpis stanie w PDF. */
-function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean, missing: boolean): HTMLButtonElement {
+function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean, missing: boolean, wrong: boolean): HTMLButtonElement {
   const [x0, y0, x1, y1] = f.rect as [number, number, number, number], days = isDays(f), text = f.kind === 'check' ? (checked ? '✕' : '') : placed?.text ?? '';
   const left = days ? x0 - 12 : x0, width = days ? 51 : x1 - x0;
   const say = f.kind === 'check' ? (checked ? 'zaznaczone' : 'niezaznaczone') : text.replaceAll('\n', ' ') || 'puste';
   const comb = f.maxLength !== null && !days;
-  const b = h('button', { type: 'button', className: `f ${f.kind === 'check' ? 'box' : days ? 'mid' : comb ? 'comb' : isMultiline(f.key) ? 'multi' : 'line'}${missing ? ' missing' : ''}`, 'data-key': f.key, 'aria-label': `${fieldName(f.key)}: ${say}, zmień` },
+  const b = h('button', { type: 'button', className: `f ${f.kind === 'check' ? 'box' : days ? 'mid' : comb ? 'comb' : isMultiline(f.key) ? 'multi' : 'line'}${missing ? ' missing' : ''}${wrong ? ' wrong' : ''}`, 'data-key': f.key, 'aria-label': `${fieldName(f.key)}: ${say}${wrong ? ', do poprawy' : ''}, zmień` },
     ...(comb ? [...text].map((c) => h('span', {}, c)) : [text]));
   b.style.left = pct(left, size.width); b.style.top = pct(size.height - y1, size.height); b.style.width = pct(width, size.width); b.style.height = pct(y1 - y0, size.height);
   b.style.fontSize = `${((placed?.size ?? 10) / size.width) * 100}cqw`;
@@ -48,12 +49,14 @@ function redraw(box: Element, content: unknown, make: () => Node[]) {
   drawn.set(box, sign); box.replaceChildren(...make());
 }
 
+/** Uwagi o konkretnym, źle wpisanym polu; pozostałe dotyczą całego wniosku. */
+const WRONG = new Set(['checksum', 'zus-account', 'foreign-account', 'sex-mismatch', 'duplicate-pesel', 'postcode', 'days-range', 'date-order', 'text-too-long', 'glyph-missing']);
 const SAID: Record<YesNo, string> = { yes: 'TAK', no: 'NIE' };
 /** Oświadczenia, które aplikacja zaznaczyła za użytkownika. Podpisuje je on, więc musi je zobaczyć. */
 function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
   const d = resolve(s, draft), child = childOf(s, d), v = (x: YesNo | null) => (x ? SAID[x] : 'brak odpowiedzi');
   return [
-    ['disability', 'Dziecko ma orzeczenie', v(d.disability)], ['household', 'Domownik może się zająć dzieckiem', v(d.household)], ['shared', 'Wspólne gospodarstwo z dzieckiem powyżej 14 lat', v(d.shared)],
+    ['disability', 'Dziecko ma orzeczenie', v(d.disability)], ['household', 'Domownik może się zająć dzieckiem', v(d.household)], ['shared', 'Wspólne gospodarstwo z dzieckiem powyżej 14 lat', d.shared === null && child ? 'czeka na PESEL dziecka' : v(d.shared)],
     ['payerChange', `Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? 'brak odpowiedzi' : { unchanged: 'nie zmieniałem', no: 'zmieniłem, bez zasiłku', yes: 'zmieniłem i brałem zasiłek' }[d.payerChange]],
     ['parentCare', `Drugi rodzic brał zasiłek w ${careYear(d)}\u00a0r.`, child?.otherParentUnknown ? 'nie dotyczy' : v(d.parentReceived)],
   ];
@@ -81,12 +84,13 @@ export function renderForm(root: HTMLElement, app: App) {
   function drawPage() {
     const empty = new Set(now.warnings.filter((w) => isMissing(w, now.answers)).map((w) => question(w.field ?? 'child.firstName')));
     const held = layer.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
+    const bad = new Set([...now.warnings, ...fitted].filter((w) => WRONG.has(w.code)).map((w) => w.field));
     const all = GROUPS.filter((g) => g.page === page).flatMap((g) => g.keys).map((k) => FIELDS.find((f) => f.key === k)!).map((f) => {
       const raw = now.answers.text[f.key], text = raw === undefined ? undefined : placed?.get(f.key) ?? { key: f.key, text: raw, size: isMultiline(f.key) ? 9 : 10 };
-      return { f, text, on: now.answers.checks.includes(f.key), missing: empty.has(question(f.key)) };
+      return { f, text, on: now.answers.checks.includes(f.key), missing: empty.has(question(f.key)), wrong: bad.has(f.key) };
     });
-    redraw(layer, all, () => all.map(({ f, text, on, missing }) => {
-      const b = fieldButton(f, text, on, missing);
+    redraw(layer, all, () => all.map(({ f, text, on, missing, wrong }) => {
+      const b = fieldButton(f, text, on, missing, wrong);
       b.addEventListener('click', () => edit(groupOf(f.key).id, f.key));
       return b;
     }));
@@ -96,7 +100,7 @@ export function renderForm(root: HTMLElement, app: App) {
     const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = [...now.warnings, ...fitted].filter((w) => w.level === 'warning').length;
     title.textContent = missing.length ? `Do uzupełnienia: ${missing.length}` : 'Wszystko wypełnione';
     redraw(todo, missing.map((m) => m.key), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, `str. ${m.group.page}`)))));
-    redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn quiet', onclick: () => goTo(w.field!) }, 'Pokaż') : null)));
+    redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn show', 'aria-label': `Pokaż na druku: ${fieldName(w.field)}`, onclick: () => goTo(w.field!) }, 'Pokaż') : null)));
     const answers = declarations(now);
     redraw(said, answers, () => answers.map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
     days.replaceChildren(...counter(now));
@@ -141,11 +145,11 @@ export function renderForm(root: HTMLElement, app: App) {
   root.append(h('div', { className: 'form' },
     h('div', { className: 'side' }, h('h1', {}, child?.firstName ? `Wniosek: ${child.firstName}` : 'Wniosek Z-15'),
       correctingNote(ses),
-      h('p', { className: 'lead' }, 'Żółte pola są puste. Każde pole na druku możesz kliknąć i zmienić.'),
+      h('p', { className: 'lead' }, 'Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.'),
       aside,
       h('details', { className: 'more', open: true }, h('summary', {}, 'Sprawdź odpowiedzi'), h('p', {}, 'Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.'), said),
       days, date, save, status,
-      h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), button('Zacznij od nowa', () => app.restart(), 'btn quiet'))),
+      h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), tip(button('Zacznij od nowa', () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper));
   paper.append(h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom), frame,
       h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))));

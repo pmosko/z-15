@@ -28,7 +28,7 @@ export function ask<T>(title: string, text: string, choices: [string, T][]): Pro
 /** Okienko edycji jednej części druku. Wszystko zapisuje się od razu, więc zamknięcie niczego nie cofa. */
 export function openGroup(app: App, id: GroupId, focusKey: string | null, sheet: HTMLElement | null, back: () => void): void {
   const g = GROUP.get(id)!, off: (() => void)[] = [], body = h('div', { className: 'stack' });
-  const d = h('dialog', { className: 'edit', 'aria-labelledby': 'edit-title' }, h('div', { className: 'inner' }, h('h2', { id: 'edit-title' }, g.title), body,
+  const d = h('dialog', { className: 'edit', 'aria-labelledby': 'edit-title' }, h('div', { className: 'inner' }, h('h2', { id: 'edit-title' }, g.title), h('div', { className: 'scroll' }, body),
     h('div', { className: 'foot' }, h('small', {}, savesTo(g, !!app.session?.payer)), button('Gotowe', () => d.close(), 'btn primary'))));
   body.append(...VIEWS[id]({ app, live: (fn) => { fn(); off.push(app.live(fn)); } }));
   const marks = () => markFields(body, check(app), false);

@@ -1,4 +1,7 @@
 import { careYear, childOf, resolve } from '../../domain/answers';
+import { AGE } from '../../domain/care';
+import { ageOn, eachDay } from '../../domain/dates';
+import { birthDateOf } from '../../domain/identifiers';
 import { zeroDays } from '../../domain/ledger';
 import type { Draft, Row, RowDays, State, YesNo } from '../../domain/types';
 import { effective, workState } from '../session';
@@ -34,8 +37,12 @@ export const householdView: FieldView = (c) => {
     h('details', {}, h('summary', {}, 'Kto się nie liczy jako domownik?'), h('p', {}, 'Osoba chora, całkowicie niezdolna do pracy, niesprawna ze względu na wiek, odpoczywająca po nocnej zmianie, prowadząca działalność albo niezobowiązana prawnie do opieki, która jej odmawia. Wtedy zaznacz Nie.')), 'decl.household').el, days];
 };
 export const sharedView: FieldView = (c) => {
-  const q = choice('Czy mieszkasz we wspólnym gospodarstwie z dzieckiem powyżej 14 lat, na które składasz wniosek?', YES_NO, null, (v) => c.app.setDraft({ shared: v }), h('small', {}, 'Dla młodszego dziecka zostaw Nie.'), 'decl.shared');
-  c.live(() => q.set(resolved(c).d.shared));
+  const why = h('small', {}), q = choice('Czy mieszkasz we wspólnym gospodarstwie z dzieckiem powyżej 14 lat, na które składasz wniosek?', YES_NO, null, (v) => c.app.setDraft({ shared: v }), why, 'decl.shared');
+  c.live(() => {
+    const { s, d } = resolved(c), child = childOf(s, d), birth = child ? birthDateOf(child.identity) : null, older = !!birth && d.periods.flatMap(eachDay).some((x) => ageOn(birth, x) >= AGE.sick);
+    q.set(d.shared);
+    why.textContent = !birth ? 'Odpowiedź wyliczymy sami, gdy PESEL albo data urodzenia dziecka będzie poprawna. Dla dziecka do 14 lat zaznacza się NIE.' : older ? 'Dziecko ma co najmniej 14 lat, więc odpowiedź bierzemy z jego danych.' : 'Dziecko nie ma 14 lat, więc pytanie go nie dotyczy i zaznaczamy NIE.';
+  });
   return [q.el];
 };
 export const payerChangeView: FieldView = (c) => {

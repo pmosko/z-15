@@ -1,6 +1,7 @@
 import type { Applicant, Child, Identity, Person } from '../../domain/types';
 import { choice, h, numberField, textField } from '../dom';
 import { newId } from '../app';
+import { judgeAccount, judgePesel } from '../judge';
 import { blankIdentity, childNow, editChild, editPerson, parentNow, state, type FieldView } from './context';
 
 type Kind = 'pesel' | 'document';
@@ -9,7 +10,7 @@ export function identityFields(prefix: string, i: Identity, commit: (i: Identity
   let now = i, kind: Kind = !i.pesel && (i.birthDate || i.document) ? 'document' : 'pesel';
   const box = h('div', { className: 'grid' }), put = (o: Partial<Identity>) => { now = { ...now, ...o }; commit(now); };
   const draw = () => box.replaceChildren(...(kind === 'pesel'
-    ? [numberField('PESEL', now.pesel, [11], (v) => put({ pesel: v }), { key: `${prefix}.pesel` })]
+    ? [numberField('PESEL', now.pesel, [11], (v) => put({ pesel: v }), { key: `${prefix}.pesel`, judge: judgePesel })]
     : [textField('Data urodzenia', now.birthDate, (v) => put({ birthDate: v }), { type: 'date', key: `${prefix}.birthDate` }), textField('Rodzaj, seria i numer dokumentu', now.document, (v) => put({ document: v }), { key: `${prefix}.document` })]));
   draw();
   const pick = choice<Kind>('Numer PESEL', [['pesel', mine ? 'Mam' : 'Ma'], ['document', mine ? 'Nie mam' : 'Nie ma']], kind, (v) => { kind = v; put(v === 'pesel' ? { birthDate: '', document: '' } : { pesel: '' }); draw(); });
@@ -30,7 +31,7 @@ export const addressView: FieldView = ({ app }) => {
     textField('Telefon', a.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: 'Dobrowolny', key: 'me.phone' }))];
 };
 export const accountView: FieldView = ({ app }) => [
-  numberField('Numer konta', app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? 'Druk mieści tylko polski numer konta (26 cyfr), więc zagranicznego nie wpisałem. Ustal z pracodawcą, jak go podać.' : null), hint: 'Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.', wide: true, key: 'account' })];
+  numberField('Numer konta', app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { judge: judgeAccount, refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? 'Druk mieści tylko polski numer konta (26 cyfr), więc zagranicznego nie wpisałem. Ustal z pracodawcą, jak go podać.' : null), hint: 'Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.', wide: true, key: 'account' })];
 
 const RELATIONS = ['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej'];
 const OTHER = 'Inne, wpiszę';

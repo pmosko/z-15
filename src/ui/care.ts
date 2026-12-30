@@ -5,7 +5,8 @@ import { deleteRecord, firstDay } from '../domain/records';
 import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domain/types';
 import { newId, today, type App } from './app';
 import { downloadAgain } from './create';
-import { button, choice, confirmButton, h, selectField, textField } from './dom';
+import { button, choice, confirmButton, h, selectField, textField, tip } from './dom';
+import { TIPS } from './tips';
 import { daysInputs } from './fields/answers';
 import { sessionFor } from './session';
 
@@ -32,10 +33,10 @@ export function renderCare(root: HTMLElement, app: App) {
     records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
       h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? 'zastąpiony, nie liczy się' : `${draftDays(r.draft, childBirth(s, r)).length} dni · z ${formatPl(r.draft.date)}`)),
       h('div', { className: 'actions' },
-        s.children.some((c) => c.id === r.draft.childId) && button('Użyj ponownie', () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 1 }), 'btn quiet'),
-        !r.replacedBy && canCorrect(s, r) && button('Popraw', () => correct(app, r), 'btn quiet'),
-        button('PDF', () => void downloadAgain(app, r), 'btn quiet'),
-        confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => deleteRecord(x, r.id)); app.refresh(); })))))
+        s.children.some((c) => c.id === r.draft.childId) && tip(button('Użyj ponownie', () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 1 }), 'btn quiet'), TIPS.reuse),
+        !r.replacedBy && canCorrect(s, r) && tip(button('Popraw', () => correct(app, r), 'btn quiet'), TIPS.correct),
+        tip(button('PDF', () => void downloadAgain(app, r), 'btn quiet'), TIPS.pdf),
+        tip(confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => deleteRecord(x, r.id)); app.refresh(); }), TIPS.remove)))))
       : h('p', { className: 'muted' }, 'Tu pojawią się utworzone wnioski.')));
 
   root.append(h('section', { className: 'card' }, h('h2', {}, 'Dni spoza aplikacji'),

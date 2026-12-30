@@ -1,6 +1,6 @@
 import { spouseSection } from '../domain/answers';
 import { EXTRA_KEYS, EXTRA_PARTS, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
-import { digits, isValidNip, isValidNrb, isValidPesel, isValidRegon, isZusContributionAccount } from '../domain/identifiers';
+import { accountMessage, digits, isValidNip, isValidPesel, isValidRegon, isZusContributionAccount, peselMessage, sexFromPesel } from '../domain/identifiers';
 import type { Person } from '../domain/types';
 import { info, warn, type Validator } from './context';
 
@@ -10,7 +10,7 @@ const people: Validator = ({ state, child }) => {
   return list.flatMap(([key, whose, p]) => {
     if (!p) return [];
     const { pesel, birthDate, document } = p.identity;
-    if (digits(pesel)) return isValidPesel(digits(pesel)) ? [] : [warn('checksum', `${key}.pesel`, `PESEL ${whose}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`)];
+    if (digits(pesel)) { const bad = peselMessage(digits(pesel), whose); return bad ? [warn('checksum', `${key}.pesel`, bad)] : []; }
     return birthDate && document.trim() ? [] : [warn('identity-missing', `${key}.pesel`, `Brakuje numeru PESEL (${whose}). Bez niego druk wymaga daty urodzenia i dokumentu tożsamości.`)];
   });
 };
@@ -26,9 +26,8 @@ const account: Validator = ({ state: { applicant } }) => {
   const raw = applicant.account.replace(/[\s\u00A0]/g, ''), d = digits(raw);
   if (!raw) return [info('no-account', 'account', 'Nie podano konta. Jeśli zasiłek wypłaca ZUS, przyjdzie przekazem pocztowym.')];
   if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', 'Druk mieści tylko polski numer konta (26 cyfr). Ustal z pracodawcą, jak podać konto zagraniczne.')];
-  if (isZusContributionAccount(d)) return [warn('zus-account', 'account', 'To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.')];
-  if (d.length !== 26) return [warn('checksum', 'account', `Numer konta ma 26 cyfr, a wpisano ${d.length}.`)];
-  return isValidNrb(d) ? [] : [warn('checksum', 'account', 'Numer konta: suma kontrolna się nie zgadza.')];
+  const bad = accountMessage(d);
+  return bad ? [warn(isZusContributionAccount(d) ? 'zus-account' : 'checksum', 'account', bad)] : [];
 };
 const address: Validator = ({ state: { applicant }, answers }) =>
   !answers.text['me.country'] && applicant.address.postcode.trim() && !/^\d{2}-\d{3}$/.test(applicant.address.postcode.trim())
@@ -48,8 +47,18 @@ const spouse: Validator = ({ state, child, draft }) => {
 };
 const WHOSE: Record<ExtraPart, string> = { spouse: 'małżonka', rel1: 'innego członka rodziny', rel2: 'innego członka rodziny' };
 const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => {
-  const pesel = answers.text[`${part}.pesel`], out = pesel && !isValidPesel(pesel) ? [warn('checksum', `${part}.pesel`, `PESEL ${WHOSE[part]}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`)] : [];
+  const pesel = answers.text[`${part}.pesel`], out = pesel && !isValidPesel(pesel) ? [warn('checksum', `${part}.pesel`, peselMessage(pesel, WHOSE[part])!)] : [];
   const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && !answers.text[k] && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));
   return [...out, ...days.map((k) => warn('days-range', k, 'Liczba dni musi być całkowita, od 1 do 99. Pole na druku zostanie puste.'))];
 });
-export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras];
+const SEX: Record<string, 'male' | 'female'> = { syn: 'male', pasierb: 'male', córka: 'female', pasierbica: 'female' };
+const sex: Validator = ({ child }) => {
+  const said = child && SEX[child.relationship.trim().toLocaleLowerCase('pl')], real = child && sexFromPesel(digits(child.identity.pesel));
+  return said && real && said !== real ? [warn('sex-mismatch', 'child.relationship', `Stopień pokrewieństwa to „${child.relationship.trim()}”, a PESEL dziecka należy do ${real === 'male' ? 'chłopca' : 'dziewczynki'}.`)] : [];
+};
+const PEOPLE = ['me', 'child', 'parent', 'spouse', 'rel1', 'rel2'];
+const twice: Validator = ({ answers }) => PEOPLE.flatMap((p, i) => {
+  const pesel = answers.text[`${p}.pesel`];
+  return pesel && PEOPLE.slice(0, i).some((q) => answers.text[`${q}.pesel`] === pesel) ? [warn('duplicate-pesel', `${p}.pesel`, 'Ten sam PESEL jest już wpisany przy innej osobie na tym druku.')] : [];
+});
+export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras, sex, twice];

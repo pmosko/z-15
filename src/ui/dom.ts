@@ -12,6 +12,27 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   el.append(...children.filter((c): c is Node | string => !!c));
   return el;
 }
+const bubble = h('div', { className: 'tip', role: 'tooltip', popover: 'manual' });
+let tipTimer = 0;
+const hideTip = () => { clearTimeout(tipTimer); if (bubble.isConnected && bubble.matches(':popover-open')) bubble.hidePopover(); };
+/** Dymek z wyjaśnieniem przy najechaniu i przy fokusie z klawiatury. Leży nad okienkami, więc nic go nie ucina. */
+export function tip<T extends HTMLElement>(el: T, text: string): T {
+  el.setAttribute('aria-description', text);
+  const show = () => {
+    if (!('showPopover' in bubble) || !el.isConnected) return;
+    bubble.textContent = text; if (!bubble.isConnected) document.body.append(bubble);
+    hideTip(); bubble.showPopover();
+    // Obok przycisku, a gdy nie ma miejsca, pod nim. Nad nim zwykle jest pole, które ktoś właśnie wypełnił.
+    const r = el.getBoundingClientRect(), b = bubble.getBoundingClientRect(), beside = r.right + 10 + b.width < innerWidth - 8, below = r.bottom + 8 + b.height < innerHeight;
+    bubble.style.left = `${beside ? r.right + 10 : Math.max(8, Math.min(r.left + r.width / 2 - b.width / 2, innerWidth - b.width - 8))}px`;
+    bubble.style.top = `${beside ? Math.max(8, Math.min(r.top + r.height / 2 - b.height / 2, innerHeight - b.height - 8)) : below ? r.bottom + 8 : r.top - b.height - 8}px`;
+  };
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(tipTimer); tipTimer = window.setTimeout(show, 350); } });
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(); });
+  for (const e of ['pointerleave', 'blur', 'click', 'keydown']) el.addEventListener(e, hideTip);
+  return el;
+}
+addEventListener('scroll', () => hideTip(), { passive: true, capture: true });
 let pressed = false;
 const waiting = new Set<() => void>();
 addEventListener('pointerdown', () => { pressed = true; }, true);
@@ -21,13 +42,19 @@ export const afterPress = (fn: () => void) => { if (pressed) waiting.add(fn); el
 
 /** Same cyfry, pokazane w grupach jak na umowie czy w banku. `sizes` to długości kolejnych grup. */
 export const grouped = (digits: string, sizes: number[]) => { let at = 0; return sizes.map((n) => digits.slice(at, (at += n))).filter(Boolean).join(' '); };
-export interface NumberOptions extends FieldOptions { /** Zwraca komunikat, gdy wklejonego numeru nie wolno skrócić do samych cyfr. */ refuse?: (raw: string) => string | null }
+export interface Verdict { ok: boolean; text: string }
+export interface NumberOptions extends FieldOptions { /** Ocena numeru: od razu po ostatniej cyfrze, a niepełnego po wyjściu z pola. */ judge?: (digits: string) => Verdict | null; /** Zwraca komunikat, gdy wklejonego numeru nie wolno skrócić do samych cyfr. */ refuse?: (raw: string) => string | null }
 /** Pole na numer: litery się nie wpisują, a kursor zostaje na miejscu mimo odstępów. */
 export function numberField(label: string, value: string, sizes: number[], commit: (digits: string) => void, o: NumberOptions = {}): HTMLElement {
   const max = sizes.reduce((a, b) => a + b, 0), box = textField(label, '', () => { /* zapis niżej */ }, { ...o, inputMode: 'numeric' }), input = box.querySelector('input')!, note = h('small', { className: 'count', 'aria-live': 'polite' });
   const only = (s: string) => s.replace(/\D/g, '');
   let now = '', refused: string | null = null;
-  const say = (typing: boolean) => { note.textContent = refused ?? (typing && max > 11 && now && now.length < max ? `Wpisano ${now.length} z ${max} cyfr` : ''); };
+  const say = (typing: boolean) => {
+    const verdict = !refused && now && (!typing || now.length === max) ? o.judge?.(now) ?? null : null;
+    note.textContent = refused ?? verdict?.text ?? (typing && max > 11 && now && now.length < max ? `Wpisano ${now.length} z ${max} cyfr` : '');
+    note.className = refused || (verdict && !verdict.ok) ? 'judge bad' : verdict ? 'judge good' : 'count';
+    if (note.classList.contains('bad')) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  };
   const show = (digits: string, before: number | null) => {
     now = digits; input.value = grouped(digits, sizes);
     if (before === null) return;
@@ -49,6 +76,7 @@ export function numberField(label: string, value: string, sizes: number[], commi
   });
   const leave = () => say(document.activeElement === input);
   input.addEventListener('blur', () => afterPress(leave));
+  note.id = `${input.id}n`; input.setAttribute('aria-describedby', `${input.getAttribute('aria-describedby') ?? ''} ${note.id}`.trim());
   box.append(note);
   return box;
 }

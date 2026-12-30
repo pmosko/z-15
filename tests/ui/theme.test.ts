@@ -5,7 +5,7 @@ const vars = (block: RegExp) => Object.fromEntries([...block.exec(css)![1]!.matc
 const light = vars(/:root\s*\{([^}]*)\}/), dark = { ...light, ...vars(/:root\[data-theme=dark\]\s*\{([^}]*)\}/) };
 const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
-const PAIRS = [['ink', 'bg'], ['ink', 'card'], ['muted', 'bg'], ['muted', 'card'], ['muted', 'soft'], ['ink', 'soft'], ['link', 'card'], ['link', 'bg'], ['link', 'soft'], ['on-main', 'main'], ['on-mark', 'mark'], ['on-strong', 'strong'], ['bad', 'card'], ['bad', 'bg'], ['warn', 'warn-bg']];
+const PAIRS = [['ink', 'bg'], ['ink', 'card'], ['muted', 'bg'], ['muted', 'card'], ['muted', 'soft'], ['ink', 'soft'], ['link', 'card'], ['link', 'bg'], ['link', 'soft'], ['on-main', 'main'], ['on-mark', 'mark'], ['on-strong', 'strong'], ['bad', 'card'], ['bad', 'bg'], ['warn', 'warn-bg'], ['good', 'card'], ['warn', 'card']];
 test.each([['jasny', light], ['ciemny', dark]])('kontrast tekstu w motywie: %s', (_n, v) => {
   for (const [a, b] of PAIRS) expect(ratio(v[a!]!, v[b!]!), `${a} na ${b}`).toBeGreaterThanOrEqual(4.5);
 });

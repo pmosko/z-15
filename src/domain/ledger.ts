@@ -120,14 +120,26 @@ export const plus = (...u: Used[]): Used => ({
   rows: { a: u.reduce((n, x) => n + x.rows.a, 0), b: u.reduce((n, x) => n + x.rows.b, 0), c: u.reduce((n, x) => n + x.rows.c, 0) },
   total: u.reduce((n, x) => n + x.total, 0),
 });
+/** Dni małżonka spoza rodziców i innych krewnych podane wprost na druku. */
+function typedOthers(s: State, p: Pending): RowDays {
+  const text = p.draft.extra?.text ?? {}, n = (k: string) => { const v = (text[k] ?? '').trim(); return /^\d+$/.test(v) ? Number(v) : 0; }, out = zeroDays();
+  const { marital, spouseId } = s.applicant, stranger = marital === 'married' && (spouseId === null || spouseId !== p.parentId);
+  for (const part of stranger ? ['spouse', 'rel2'] : ['rel2']) for (const r of ROWS) out[r] += n(`${part}.days.${r}`);
+  // Pierwsza część o krewnym dotyczy tego samego dziecka, więc wiersz zależy od jego wieku.
+  const child = s.children.find((c) => c.id === p.draft.childId), birth = child && birthDateOf(child.identity), day = p.draft.periods.map((x) => x.from).filter(Boolean).sort()[0];
+  out[(birth && day && rowForDay(birth, day, 'sick', p.draft.disability)) || 'a'] += n('rel1.days');
+  return out;
+}
+const others = (s: State, year: number, o: UsageOptions) => plus(...[...new Set(s.manual.filter((m) => m.who === 'other').map(personKey))].map((k) => personUsed(s, year, 'other', k, o)));
+/** Czy w historii są dni innego krewnego; dni z samego druku się tu nie liczą. */
+export const relativesKnown = (s: State, year: number): boolean => others(s, year, {}).total > 0;
 export function usage(s: State, year: number, o: UsageOptions = {}): Usage {
   const typed = typedOn(s, year, o);
   const extra = typed.reduce((m, p) => { const t = typedPrevious(p); return t ? maxDays(m, missing(t, daysAtOthers(s, year, p.payer, o))) : m; }, zeroDays());
   const me = withExtra(myDays(s, year, o).used(), extra);
-  const people = (who: 'parent' | 'other') => {
-    const keys = new Set([...s.manual.filter((m) => m.who === who).map(personKey), ...(who === 'parent' ? typed.filter(typedParent).map((p) => p.parentId ?? '') : [])]);
-    return plus(...[...keys].map((k) => personUsed(s, year, who, k, o)));
-  };
-  const parent = people('parent'), other = people('other');
+  const keys = new Set([...s.manual.filter((m) => m.who === 'parent').map(personKey), ...typed.filter(typedParent).map((p) => p.parentId ?? '')]);
+  const parent = plus(...[...keys].map((k) => personUsed(s, year, 'parent', k, o))), known = others(s, year, o);
+  // Druk podaje sumę od początku roku, więc z kilku wniosków bierzemy największą, a dni znanych z historii nie dodajemy drugi raz.
+  const declared = typed.reduce((m, p) => maxDays(m, typedOthers(s, p)), zeroDays()), other = withExtra(known, missing(declared, known.rows));
   return { me, parent, other, all: plus(me, parent, other) };
 }

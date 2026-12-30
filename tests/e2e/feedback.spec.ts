@@ -56,3 +56,34 @@ test('okresy są osobnymi kartami, daty obok siebie, usuwanie dotyczy właściwe
   await page.getByRole('button', { name: 'Usuń okres 2' }).click(); await expect(page.getByRole('group', { name: /^Okres/ })).toHaveCount(2); await expect(page.getByRole('group', { name: 'Okres 2' }).getByLabel('Pierwszy dzień')).toHaveValue('2027-01-18'); await expect(page.locator('.year .total')).toHaveText('2 z 60');
   await page.getByRole('button', { name: 'Usuń okres 1' }).click(); await expect(page.getByRole('group', { name: /^Okres/ })).toHaveCount(0); await expect(first(page)).toHaveValue('2027-01-18');
 });
+test('PESEL oceniany od razu, także w Danych: płeć i data albo co poprawić', async ({ page }) => {
+  await open(page, baseState()); await at(page, '#/dane/ty'); const card = page.getByRole('region', { name: 'Ty', exact: true }), box = card.getByLabel('PESEL', { exact: true }), note = card.locator('.judge');
+  await expect(note).toHaveText('♂ mężczyzna, ur. 17.05.1990'); await box.fill('23333333333'); await expect(note).toHaveText(/datę, której nie ma w kalendarzu/); await expect(note).toHaveClass(/bad/); await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await box.fill('900517'); await expect(note).toHaveCount(0); await box.blur(); await expect(note).toHaveText('PESEL ma 11 cyfr, a wpisano 6.');
+  await at(page, '#/dane/dzieci'); await expect(page.locator('[data-child=ola] .judge')).toHaveText('♀ dziewczynka, ur. 01.06.2021');
+});
+test('konto: suma kontrolna i nazwa banku', async ({ page }) => {
+  await open(page, baseState()); await at(page, '#/dane/ty'); const box = page.getByLabel('Numer konta'), note = page.getByRole('region', { name: 'Konto do wypłaty' }).locator('.judge'); await expect(note).toHaveText('✓ Numer poprawny: NBP');
+  await box.fill('12' + '2'.repeat(24)); await expect(note).toHaveText(/suma kontrolna się nie zgadza/);
+  await at(page, '#/dane/pracodawca'); await expect(page.locator('.judge')).toHaveText('✓ Numer poprawny'); await page.getByLabel('NIP pracodawcy').fill('1234567855'); await expect(page.locator('.judge')).toHaveText(/NIP: suma kontrolna/);
+});
+test('błędny PESEL jest na czerwono na druku, a „Pokaż” do niego prowadzi', async ({ page }) => {
+  await open(page, baseState({ children: [child({ identity: { pesel: '23333333333', birthDate: '', document: '' } })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2' }).click();
+  await expect(field(page, 'child.pesel')).toHaveClass(/wrong/); await expect(field(page, 'child.pesel')).toHaveAttribute('aria-label', /do poprawy/); await expect(page.locator('.said [data-group=shared]')).toContainText('czeka na PESEL dziecka');
+  await page.locator('.said [data-group=shared]').click(); await expect(dialog(page).getByText(/wyliczymy sami, gdy PESEL/)).toBeVisible(); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Pokaż na druku: PESEL dziecka' }).click(); await dialog(page).getByLabel('PESEL', { exact: true }).fill(baseState().children[0]!.identity.pesel); await page.keyboard.press('Escape'); await expect(field(page, 'child.pesel')).not.toHaveClass(/wrong/); await expect(page.locator('.said [data-group=shared]')).toContainText('NIE'); expect(await gaps(page)).toEqual([]);
+});
+test('dni małżonka spoza rodziców od razu wchodzą do licznika', async ({ page }) => {
+  await open(page, baseState({ applicant: { ...baseState().applicant, spouseId: null } })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await expect(page.locator('.year .total')).toHaveText('1 z 60');
+  await page.locator('.todo [data-group=spouse]').click(); await expect(dialog(page).getByText(/limit dni jest wspólny dla całej rodziny/)).toBeVisible(); await dialog(page).getByRole('group', { name: /Czy małżonek dostał/ }).getByRole('radio', { name: 'Tak' }).check(); await dialog(page).getByLabel('Dni na dzieci do 14 lat').fill('5'); await page.keyboard.press('Escape'); await expect(page.locator('.year .total')).toHaveText('6 z 60');
+});
+test('dymek przy przycisku: mysz i klawiatura, a w okienku nie jest ucięty', async ({ page }, info) => {
+  test.skip(info.project.name.endsWith('telefon'), 'dymki są dla myszy i klawiatury'); await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); const b = page.getByRole('button', { name: '+ Dodaj numer zwolnienia' }), t = page.getByRole('tooltip');
+  await b.hover(); await expect(t).toHaveText(/jeśli pamiętasz/); const over = (await t.boundingBox())!, day = (await first(page).boundingBox())!; expect(over.x > day.x + day.width || over.y > day.y + day.height || over.x + over.width < day.x || over.y + over.height < day.y || over.x > (await b.boundingBox())!.x + 100).toBe(true); expect(over.y + over.height).toBeLessThan(800); await expect(b).toHaveAccessibleDescription(/jeśli pamiętasz/); await page.mouse.move(2, 2); await expect(t).toBeHidden(); await last5(page); await expect(page.getByRole('button', { name: '+ Dodaj kolejny okres' })).toBeFocused(); await expect(t).toHaveText(/opieka miała przerwę/);
+  const r = (await t.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(0); expect(r.y).toBeGreaterThanOrEqual(0);
+});
+const last5 = async (page: import('@playwright/test').Page) => { await page.getByRole('button', { name: '+ Dodaj numer zwolnienia' }).focus(); await page.keyboard.press('Tab'); };
+test('przewijane okienko: nagłówek i „Gotowe” zawsze widać, pasek nie dotyka ramki', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 520 }); await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2' }).click(); await field(page, 'child.relationship').click(); const d = dialog(page), box = (await d.boundingBox())!, s = (await d.locator('.scroll').boundingBox())!;
+  expect(await d.locator('.scroll').evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true); expect(s.y - box.y).toBeGreaterThan(30); expect(box.y + box.height - (s.y + s.height)).toBeGreaterThan(40); await expect(d.getByRole('heading', { name: 'Dziecko' })).toBeInViewport(); await expect(d.getByRole('button', { name: 'Gotowe' })).toBeInViewport();
+});
