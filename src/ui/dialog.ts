@@ -1,18 +1,19 @@
 import { button, h } from './dom';
-import type { App } from './app';
+import { isPhone, type App } from './app';
 import { GROUP, savesTo, type GroupId } from './groups';
 import { VIEWS } from './fields/index';
 import { check, markFields } from './check';
 
 const open = new Set<HTMLDialogElement>();
+export const dialogOpen = () => open.size > 0;
 /** Zmiana ekranu zamyka okienka bez ruszania fokusu. */
 export function closeDialogs() { for (const d of [...open]) { d.returnValue = 'route'; d.close(); } }
 
 function show(d: HTMLDialogElement, onClose: () => void) {
   document.body.append(d); open.add(d);
   d.addEventListener('close', () => { open.delete(d); d.remove(); onClose(); });
-  // Kliknięcie w tło trafia w sam <dialog>, a nie w jego zawartość.
-  d.addEventListener('mousedown', (e) => { if (e.target === d) d.close(); });
+  // Tło i pasek przewijania zgłaszają się tak samo, rozróżnia je dopiero położenie.
+  d.addEventListener('mousedown', (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
   d.showModal();
 }
 /** Pytanie z dwiema odpowiedziami; null = okno zamknięte bez wyboru. */
@@ -32,7 +33,7 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, near: 
   body.append(...VIEWS[id]({ app, live: (fn) => { fn(); off.push(app.live(fn)); } }));
   const marks = () => markFields(body, check(app), false);
   off.push(app.live(marks)); marks();
-  show(d, () => { off.forEach((f) => f()); if (d.returnValue !== 'route') back(); });
+  show(d, () => { off.forEach((f) => f()); if (d.returnValue === 'route') return; if (app.settle()) app.refresh(); else back(); });
   const own = focusKey && [...body.querySelectorAll<HTMLElement>('[data-key]')].reduce<HTMLElement | null>((best, x) => (x.dataset.key === focusKey ? x : best ?? (focusKey.startsWith(`${x.dataset.key}.`) ? x : null)), null);
   ((own || body).querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? body.querySelector<HTMLElement>('input, textarea'))?.focus();
   if (near) {
@@ -43,7 +44,7 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, near: 
 }
 /** Pod klikniętym polem, nad nim albo obok, żeby było widać, co się zmienia. Na telefonie okienko leży na dole. */
 function place(d: HTMLDialogElement, near: DOMRect) {
-  if (!matchMedia('(min-width: 720px)').matches) { d.style.margin = d.style.left = d.style.top = ''; return; }
+  if (isPhone()) { d.style.margin = d.style.left = d.style.top = ''; return; }
   const { width, height } = d.getBoundingClientRect(), below = near.bottom + 8, above = near.top - height - 8, right = innerWidth - width - 16, lowest = innerHeight - height - 8;
   const fits = below <= lowest || above >= 8, left = near.left - width - 12, after = near.right + 12;
   const x = fits ? near.left : left >= 8 ? left : after <= right ? after : near.left;

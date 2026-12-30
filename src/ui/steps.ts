@@ -8,7 +8,7 @@ import { button, choice, h, link } from './dom';
 import { VIEWS, type FieldContext } from './fields/index';
 import { groupOf, isMissing, GROUP, type GroupId } from './groups';
 import { hashOf, type Step } from './router';
-import { STEPS, nextStep, prevStep, ready, sessionFor, startSession } from './session';
+import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, type Session } from './session';
 
 type Form = 1 | 2 | 3;
 const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse', 'payer', 'payerChange'] };
@@ -23,7 +23,8 @@ const NEXT: Record<Step, string> = { 1: 'dni', 2: 'dziecko', 3: 'Ty i pracodawca
 /** Sesja do pierwszego kroku, gdy żadnej nie ma. */
 export function ensureSession(app: App) {
   const s = app.store.get();
-  app.session ??= startSession(s, s.children[0]?.id ?? null, today());
+  // Nieruszony wniosek zaczynamy od nowa, bo w międzyczasie mogły dojść dane.
+  if (!app.session || (app.session.path === 'first' && !app.session.touched && !app.session.recordId)) app.session = startSession(s, s.children[0]?.id ?? null, today());
 }
 function childPick(app: App): HTMLElement | null {
   const s = app.store.get(), ses = app.session!;
@@ -34,12 +35,14 @@ function childPick(app: App): HTMLElement | null {
   }
   return choice('Na które dziecko?', s.children.map((c) => [c.id, c.firstName || 'bez imienia'] as [string, string]), ses.draft.childId, (id) => {
     // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
-    const old = app.session!.draft;
-    app.setSession({ ...sessionFor({ ...newDraft(app.store.get(), id, old.date), periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household, householdDays: old.householdDays, kind: old.kind, notes: old.notes }), touched: true });
+    // Przy poprawianiu to nadal ten sam wniosek, tylko z właściwym dzieckiem.
+    const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
+    app.setSession({ ...sessionFor({ ...newDraft(app.store.get(), id, old.date), periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household, householdDays: old.householdDays, kind: old.kind, notes: old.notes }), ...same, touched: true });
     app.refresh();
   }).el;
 }
 
+export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, `Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? ` Zostaje u pracodawcy: ${ses.payer.name || 'z tamtego dnia'}.` : ''}`) : null);
 /** Sam formularz kroku; strona startowa używa go razem z opisem aplikacji. */
 export function stepForm(app: App, step: Form): HTMLElement {
   const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);
@@ -66,11 +69,11 @@ export function stepForm(app: App, step: Form): HTMLElement {
   const back = prevStep(ses.path, step);
   root.append(h('p', { className: 'progress' }, h('strong', {}, `Krok ${at + 1} z ${steps.length}`), h('span', {}, `Dalej: ${after.join(', ')}`)),
     box, extra, h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn') : h('span'),
-      button('Dalej', () => { const now = app.session!; app.setSession({ ...now, touched: true, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
+      button('Dalej', () => { const now = app.session!; app.setSession({ ...now, touched: now.touched || !now.recordId, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
   app.live(mark); mark();
   root.addEventListener('focusout', mark);
   return root;
 }
 export function renderStep(root: HTMLElement, app: App, step: Form) {
-  root.append(h('div', { className: 'narrow' }, h('h1', {}, TITLE[step]), h('p', { className: 'lead' }, LEAD[step]), stepForm(app, step)));
+  root.append(h('div', { className: 'narrow' }, h('h1', {}, TITLE[step]), correctingNote(app.session!), h('p', { className: 'lead' }, LEAD[step]), stepForm(app, step)));
 }

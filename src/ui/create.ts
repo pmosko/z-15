@@ -18,6 +18,7 @@ function remembered(s: State, d: Draft, correcting: boolean): Partial<State> {
 }
 /** Pobiera PDF i zapisuje wniosek. `shown` to uwagi o za długim tekście, które użytkownik już widział. */
 export async function createPdf(app: App, shown: Warning[]): Promise<'done' | 'check' | 'conflict'> {
+  app.settle();
   const ses = app.session!, { s, d, answers } = check(app), child = childOf(s, d);
   const { pdf, warnings } = await makePdf(answers);
   if (warnings.length && JSON.stringify(warnings) !== JSON.stringify(shown)) return 'check';
@@ -25,13 +26,17 @@ export async function createPdf(app: App, shown: Warning[]): Promise<'done' | 'c
   const id = ses.recordId ?? newId();
   const rec: ApplicationRecord = {
     id, draft: d, payer: { ...s.payer }, parentId: !child || child.otherParentUnknown ? null : child.otherParentId, childBirthDate: child ? birthDateOf(child.identity) : null,
-    childName: child ? `${child.firstName} ${child.lastName}`.trim() : '', answers, createdAt: new Date().toISOString(), replacedBy: null,
+    childName: child ? `${child.firstName} ${child.lastName}`.trim() : '', answers, createdAt: new Date().toISOString(),
+    // Wniosek poprawiony w innej karcie nie może znów zacząć się liczyć.
+    replacedBy: app.store.get().applications.find((r) => r.id === id)?.replacedBy ?? null,
   };
   if (!app.save((x) => ({ ...saveRecord(x, rec, ses.corrects), ...remembered(x, d, !!ses.payer) }))) {
     app.notify('PDF się pobrał, ale wniosek nie trafił do historii, bo dane zmieniły się w innej karcie. Pobierz PDF jeszcze raz.');
     return 'conflict';
   }
-  app.setSession({ ...ses, recordId: id });
+  // Ktoś mógł w tym czasie zacząć inny wniosek; jego sesji nie ruszamy.
+  if (app.session?.id === ses.id) app.setSession({ ...app.session, recordId: id, touched: false });
+  else app.notify('PDF się pobrał, a wniosek jest w historii.');
   void navigator.storage?.persist?.();
   return 'done';
 }

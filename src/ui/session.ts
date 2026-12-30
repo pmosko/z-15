@@ -1,4 +1,6 @@
 import { newDraft } from '../domain/answers';
+import { identityOnly } from '../domain/extra';
+import { careYear } from '../domain/ledger';
 import { withoutRecord } from '../domain/limits';
 import { firstDay, sharesDay } from '../domain/records';
 import type { Draft, IsoDate, Payer, State } from '../domain/types';
@@ -10,15 +12,21 @@ export type Path = 'first' | 'child' | 'short';
 export const STEPS: Record<Path, readonly Step[]> = { first: [1, 2, 3, 4], child: [1, 2, 4], short: [1, 4] };
 /** `payer` jest ustawiony tylko przy poprawianiu: wniosek zostaje u pracodawcy, u którego był złożony. */
 export interface Session {
-  path: Path; step: Step; tried: Step[]; touched: boolean;
+  id: string; path: Path; step: Step; tried: Step[];
+  /** Są zmiany, których nie ma jeszcze w utworzonym PDF. */
+  touched: boolean;
   draft: Draft; recordId: string | null; corrects: string | null; payer: Payer | null;
+  /** Rok i drugi rodzic, których dotyczą odpowiedzi o dniach; inny rok albo osoba znaczy pytanie od nowa. */
+  year: number | null; parentId?: string | null;
+  /** Dzień, z którego pochodzi podpowiedziana data wniosku. */
+  day: IsoDate;
 }
 export const ready = (s: State) => s.children.length > 0 && s.applicant.lastName.trim() !== '';
 const blankPeriod = () => ({ from: '', to: '', zla: '' });
 const withPeriod = (d: Draft): Draft => (d.periods.length ? d : { ...d, periods: [blankPeriod()] });
 
 export function sessionFor(draft: Draft, path: Path = 'short'): Session {
-  return { path, step: 1, tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null };
+  return { id: crypto.randomUUID(), path, step: 1, tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null, year: null, day: draft.date };
 }
 /** `childId` = null: wniosek na dziecko, którego jeszcze nie ma w danych. */
 export function startSession(s: State, childId: string | null, today: IsoDate): Session {
@@ -29,7 +37,7 @@ export function prevStep(path: Path, step: Step): Route | null {
   const before = STEPS[path].filter((n) => n < step).at(-1);
   return before ? { page: 'step', step: before } : null;
 }
-export const unfinished = (s: Session | null): boolean => !!s && s.touched && !s.recordId;
+export const unfinished = (s: Session | null): boolean => !!s && s.touched;
 
 /** Do obliczeń nie bierzemy zupełnie pustych okresów. */
 export const effective = (ses: Session): Draft => ({ ...ses.draft, periods: ses.draft.periods.filter((p) => p.from || p.to) });
@@ -43,20 +51,48 @@ export function repeats(s: State, ses: Session): boolean {
   const r = s.applications.find((x) => x.id === ses.recordId);
   return !!r && sharesDay(r.draft, effective(ses));
 }
-export function touch(s: State, ses: Session, patch: Partial<Draft>): Session {
-  const next: Session = { ...ses, touched: true, draft: { ...ses.draft, ...patch } };
-  if (!next.recordId || !firstDay(next.draft) || repeats(s, next)) return next;
-  // Po utworzeniu PDF zupełnie inne dni to nowy wniosek, a nie poprawka tego samego.
-  return { ...next, recordId: null, corrects: null, payer: null, draft: next.payer ? { ...next.draft, payerChange: null } : next.draft };
-}
+export const touch = (ses: Session, patch: Partial<Draft>): Session => ({ ...ses, touched: true, draft: { ...ses.draft, ...patch } });
+const forgetDays = { payerChange: null, previousPayerDays: null, parentReceived: null, parentDays: null } as const;
 
+/** Po każdej zmianie danych: odpowiedź o dniach należy do konkretnej osoby, a krótka ścieżka wymaga danych. */
+export function sync(s: State, ses: Session): Session {
+  const child = s.children.find((c) => c.id === ses.draft.childId), parentId = child && !child.otherParentUnknown ? child.otherParentId : null;
+  let next = ses;
+  if (parentId !== ses.parentId) next = { ...next, parentId, draft: ses.parentId === undefined || (ses.draft.parentReceived === null && ses.draft.parentDays === null) ? next.draft : { ...next.draft, parentReceived: null, parentDays: null } };
+  if (next.path !== 'first' && !ready(s) && !next.corrects) next = { ...next, path: 'first' };
+  return next;
+}
+/**
+ * Po zakończeniu edycji dni, nigdy w trakcie: wpisywanie daty cyfra po cyfrze daje po drodze inne dni.
+ * Zupełnie inne dni po utworzeniu PDF to nowy wniosek, a inny rok to nowe odpowiedzi o dniach.
+ */
+export function settle(s: State, ses: Session, today: IsoDate): { session: Session; split: boolean } {
+  if (!firstDay(ses.draft)) return { session: ses, split: false };
+  const year = careYear(effective(ses)), split = !!ses.recordId && !repeats(s, ses);
+  if (split) {
+    const { extra, ...d } = ses.draft, kept = identityOnly(extra, false);
+    const draft: Draft = { ...d, ...forgetDays, householdDays: '', date: today, periods: d.periods.map((p) => ({ ...p, zla: '' })), ...(kept ? { extra: kept } : {}) };
+    return { session: { ...ses, id: crypto.randomUUID(), touched: true, recordId: null, corrects: null, payer: null, year, day: today, draft }, split };
+  }
+  if (ses.year === year) return { session: ses, split };
+  return { session: { ...ses, year, draft: ses.year === null ? ses.draft : { ...ses.draft, ...forgetDays } }, split };
+}
+/** Podpowiedziana data wniosku idzie za kalendarzem, wpisana ręcznie zostaje. */
+export const freshDate = (ses: Session, today: IsoDate): Session => (ses.recordId || ses.day === today ? ses : { ...ses, day: today, draft: ses.draft.date === ses.day ? { ...ses.draft, date: today } : ses.draft });
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
+/** Zapis mógł powstać w innej wersji strony: brakujące pola dostają wartości początkowe, a niepewny zapis odrzucamy. */
 export function loadSession(storage: Storage | null): Session | null {
   try {
-    const s = JSON.parse(storage?.getItem(KEY) ?? 'null') as Session | null;
-    if (!s || typeof s.draft?.childId !== 'string' || typeof s.draft.date !== 'string' || !Array.isArray(s.draft.periods) || !Object.hasOwn(STEPS, s.path) || !Array.isArray(s.tried)) return null;
-    return { ...s, draft: withPeriod(s.draft) };
+    const s = JSON.parse(storage?.getItem(KEY) ?? 'null') as Session | null, d = s?.draft;
+    if (!s || !d || typeof d.childId !== 'string' || typeof d.date !== 'string' || !Array.isArray(d.periods) || !Object.hasOwn(STEPS, s.path) || !Array.isArray(s.tried)) return null;
+    if (d.periods.some((p) => typeof p !== 'object' || !p)) return null;
+    const { extra, ...rest } = d, good = extra && typeof extra.text === 'object' && extra.text && Object.values(extra.text).every((v) => typeof v === 'string') && Array.isArray(extra.checks);
+    const draft: Draft = { ...newDraftBlank, ...rest, householdDays: text(d.householdDays), notes: text(d.notes), periods: d.periods.map((p) => ({ from: text(p.from), to: text(p.to), zla: text(p.zla) })), ...(good ? { extra } : {}) };
+    return { ...sessionFor(draft, s.path), ...s, year: s.year ?? null, draft: withPeriod(draft) };
   } catch { return null; }
 }
+const newDraftBlank: Draft = { childId: '', periods: [], kind: 'sick', date: '', household: 'no', householdDays: '', shared: null, payerChange: null, previousPayerDays: null, disability: null, parentReceived: null, parentDays: null, notes: '' };
 export function saveSession(storage: Storage | null, s: Session | null): void {
   try { if (s) storage?.setItem(KEY, JSON.stringify(s)); else storage?.removeItem(KEY); } catch { /* pamięć zablokowana: sesja żyje do odświeżenia */ }
 }

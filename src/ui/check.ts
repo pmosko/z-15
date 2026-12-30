@@ -6,7 +6,7 @@ import { limitCheck } from '../domain/limits';
 import type { Draft, FormAnswers, State, Warning } from '../domain/types';
 import { validate } from '../validators/index';
 import { today, type App } from './app';
-import { h } from './dom';
+import { h, uid } from './dom';
 import { effective, workState } from './session';
 import { isMissing } from './groups';
 
@@ -14,7 +14,10 @@ export interface Checked { s: State; d: Draft; answers: FormAnswers; warnings: W
 /** Bieżący wniosek policzony tak, jak pójdzie na druk. */
 export function check(app: App): Checked {
   const ses = app.session!, s = workState(app.store.get(), ses), d = effective(ses), answers = buildAnswers(s, d);
-  return { s, d, answers, warnings: validate({ state: s, draft: d, answers, today: today(), replacesId: null }) };
+  const before = s.applications.some((r) => r.draft.childId === d.childId);
+  // Po utworzeniu PDF „poprzednia odpowiedź” pochodzi z tego samego wniosku.
+  const warnings = validate({ state: s, draft: d, answers, today: today(), replacesId: null }).filter((w) => w.code !== 'disability-changed' || before || !ses.recordId);
+  return { s, d, answers, warnings };
 }
 export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, w.message, ...more);
 
@@ -26,8 +29,9 @@ export function markFields(root: HTMLElement, { answers, warnings }: Checked, mi
     const key = box.dataset.key!, w = warnings.find((x) => x.field && (x.field === key || (box.tagName === 'FIELDSET' && x.field.startsWith(`${key}.`))) && x.level === 'warning');
     const text = !w ? '' : isMissing(w, answers) ? (missing ? HINT : '') : w.message;
     let note = box.querySelector<HTMLElement>(':scope > .need');
-    if (!text) { note?.remove(); continue; }
-    if (!note) { note = h('small', { className: 'need' }); box.append(note); }
+    const target = box.tagName === 'FIELDSET' ? box : box.querySelector('input, textarea');
+    if (!text) { if (note) { target?.setAttribute('aria-describedby', (target.getAttribute('aria-describedby') ?? '').replace(note.id, '').trim()); note.remove(); } continue; }
+    if (!note) { note = h('small', { className: 'need', id: uid('u') }); box.append(note); target?.setAttribute('aria-describedby', `${target.getAttribute('aria-describedby') ?? ''} ${note.id}`.trim()); }
     if (note.textContent !== text) note.textContent = text;
   }
 }

@@ -4,14 +4,14 @@ import { ZUS_PAGE, today, type App } from './ui/app';
 import { renderCare } from './ui/care';
 import { LAST_EXPORT } from './ui/data/transfer';
 import { SECTION_NAMES, renderData } from './ui/data/index';
-import { ask, closeDialogs } from './ui/dialog';
+import { ask, closeDialogs, dialogOpen } from './ui/dialog';
 import { button, h, link, outside } from './ui/dom';
 import { renderForm } from './ui/form';
 import { renderHelp } from './ui/help';
 import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
 import { hashOf, parseRoute, type Route } from './ui/router';
-import { loadSession, ready, saveSession, touch, unfinished } from './ui/session';
+import { STEPS, freshDate, loadSession, ready, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
 import { renderSign } from './ui/sign';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
@@ -22,6 +22,8 @@ const storage = reach(() => window.localStorage), tabStorage = reach(() => windo
 const store = openStore(storage), listeners = new Set<() => void>();
 const toast = h('div', { className: 'toast', role: 'status' }), main = h('main', { id: 'tresc', tabIndex: -1 });
 let route: Route = parseRoute(location.hash), toastTimer = 0;
+/** Jedyne miejsce zapisu sesji: zawsze zgodna z bieżącymi danymi. */
+const keep = (s: Session | null) => { app.session = s && sync(store.get(), s); saveSession(tabStorage, app.session); };
 const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']]];
@@ -38,11 +40,19 @@ const app: App = {
     const r = store.update(fn);
     if (r === 'conflict') { app.refresh(); app.notify('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.'); return false; }
     if (r === 'memory-only') app.notify('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.');
+    if (app.session) keep(app.session);
     emit();
     return true;
   },
-  setDraft(o) { app.setSession(touch(store.get(), app.session!, o)); },
-  setSession(s) { app.session = s; saveSession(tabStorage, s); if (s) emit(); },
+  setDraft(o) { app.setSession(touch(app.session!, o)); },
+  setSession(s) { keep(s); if (s) emit(); },
+  settle() {
+    if (!app.session) return false;
+    const { session, split } = settle(store.get(), app.session, today());
+    keep(session);
+    if (split) app.notify('To zupełnie inne dni niż w pobranym PDF, więc to nowy wniosek. Poprzedni zostaje bez zmian. Sprawdź odpowiedzi.');
+    return split;
+  },
   async abandon() {
     return !unfinished(app.session) || ask('Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.', 'Porzuć i zacznij nowy', 'Wróć do niedokończonego');
   },
@@ -60,12 +70,15 @@ function render(moved: boolean) {
   const lost = (route.page === 'step' && route.step > 1 && !app.session) || (route.page === 'sign' && !app.session?.recordId);
   if (lost) { route = { page: 'home' }; history.replaceState(null, '', hashOf(route)); }
   // Po utworzeniu PDF sesja żyje tylko do wyjścia z wniosku, żeby kolejny nie nadpisał gotowego.
-  if (app.session?.recordId && ['home', 'care', 'data'].includes(route.page)) app.setSession(null);
+  if (app.session?.recordId && !app.session.touched && ['home', 'care', 'data'].includes(route.page)) app.setSession(null);
   menu.forEach((a, i) => { if (MENU[i]![2].includes(route.page)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   main.replaceChildren(); main.className = route.page === 'step' && route.step === 4 ? 'wide' : '';
   const box = h('div', { className: `page ${route.page}` }); main.append(box);
   if (route.page === 'step') {
-    ensureSession(app); app.session = { ...app.session!, step: route.step }; saveSession(tabStorage, app.session);
+    ensureSession(app);
+    if (!STEPS[app.session!.path].includes(route.step)) { route = { page: 'step', step: 1 }; history.replaceState(null, '', hashOf(route)); }
+    keep(freshDate({ ...app.session!, step: route.step }, today()));
+    if (route.step !== 1) app.settle();
     if (route.step === 4) renderForm(box, app); else renderStep(box, app, route.step);
   } else if (route.page === 'home') { if (ready(store.get())) renderHome(box, app); else renderStart(box, app); }
   else if (route.page === 'sign') renderSign(box, app);
@@ -99,9 +112,18 @@ document.getElementById('app')!.append(
   h('footer', {}, h('p', {}, form, ' · ', outside('strona druku w ZUS', ZUS_PAGE)),
     h('p', {}, 'Nieoficjalne narzędzie, niezwiązane z ZUS. Nic nie wysyła: dane zostają w Twojej przeglądarce. Ostrzeżenia pomagają, ale nie są poradą prawną.')),
   toast);
-render(false);
+try { render(false); } catch (e) {
+  // Sesji, z którą strona nie umie się otworzyć, nie ma co ratować. Dane i historia są osobno.
+  console.error(e); keep(null); render(false);
+}
 addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', labelTheme);
-addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { store.reload(); app.refresh(); } });
+addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { 
+  store.reload();
+  // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
+  if (reach(() => window.localStorage)?.getItem('z15.state') == null) { keep(null); app.refresh(); return; }
+  if (app.session) keep(app.session);
+  if (dialogOpen()) emit(); else app.refresh();
+} });
 fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = `Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => { /* bez trybu offline */ });

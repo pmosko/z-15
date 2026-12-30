@@ -17,7 +17,8 @@ export function renderStart(root: HTMLElement, app: App) {
     h('div', { className: 'pitch' }, h('h1', {}, 'Dziecko chore? Wniosek ', h('span', { className: 'nowrap' }, 'Z-15'), ' zrobisz tutaj'),
       h('p', { className: 'big' }, 'Odpowiadasz na kilka pytań i pobierasz gotowy druk ZUS do podpisu. Za drugim razem wystarczy podać dni.'),
       h('p', {}, h('strong', {}, 'Nic nie wysyłamy.'), ' To, co wpiszesz, zostaje w tej przeglądarce. ', link('Jak to działa', '#/pomoc')),
-      h('p', {}, link('Mam już dane, wczytaj plik', '#/dane/kopia'))),
+      h('p', {}, link('Mam już dane, wczytaj plik', '#/dane/kopia')),
+      app.store.get().applications.length ? h('p', {}, link(`Utworzone wnioski: ${app.store.get().applications.length}`, '#/dni')) : null),
     h('section', { className: 'card first', 'aria-labelledby': 'first' }, h('h2', { id: 'first' }, 'Kiedy zajmujesz się dzieckiem?'), stepForm(app, 1))),
   h('section', { className: 'band' }, h('h2', {}, 'Cztery kroki do druku'), howItWorks()));
 }

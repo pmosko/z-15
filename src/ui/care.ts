@@ -16,8 +16,8 @@ const toCorrect = (r: ApplicationRecord): Draft => ({ ...r.draft, date: today(),
 const total = (d: { a: number; b: number; c: number }) => d.a + d.b + d.c;
 export const describePeriods = (d: Draft) => d.periods.filter((p) => p.from || p.to).map((p) => (p.to && p.to !== p.from ? `${formatPl(p.from)}–${formatPl(p.to)}` : formatPl(p.from))).join(', ');
 /** Bez dziecka w danych nie ma czego wpisać na druk; zostaje pobranie starego PDF. */
-export const canCorrect = (s: State, r: ApplicationRecord) => s.children.some((c) => c.id === r.draft.childId);
-export const correct = (app: App, r: ApplicationRecord) => app.begin({ ...sessionFor(toCorrect(r)), step: 4, corrects: r.id, payer: { ...r.payer } }, { page: 'step', step: 4 });
+export const canCorrect = (s: State, r: ApplicationRecord) => r.draft.childId === '' || s.children.some((c) => c.id === r.draft.childId);
+export const correct = (app: App, r: ApplicationRecord) => app.begin({ ...sessionFor(toCorrect(r)), step: 4, corrects: r.id, payer: { ...r.payer }, parentId: r.parentId }, { page: 'step', step: 4 });
 
 export function renderCare(root: HTMLElement, app: App) {
   const s = app.store.get();

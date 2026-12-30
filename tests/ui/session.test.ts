@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { STEPS, loadSession, nextStep, prevStep, saveSession, startSession, touch, unfinished, workState, type Session } from '../../src/ui/session';
+import { STEPS, loadSession, nextStep, prevStep, saveSession, settle, startSession, sync, touch, unfinished, workState, type Session } from '../../src/ui/session';
 import { emptyState } from '../../src/store/store';
 import { NIP2, baseState, draft, period, record } from '../helpers/state';
 const mem = (o: Record<string, string> = {}) => ({ getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => { o[k] = v; }, removeItem: (k: string) => { delete o[k]; } }) as unknown as Storage;
@@ -22,13 +22,27 @@ describe('zapis', () => {
   });
 });
 test('niedokończony jest tylko ruszony wniosek bez PDF', () => {
-  expect(unfinished(null)).toBe(false); expect(unfinished(ses())).toBe(false); expect(unfinished(touch(baseState(), ses(), { notes: 'x' }))).toBe(true); expect(unfinished(ses({ touched: true, recordId: 'a' }))).toBe(false);
+  expect(unfinished(null)).toBe(false); expect(unfinished(ses())).toBe(false); expect(unfinished(touch(ses(), { notes: 'x' }))).toBe(true); expect(unfinished(ses({ recordId: 'a' }))).toBe(false); expect(unfinished(ses({ touched: true, recordId: 'a' })), 'zmiany po PDF').toBe(true);
 });
-describe('zmiana po utworzeniu PDF', () => {
+describe('zmiana dni po utworzeniu PDF', () => {
   const s = baseState({ applications: [record({ periods: [period('2027-01-04', '2027-01-06')] }, { id: 'a' })] });
-  test('wspólny dzień: to samo podanie', () => expect(touch(s, ses({ recordId: 'a' }), { periods: [period('2027-01-04')] }).recordId).toBe('a'));
-  test('zupełnie inne dni: nowy wniosek u bieżącego pracodawcy', () => expect(touch(s, ses({ recordId: 'a', corrects: 'b', payer: { ...s.payer, nip: NIP2 }, draft: draft({ payerChange: 'yes' }) }), { periods: [period('2027-02-04')] })).toMatchObject({ recordId: null, corrects: null, payer: null, draft: { payerChange: null } }));
+  const at = (p: string, o: Partial<Session> = {}) => settle(s, touch(ses({ recordId: 'a', year: 2027, ...o }), { periods: [period(p, p, 'AB1')] }), '2027-02-05');
+  test('wspólny dzień: to samo podanie', () => expect(at('2027-01-04')).toMatchObject({ split: false, session: { recordId: 'a' } }));
+  test('sama edycja niczego nie rozdziela', () => expect(touch(ses({ recordId: 'a' }), { periods: [period('2027-02-04')] }).recordId).toBe('a'));
+  test('zupełnie inne dni: nowy wniosek bez starych odpowiedzi o dniach', () => {
+    const r = at('2027-02-04', { corrects: 'b', payer: { ...s.payer, nip: NIP2 }, draft: draft({ payerChange: 'yes', parentReceived: 'yes', parentDays: { a: 5, b: 0, c: 0 }, householdDays: '04.01.2027', extra: { text: { 'spouse.firstName': 'Iga', 'spouse.days.a': '2', 'rel1.firstName': 'Ala' }, checks: ['spouse.received.yes'] } }) });
+    expect(r).toMatchObject({ split: true, session: { recordId: null, corrects: null, payer: null, draft: { payerChange: null, parentReceived: null, parentDays: null, householdDays: '', date: '2027-02-05', extra: { text: { 'spouse.firstName': 'Iga' }, checks: [] } } } }); expect(r.session.draft.periods[0]!.zla).toBe('');
+  });
+  test('inny rok przed PDF: odpowiedzi od nowa, ale pierwszy rok niczego nie kasuje', () => {
+    const d = { parentReceived: 'yes', parentDays: { a: 5, b: 0, c: 0 } } as const;
+    expect(settle(s, ses({ draft: draft(d) }), '2027-01-07').session.draft.parentReceived).toBe('yes'); expect(settle(s, ses({ year: 2026, draft: draft(d) }), '2027-01-07').session.draft.parentReceived).toBeNull();
+  });
 });
+test('inny drugi rodzic kasuje odpowiedź o poprzednim', () => {
+  const d = draft({ parentReceived: 'yes', parentDays: { a: 5, b: 0, c: 0 } }), of = (parentId: string | null | undefined) => sync(baseState(), ses({ parentId, draft: d })).draft.parentReceived;
+  expect(of('ewa')).toBe('yes'); expect(of(undefined)).toBe('yes'); expect(of('iga')).toBeNull(); expect(of(null)).toBeNull();
+});
+test('bez danych krótka ścieżka wraca do pełnej', () => { expect(sync(emptyState(), ses()).path).toBe('first'); expect(sync(baseState(), ses()).path).toBe('short'); });
 test('dane do liczenia: bez poprawianego wniosku i z jego pracodawcą', () => {
   const s = baseState({ applications: [record({}, { id: 'a' }), record({}, { id: 'b' })] }), w = workState(s, ses({ corrects: 'a', payer: { ...s.payer, name: 'Dawna' } }));
   expect(w.applications.map((r) => r.id)).toEqual(['b']); expect(w.payer.name).toBe('Dawna');

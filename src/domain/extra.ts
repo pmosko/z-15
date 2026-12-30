@@ -52,10 +52,11 @@ export function firstMissing(d: Draft, part: ExtraPart): FieldKey | null {
 /** Z poprzedniego wniosku na to dziecko: kim są te osoby, nigdy dni ani TAK/NIE. */
 export function carriedExtra(s: State, childId: string, year: number): Extra | undefined {
   const last = activeRecords(s).filter((r) => r.draft.childId === childId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
-  if (!last?.draft.extra) return undefined;
   // Krewny, który w tym roku nic nie brał, nie może trafić na druk przez zapomnienie.
-  const relatives = usage(s, year).other.total > 0;
-  const text = Object.fromEntries(Object.entries(last.draft.extra.text).filter(([k]) => (k.startsWith('spouse.') || relatives) && !isExtraDays(k)));
+  return identityOnly(last?.draft.extra, usage(s, year).other.total > 0);
+}
+export function identityOnly(e: Extra | undefined, relatives: boolean): Extra | undefined {
+  const text = Object.fromEntries(Object.entries(e?.text ?? {}).filter(([k]) => (k.startsWith('spouse.') || relatives) && !isExtraDays(k)));
   return Object.keys(text).length ? { text, checks: [] } : undefined;
 }
 export const extraNumber = (value: string): number => (/^\d+$/.test(value.trim()) ? Number(value) : NaN);

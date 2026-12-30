@@ -28,7 +28,7 @@ export function editChild(c: FieldContext, o: Partial<Child>) {
   const now = childNow(c);
   if (now) return editChildById(c.app, now.id, o);
   const id = newId();
-  if (c.app.save((s) => ({ ...s, children: [...s.children, newChild(s, id, o)] }))) c.app.setDraft({ childId: id });
+  if (c.app.save((s) => ({ ...s, children: [...s.children, newChild(s, id, o)] }))) c.app.setDraft({ childId: id, ...(draftOf(c).childId ? { disability: null } : {}) });
 }
 export const newChild = (s: State, id: string, o: Partial<Child> = {}): Child => ({
   id, firstName: '', lastName: s.applicant.lastName, identity: blankIdentity(), relationship: '', sharedHousehold: true,

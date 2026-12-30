@@ -16,6 +16,8 @@ export interface App {
   /** Zmiana w szkicu wniosku; pierwsza zmiana otwiera sesję na dobre. */
   setDraft(o: Partial<Draft>): void;
   setSession(s: Session | null): void;
+  /** Po zakończeniu edycji dni; true = zaczął się nowy wniosek. */
+  settle(): boolean;
   /** Pyta o porzucenie niedokończonego wniosku; bez niego od razu „tak”. */
   abandon(): Promise<boolean | null>;
   /** Zaczyna nowy wniosek; przy niedokończonym najpierw pyta. */
@@ -24,4 +26,6 @@ export interface App {
   live(fn: () => void): () => void;
 }
 export const today = () => todayLocal(new Date());
+/** Ten sam warunek co w form.css: wąski ekran albo telefon trzymany poziomo. */
+export const isPhone = () => matchMedia('(max-width: 719.98px), (max-height: 500px) and (pointer: coarse)').matches;
 export const newId = () => crypto.randomUUID();

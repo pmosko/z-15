@@ -9,7 +9,7 @@ import page3 from '../assets/druk/3.svg?url';
 import page4 from '../assets/druk/4.svg?url';
 import page5 from '../assets/druk/5.svg?url';
 import size from '../assets/druk/szablon.json';
-import type { App } from './app';
+import { isPhone, type App } from './app';
 import { check, counter, warningItem, type Checked } from './check';
 import { createPdf } from './create';
 import { openGroup } from './dialog';
@@ -19,6 +19,7 @@ import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type Group
 import { preview } from './pdf';
 import { hashOf } from './router';
 import { prevStep } from './session';
+import { correctingNote } from './steps';
 
 const PAGES = [page1, page2, page3, page4, page5];
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
@@ -51,7 +52,7 @@ function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
 }
 
 export function renderForm(root: HTMLElement, app: App) {
-  const ses = app.session!, child = childOf(app.store.get(), ses.draft);
+  const ses = app.session!, paper = h('div', { className: 'paper' }), child = childOf(app.store.get(), ses.draft);
   let placed: Map<FieldKey, Placed> | null = null, fitted: Warning[] = [], run = 0, now = check(app), page = missingFields(now.warnings, now.answers)[0]?.group.page ?? 1;
   const aside = h('div', { className: 'stack' }), list = h('ul', { className: 'warnings' }), days = h('div', { className: 'counter' }), said = h('ul', { className: 'said' });
   const title = h('h2', { 'aria-live': 'polite' }), todo = h('ul', { className: 'todo' }), status = h('p', { role: 'status', className: 'status' });
@@ -104,19 +105,20 @@ export function renderForm(root: HTMLElement, app: App) {
   }
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   async function submit() {
-    save.disabled = true; status.textContent = 'Tworzę PDF…';
+    // Zmiana w trakcie nie trafiłaby już do tego PDF.
+    save.disabled = paper.inert = aside.inert = said.inert = date.inert = true; status.textContent = 'Tworzę PDF…';
     try {
       const r = await createPdf(app, fitted);
       status.textContent = r === 'check' ? 'Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.' : '';
       if (r === 'check') update();
-      if (r === 'done') app.go({ page: 'sign' });
+      if (r === 'done' && root.isConnected) app.go({ page: 'sign' });
     } catch (e) {
       console.error(e); status.textContent = 'Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.';
-    } finally { save.disabled = false; }
+    } finally { save.disabled = paper.inert = aside.inert = said.inert = date.inert = false; }
   }
   // Na telefonie pola są za małe dla palca: dotknięcie obok otwiera najbliższą część druku.
   sheet.addEventListener('click', (e) => {
-    if (e.target !== layer && e.target !== image && e.target !== sheet || matchMedia('(min-width: 720px)').matches) return;
+    if (e.target !== layer && e.target !== image && e.target !== sheet || !isPhone()) return;
     const near = [...layer.querySelectorAll<HTMLElement>('.f')].map((b) => { const r = b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom); return { b, d: Math.hypot(dx / 4, dy) }; }).sort((a, b) => a.d - b.d)[0];
     if (near && near.d < 40) edit(groupOf(near.b.dataset.key!).id, near.b.dataset.key!);
   });
@@ -126,15 +128,16 @@ export function renderForm(root: HTMLElement, app: App) {
   const dateInput = date.querySelector('input')!;
   root.append(h('div', { className: 'form' },
     h('div', { className: 'side' }, h('h1', {}, child?.firstName ? `Wniosek: ${child.firstName}` : 'Wniosek Z-15'),
-      ses.corrects && h('p', { className: 'note' }, `Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? ` Zostaje u pracodawcy: ${ses.payer.name || 'z tamtego dnia'}.` : ''}`),
+      correctingNote(ses),
       h('p', { className: 'lead' }, 'Żółte pola są puste. Każde pole na druku możesz kliknąć i zmienić.'),
       aside,
       h('details', { className: 'more', open: true }, h('summary', {}, 'Sprawdź odpowiedzi'), h('p', {}, 'Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.'), said),
       days, date, save, status,
       h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), button('Zacznij od nowa', () => void app.abandon().then((yes) => { if (yes) { app.setSession(null); app.go({ page: 'home' }); } }), 'btn quiet'))),
-    h('div', { className: 'paper' }, h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom), frame,
-      h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))))));
+    paper));
+  paper.append(h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom), frame,
+      h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))));
   aside.append(title, todo, list);
-  app.live(() => { if (document.activeElement !== dateInput) dateInput.value = app.session?.draft.date ?? ''; update(); });
+  app.live(() => { if (!app.session) return; if (document.activeElement !== dateInput) dateInput.value = app.session.draft.date; update(); });
   show(page); update();
 }

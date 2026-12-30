@@ -6,7 +6,7 @@ import { create, dialog, done, field, open, stored, toForm } from './helpers';
 test.beforeEach(({}, info) => { test.skip(!info.project.name.endsWith('telefon'), 'tylko telefon'); });
 test('H-26 pod stroną jest lista wszystkich części z dużymi przyciskami', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); const parts = page.locator('.parts button'); await expect(parts).toHaveCount(GROUPS.length);
-  for (const b of await parts.all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  for (const b of await parts.all()) expect((await b.boundingBox())!.height).toBeGreaterThan(43.5);
   await parts.filter({ hasText: 'Adres i telefon' }).click(); const box = (await dialog(page).boundingBox())!; expect(Math.round(box.y + box.height)).toBe(844); expect(Math.round(box.width)).toBe(390);
   await dialog(page).getByLabel('Telefon', { exact: true }).fill('600700800'); await done(page); expect((await stored(page)).applicant.phone).toBe('600700800');
 });

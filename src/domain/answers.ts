@@ -121,7 +121,7 @@ export function buildAnswers(s: State, draft: Draft): FormAnswers {
       if (d.parentReceived === 'yes' && d.parentDays) rows('parent', d.parentDays);
     }
   }
-  if (child && spouseSection(s, child) === 'none') checks.push('spouse.none');
+  if (s.applicant.marital === 'single') checks.push('spouse.none');
   if (d.extra) for (const key of EXTRA_KEYS) {
     const part = key.split('.')[0] as ExtraPart, value = extraText(d, key);
     if (part === 'spouse' && !spouseIsStranger(s, child)) continue;
