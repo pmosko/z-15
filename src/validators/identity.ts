@@ -1,0 +1,47 @@
+import { spouseSection } from '../domain/answers';
+import { digits, isValidNip, isValidNrb, isValidPesel, isValidRegon, isZusContributionAccount } from '../domain/identifiers';
+import type { Person } from '../domain/types';
+import { info, warn, type Validator } from './context';
+
+const people: Validator = ({ state, child }) => {
+  const parent = child && !child.otherParentUnknown ? state.parents.find((p) => p.id === child.otherParentId) : undefined;
+  const list: [string, string, Person | undefined][] = [['me', 'Twój', state.applicant], ['child', 'dziecka', child], ['parent', 'drugiego rodzica', parent]];
+  return list.flatMap(([key, whose, p]) => {
+    if (!p) return [];
+    const { pesel, birthDate, document } = p.identity;
+    if (digits(pesel)) return isValidPesel(digits(pesel)) ? [] : [warn('checksum', `${key}.pesel`, `PESEL ${whose}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`)];
+    return birthDate && document.trim() ? [] : [warn('identity-missing', `${key}.pesel`, `Brakuje numeru PESEL (${whose}). Bez niego druk wymaga daty urodzenia i dokumentu tożsamości.`)];
+  });
+};
+const payer: Validator = ({ state: { payer: p } }) => {
+  const [nip, regon, pesel] = [digits(p.nip), digits(p.regon), digits(p.pesel)];
+  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, `${n} płatnika: suma kontrolna się nie zgadza.`)];
+  if (nip) return isValidNip(nip) ? [] : bad('nip', 'NIP');
+  if (regon) return isValidRegon(regon) ? [] : bad('regon', 'REGON');
+  if (pesel) return isValidPesel(pesel) ? [] : bad('pesel', 'PESEL');
+  return p.document.trim() ? [] : [warn('identity-missing', 'payer.nip', 'Brakuje NIP-u płatnika (albo REGON-u, numeru PESEL lub dokumentu).')];
+};
+const account: Validator = ({ state: { applicant } }) => {
+  const raw = applicant.account.replace(/[\s\u00A0]/g, ''), d = digits(raw);
+  if (!raw) return [info('no-account', 'account', 'Nie podano konta. Jeśli zasiłek wypłaca ZUS, przyjdzie przekazem pocztowym.')];
+  if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', 'Druk mieści tylko polski numer konta (26 cyfr). Ustal z płatnikiem, jak podać konto zagraniczne.')];
+  if (isZusContributionAccount(d)) return [warn('zus-account', 'account', 'To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.')];
+  return isValidNrb(d) ? [] : [warn('checksum', 'account', 'Numer konta: suma kontrolna się nie zgadza.')];
+};
+const address: Validator = ({ state: { applicant }, answers }) =>
+  !answers.text['me.country'] && applicant.address.postcode.trim() && !/^\d{2}-\d{3}$/.test(applicant.address.postcode.trim())
+    ? [warn('postcode', 'me.postcode', 'Kod pocztowy powinien mieć postać 00-000.')] : [];
+
+const REQUIRED: [string, string][] = [['me.firstName', 'Twoje imię'], ['me.lastName', 'Twoje nazwisko'], ['me.house', 'numer domu'], ['me.postcode', 'kod pocztowy'], ['me.city', 'miejscowość'], ['payer.name', 'nazwa płatnika'], ['child.firstName', 'imię dziecka'], ['child.lastName', 'nazwisko dziecka']];
+const missing: Validator = ({ answers, child }) => [
+  ...(child ? [] : [warn('child-missing', null, 'Nie wybrano dziecka.')]),
+  ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, `Puste pole: ${n}.`)),
+  ...(child && !child.relationship.trim() ? [warn('relationship-missing', 'child.relationship', 'Nie podano stopnia pokrewieństwa dziecka, np. syn, córka.')] : []),
+];
+const spouse: Validator = ({ state, child }) => {
+  const s = child ? spouseSection(state, child) : null;
+  if (s === 'unanswered') return [warn('spouse-unanswered', 'spouse.none', 'W danych nie zaznaczono, czy masz małżonka. Od tego zależy strona 4 druku.')];
+  if (s === 'notParent') return [warn('spouse-not-parent', 'spouse.lastName', 'Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4. Aplikacja jeszcze ich nie wypełnia: dopisz je ręcznie.')];
+  return [];
+};
+export const identityRules: Validator[] = [people, payer, account, address, missing, spouse];

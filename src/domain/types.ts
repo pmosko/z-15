@@ -39,7 +39,7 @@ export interface ApplicationRecord {
   answers: FormAnswers; createdAt: string; replacedBy: string | null;
 }
 export interface ManualEntry {
-  id: string; who: 'me' | 'parent' | 'other'; personId: string | null; label: string; year: number;
+  id: string; who: 'me' | 'parent' | 'other'; personId: string | null; childId: string | null; label: string; year: number;
   days: RowDays;                      // używane, gdy nie ma okresu
   period: Period | null; row: Row;    // okres w całości w jednym wierszu
   lastDay: IsoDate | null; atPreviousPayer: boolean;
@@ -51,3 +51,5 @@ export interface State {
 }
 export interface Used { rows: RowDays; total: number } // total = różne dni, może być < sumy wierszy
 export interface Usage { me: Used; parent: Used; other: Used; all: Used }
+
+export interface Warning { code: string; level: 'warning' | 'info'; field: FieldKey | null; message: string }

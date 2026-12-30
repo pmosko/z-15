@@ -29,5 +29,5 @@ export const record = (d: Partial<Draft>, o: Partial<ApplicationRecord> = {}): A
   answers: { text: {}, checks: [] }, createdAt: '2027-01-01T00:00:00.000Z', replacedBy: null, ...o,
 });
 export const manual = (o: Partial<ManualEntry>): ManualEntry => ({
-  id: `m${++n}`, who: 'parent', personId: 'ewa', label: '', year: 2027, days: noDays(), period: null, row: 'a', lastDay: null, atPreviousPayer: false, ...o,
+  id: `m${++n}`, who: 'parent', personId: 'ewa', childId: null, label: '', year: 2027, days: noDays(), period: null, row: 'a', lastDay: null, atPreviousPayer: false, ...o,
 });
