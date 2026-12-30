@@ -1,4 +1,4 @@
-name: Sprawdzenie druku ZUS
+name: Sprawdzenie druku ZUS i listy banków
 on:
   workflow_dispatch:
   schedule:
@@ -30,3 +30,30 @@ jobs:
         run: |
           open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
           if [ -n "$open" ]; then gh issue comment "$open" --body-file report.md; else gh issue create --title "$TITLE" --body-file report.md; fi
+  banks:
+    # Po druku, żeby dwa zadania nie wypychały zmian naraz; działa też wtedy, gdy tamto zawiedzie.
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ github.ref_name }}' }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - id: banks
+        run: node scripts/check-banks.mjs
+      # Strona publikuje się dopiero po testach w pages.yml.
+      - if: steps.banks.outputs.status == 'updated'
+        env: { GH_TOKEN: '${{ github.token }}', REF: '${{ github.ref_name }}' }
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          { echo 'chore: lista banków z wykazu NBP'; echo; cat banks-report.md; } > msg.txt
+          git commit -F msg.txt -- src/domain/banks.json
+          git push
+          gh workflow run pages.yml --ref "$REF"
+      - if: steps.banks.outputs.status == 'error'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Nie udało się odświeżyć listy banków' }
+        run: |
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file banks-report.md; else gh issue create --title "$TITLE" --body-file banks-report.md; fi
