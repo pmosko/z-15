@@ -1,6 +1,6 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFArray, PDFDocument, PDFName, TextAlignment } from 'pdf-lib';
-import type { FormAnswers, IsoDate, Warning } from '../domain/types';
+import type { FormAnswers, Warning } from '../domain/types';
 import { FIELD, type FormField } from './fields';
 import { fit, supported } from './fit';
 
@@ -61,9 +61,4 @@ async function compact(doc: PDFDocument): Promise<Uint8Array> {
   for (const p of await out.copyPages(doc, doc.getPageIndices())) out.addPage(p);
   out.setTitle('Z-15 Wniosek o zasiłek opiekuńczy'); out.setLanguage('pl');
   return out.save();
-}
-
-export function fileName(firstDay: IsoDate, firstName: string): string {
-  const name = firstName.replaceAll('ł', 'l').replaceAll('Ł', 'L').normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-  return `${[firstDay.replaceAll('-', ''), 'Z-15', name].filter(Boolean).join('_')}.pdf`;
 }

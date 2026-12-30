@@ -1,0 +1,68 @@
+import { reuse } from '../domain/answers';
+import { formatPl, yearOf } from '../domain/dates';
+import { draftDays, usage, zeroDays } from '../domain/ledger';
+import type { ApplicationRecord, ManualEntry, Row } from '../domain/types';
+import { fileName } from '../pdf/fill-name';
+import { newId, today, type App } from './app';
+import { button, choice, confirmButton, h, selectField, textField } from './dom';
+import { daysInputs, describePeriods } from './newApplication';
+import { download, makePdf } from './pdf';
+
+const WHO = { me: 'Ty', parent: 'drugi rodzic', other: 'inny członek rodziny' } as const;
+const start = (r: ApplicationRecord) => r.draft.periods[0]?.from ?? '';
+const total = (d: { a: number; b: number; c: number }) => d.a + d.b + d.c;
+
+export function renderHistory(root: HTMLElement, app: App) {
+  const s = app.store.get();
+  const years = [...new Set([yearOf(today()), ...s.applications.flatMap((r) => r.draft.periods.flatMap((p) => [yearOf(p.from), yearOf(p.to)])), ...s.manual.map((m) => (m.period ? yearOf(m.period.from) : m.year))])].filter((y) => y > 1900).sort((a, b) => b - a);
+  root.append(h('section', { className: 'card' }, h('h2', {}, 'Wykorzystane dni'),
+    h('table', {}, h('thead', {}, h('tr', {}, ...['Rok', 'Ty', 'Drugi rodzic', 'Inni', 'Razem'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', {}, ...years.map((y) => { const u = usage(s, y); return h('tr', {}, h('th', { scope: 'row' }, String(y)), ...[u.me, u.parent, u.other, u.all].map((x) => h('td', {}, String(x.total)))); }))),
+    h('p', { className: 'lead' }, 'Limit rodziny to 60 dni w roku kalendarzowym, a 30, jeśli nie było opieki nad dzieckiem do 14 lat. Rozstrzyga ZUS, licznik tylko pomaga.')));
+
+  const records = [...s.applications].sort((a, b) => start(b).localeCompare(start(a)));
+  root.append(h('section', { className: 'card' }, h('h2', {}, 'Wnioski'),
+    records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
+      h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? 'zastąpiony, nie liczy się' : `${draftDays(r.draft, r.childBirthDate).length} dni · z ${formatPl(r.draft.date)}`)),
+      h('div', { className: 'actions' },
+        s.children.some((c) => c.id === r.draft.childId) && button('Użyj ponownie', () => { app.session = { draft: reuse(app.store.get(), r.id, today()), recordId: null, corrects: null }; app.go('new'); }, 'btn quiet'),
+        !r.replacedBy && s.children.some((c) => c.id === r.draft.childId) && button('Popraw', () => { app.session = { draft: { ...r.draft, date: today() }, recordId: null, corrects: r.id }; app.go('new'); }, 'btn quiet'),
+        button('PDF', () => void makePdf(r.answers).then(({ pdf }) => download(pdf as Uint8Array<ArrayBuffer>, fileName(start(r), r.childName.split(' ')[0] ?? ''), 'application/pdf'), () => app.notify('Nie udało się utworzyć PDF.')), 'btn quiet'),
+        confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, applications: x.applications.filter((a) => a.id !== r.id).map((a) => (a.replacedBy === r.id ? { ...a, replacedBy: null } : a)) })); app.refresh(); })))))
+      : h('p', { className: 'muted' }, 'Tu pojawią się utworzone wnioski.')));
+
+  root.append(h('section', { className: 'card' }, h('h2', {}, 'Dni spoza aplikacji'),
+    h('p', { className: 'lead' }, 'Dopisz dni drugiego rodzica, innych członków rodziny albo swoje sprzed używania tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).'),
+    s.manual.length ? h('ul', { className: 'entries' }, ...s.manual.map((m) => h('li', {}, h('div', {}, h('strong', {}, m.who === 'parent' ? s.parents.find((p) => p.id === m.personId)?.firstName || WHO.parent : m.label || WHO[m.who]),
+      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : `${total(m.days)} dni w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, 'u poprzedniego płatnika')),
+      h('div', { className: 'actions' }, confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, manual: x.manual.filter((e) => e.id !== m.id) })); app.refresh(); }))))) : null,
+    manualForm(app)));
+}
+
+function manualForm(app: App): HTMLElement {
+  const s = app.store.get(), firstParent = s.parents[0];
+  let e: ManualEntry = { id: newId(), who: firstParent ? 'parent' : 'me', personId: firstParent?.id ?? null, childId: null, label: '', year: yearOf(today()), days: zeroDays(), period: null, row: 'a', lastDay: null, atPreviousPayer: false };
+  const box = h('div'), error = h('p', { role: 'alert', className: 'status' });
+  const draw = () => {
+    const who: [string, string][] = [...s.parents.map((p) => [`p:${p.id}`, `${p.firstName || 'Drugi rodzic'} (drugi rodzic)`] as [string, string]), ['me', 'Ja'], ['other', 'Inny członek rodziny']];
+    const current = e.who === 'parent' ? `p:${e.personId}` : e.who;
+    box.replaceChildren(h('div', { className: 'manual' },
+      selectField('Kto brał zasiłek?', current, who, (v) => { e = v.startsWith('p:') ? { ...e, who: 'parent', personId: v.slice(2), atPreviousPayer: false } : { ...e, who: v as 'me' | 'other', personId: null }; draw(); }),
+      e.who === 'other' && textField('Kto to?', e.label, (v) => { e = { ...e, label: v }; }, { hint: 'Np. babcia' }),
+      choice('Jak podać dni?', [['dates', 'Znam daty'], ['number', 'Znam tylko liczbę']], e.period ? 'dates' : 'number', (v) => { e = { ...e, period: v === 'dates' ? { from: '', to: '', zla: '' } : null }; draw(); }).el,
+      ...(e.period ? [
+        h('div', { className: 'grid' }, textField('Pierwszy dzień', e.period.from, (v) => { e = { ...e, period: { ...e.period!, from: v } }; }, { type: 'date' }), textField('Ostatni dzień', e.period.to, (v) => { e = { ...e, period: { ...e.period!, to: v } }; }, { type: 'date' })),
+        selectField('Na kogo?', `${e.row}:${e.childId ?? ''}`, [...s.children.map((c) => [`a:${c.id}`, `${c.firstName} (do 14 lat)`] as [string, string]), ['a:', 'inne dziecko do 14 lat'], ['b:', 'dziecko od 14 lat lub inna chora osoba'], ['c:', 'dziecko z orzeczeniem (wiersz trzeci druku)']], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
+      ] : [textField('Rok', String(e.year), (v) => { e = { ...e, year: Number(v) }; }, { inputMode: 'numeric' }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, 'Liczba')]),
+      e.who === 'me' && h('label', { className: 'option' }, h('input', { type: 'checkbox', checked: e.atPreviousPayer, onchange: (ev: Event) => { e = { ...e, atPreviousPayer: (ev.target as HTMLInputElement).checked }; } }), h('span', {}, 'To było u poprzedniego płatnika')),
+      button('Dopisz dni', () => {
+        const bad = e.period ? !e.period.from || !e.period.to || e.period.to < e.period.from : total(e.days) <= 0 || Object.values(e.days).some((d) => d < 0 || !Number.isInteger(d)) || !(e.year > 1999 && e.year < 2101);
+        if (bad) { error.textContent = e.period ? 'Podaj poprawny pierwszy i ostatni dzień.' : 'Podaj rok i co najmniej jeden dzień (liczby całkowite).'; return; }
+        const entry = e.period ? { ...e, year: yearOf(e.period.from), days: zeroDays() } : e;
+        app.save((x) => ({ ...x, manual: [...x.manual, entry] })); app.refresh();
+      }), error));
+  };
+  if (e.who === 'parent') e = { ...e, childId: s.children[0]?.id ?? null };
+  draw();
+  return h('details', { className: 'more', open: false }, h('summary', {}, 'Dopisz dni'), box);
+}
