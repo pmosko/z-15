@@ -37,7 +37,8 @@ async function change(page: Page, key: string): Promise<string> {
   if (name === 'pesel') { await pesel(true); return put('PESEL', '99010112345'); }
   if (name === 'birthDate') { await pesel(false); await put('Data urodzenia', '1980-02-03'); return '03021980'; }
   if (name === 'document') { await pesel(false); return put('Rodzaj, seria i numer dokumentu', 'dowód abc'); }
-  const label = { firstName: 'Imię', lastName: 'Nazwisko', relationship: 'Stopień pokrewieństwa', street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon', caregiverRelation: 'Kto się opiekował?', caredRelation: 'Kim się opiekował?' }[name]!;
+  if (name === 'relationship') { await d.getByRole('radio', { name: 'Inne, wpiszę' }).check(); return put('Wpisz stopień pokrewieństwa', 'zmiana'); }
+  const label = { firstName: 'Imię', lastName: 'Nazwisko', street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon', caregiverRelation: 'Kto się opiekował?', caredRelation: 'Kim się opiekował?' }[name]!;
   return put(label, name === 'postcode' ? '11-111' : 'zmiana');
 }
 for (const n of [1, 2, 3, 4, 5]) test(`H-20 każde pole ze strony ${n} da się zmienić w okienku`, async ({ page }) => {
@@ -65,7 +66,7 @@ test('pola leżą na kratkach obrazu strony', async ({ page }) => {
 test('żółte znikają po uzupełnieniu', async ({ page }) => {
   await open(page, baseState({ children: [child({ lastDisabilityAnswer: null, relationship: '' })] })); await toForm(page, '2027-01-07'); expect(await gaps(page)).toEqual(['child', 'disability']); await expect(page.getByRole('heading', { name: 'Do uzupełnienia: 2' })).toBeVisible();
   await expect(field(page, 'child.relationship')).toHaveClass(/missing/); await expect(field(page, 'child.disability.no')).toHaveClass(/missing/); await expect(field(page, 'child.lastName')).not.toHaveClass(/missing/);
-  await openPart(page, 'child'); await expect(dialog(page).getByLabel('Stopień pokrewieństwa')).toBeFocused(); await page.keyboard.type('córka'); await done(page);
+  await openPart(page, 'child'); await expect(dialog(page).getByRole('radio', { name: 'syn', exact: true })).toBeFocused(); await dialog(page).getByRole('radio', { name: 'córka' }).check(); await done(page);
   await openPart(page, 'disability'); await dialog(page).getByRole('radio', { name: 'Nie' }).check(); await done(page); expect(await gaps(page)).toEqual([]); await expect(page.locator('.f.missing')).toHaveCount(0);
 });
 test('H-04 E-18 PDF mimo ostrzeżeń i bez śladu po nich', async ({ page }) => {

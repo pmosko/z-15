@@ -1,5 +1,5 @@
 import type { Applicant, Child, Identity, Person } from '../../domain/types';
-import { choice, h, textField } from '../dom';
+import { choice, h, numberField, textField } from '../dom';
 import { newId } from '../app';
 import { blankIdentity, childNow, editChild, editPerson, parentNow, state, type FieldView } from './context';
 
@@ -9,7 +9,7 @@ export function identityFields(prefix: string, i: Identity, commit: (i: Identity
   let now = i, kind: Kind = !i.pesel && (i.birthDate || i.document) ? 'document' : 'pesel';
   const box = h('div', { className: 'grid' }), put = (o: Partial<Identity>) => { now = { ...now, ...o }; commit(now); };
   const draw = () => box.replaceChildren(...(kind === 'pesel'
-    ? [textField('PESEL', now.pesel, (v) => put({ pesel: v.replace(/\D/g, '') }), { inputMode: 'numeric', key: `${prefix}.pesel` })]
+    ? [numberField('PESEL', now.pesel, [11], (v) => put({ pesel: v }), { key: `${prefix}.pesel` })]
     : [textField('Data urodzenia', now.birthDate, (v) => put({ birthDate: v }), { type: 'date', key: `${prefix}.birthDate` }), textField('Rodzaj, seria i numer dokumentu', now.document, (v) => put({ document: v }), { key: `${prefix}.document` })]));
   draw();
   const pick = choice<Kind>('Numer PESEL', [['pesel', mine ? 'Mam' : 'Ma'], ['document', mine ? 'Nie mam' : 'Nie ma']], kind, (v) => { kind = v; put(v === 'pesel' ? { birthDate: '', document: '' } : { pesel: '' }); draw(); });
@@ -30,11 +30,24 @@ export const addressView: FieldView = ({ app }) => {
     textField('Telefon', a.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: 'Dobrowolny', key: 'me.phone' }))];
 };
 export const accountView: FieldView = ({ app }) => [
-  textField('Numer konta', app.store.get().applicant.account, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { inputMode: 'numeric', hint: 'Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.', wide: true, key: 'account' })];
+  numberField('Numer konta', app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? 'Druk mieści tylko polski numer konta (26 cyfr), więc zagranicznego nie wpisałem. Ustal z pracodawcą, jak go podać.' : null), hint: 'Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.', wide: true, key: 'account' })];
 
+const RELATIONS = ['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej'];
+const OTHER = 'Inne, wpiszę';
+/** Dla kogoś spoza listy obowiązują inne zasady (art. 32 ustawy zasiłkowej), więc mówimy, czego licznik nie policzy. */
+function relationshipField(value: string, commit: (v: string) => void): HTMLElement {
+  const listed = RELATIONS.find((r) => r === value.trim().toLocaleLowerCase('pl')), own = h('div', { className: 'stack', hidden: !value.trim() || !!listed },
+    textField('Wpisz stopień pokrewieństwa', listed ? '' : value, (v) => commit(v)),
+    h('p', { className: 'muted' }, 'Wnuk, wnuczka czy rodzeństwo to „inny członek rodziny”: do 14 dni w roku i tylko przy wspólnym gospodarstwie. Aplikacja liczy limity dla własnego dziecka, więc sprawdź je samodzielnie.'));
+  const q = choice('Stopień pokrewieństwa', [...RELATIONS, OTHER].map((r) => [r, r] as [string, string]), listed ?? (value.trim() ? OTHER : null), (v) => {
+    own.hidden = v !== OTHER; commit(v === OTHER ? own.querySelector('input')!.value : v);
+    if (v === OTHER) own.querySelector('input')!.focus();
+  }, h('small', {}, 'Kim jest dla Ciebie. Dziecko przysposobione to też syn albo córka.'), 'child.relationship');
+  return h('div', { className: 'wide stack' }, q.el, own);
+}
 export function childFields(c: Child, edit: (o: Partial<Child>) => void): HTMLElement[] {
   return [h('div', { className: 'grid' }, ...personFields('child', c, edit),
-    textField('Stopień pokrewieństwa', c.relationship, (v) => edit({ relationship: v }), { list: ['syn', 'córka', 'pasierb', 'pasierbica'], hint: 'Kim jest dla Ciebie, np. syn, córka', key: 'child.relationship' }),
+    relationshipField(c.relationship, (relationship) => edit({ relationship })),
     h('label', { className: 'option wide' }, h('input', { type: 'checkbox', checked: c.sharedHousehold, onchange: (e: Event) => edit({ sharedHousehold: (e.target as HTMLInputElement).checked }) }), h('span', {}, 'Mieszka ze mną we wspólnym gospodarstwie')))];
 }
 export const childView: FieldView = (c) => {

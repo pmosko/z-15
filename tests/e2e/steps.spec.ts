@@ -16,12 +16,12 @@ test('H-19 na starcie nie ma pytania o dane osobowe', async ({ page }) => {
 test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await expect(page.getByText('Wybrane dni: 1')).toBeVisible(); await next(page);
   await expect(page.getByText('Krok 2 z 4')).toBeVisible();
-  await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola], ['Stopień pokrewieństwa', 'córka']]);
+  await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola]]); await page.getByRole('radio', { name: 'córka', exact: true }).check();
   await answer(page, DISABILITY, 'Nie').check(); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]);
   await expect(answer(page, PARENT, 'Nie')).toBeChecked(); expect(await fits(page)).toBe(true); await next(page);
   await expect(page.getByText('Krok 3 z 4')).toBeVisible();
   await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]);
-  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await page.getByRole('radio', { name: 'Tak: Ewa' }).check(); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page);
+  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await page.getByRole('radio', { name: 'Tak, Ewa (drugi rodzic)' }).check(); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page);
   await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await expect(createButton(page)).toHaveText('Pobierz PDF');
   const pdf = await create(page);
   expect(pdf.name).toBe('20270107_Z-15_OLA.pdf'); expect(pdf.pages).toBe(5);
@@ -37,11 +37,11 @@ test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
 });
 test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
-  await expect(box.locator('.need')).toHaveCount(0); await box.getByLabel('Stopień pokrewieństwa').fill('syn'); await expect(box.locator('.need')).toHaveText([/suma kontrolna/]);
+  await expect(box.locator('.need')).toHaveCount(0); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveText([/suma kontrolna/]);
 });
 test('nowe dziecko: dni, dziecko, druk', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Krok 1 z 3')).toBeVisible(); await setPeriod(page, '2027-01-07'); await next(page);
-  await fill(page, 'Dziecko', [['Imię', 'Jan'], ['PESEL', PESEL.jan], ['Stopień pokrewieństwa', 'syn']]); await expect(page.getByRole('radio', { name: 'Ewa', exact: true })).toBeChecked(); await answer(page, DISABILITY, 'Nie').check(); await next(page);
+  await fill(page, 'Dziecko', [['Imię', 'Jan'], ['PESEL', PESEL.jan]]); await page.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(page.getByRole('radio', { name: 'Ewa', exact: true })).toBeChecked(); await answer(page, DISABILITY, 'Nie').check(); await next(page);
   const pdf = await create(page); expect(pdf.name).toContain('JAN'); const s = await stored(page); expect(s.children.map((c) => [c.firstName, c.lastName, c.otherParentId])).toEqual([['Ola', 'Kowalska', 'ewa'], ['Jan', 'Kowalski', 'ewa']]);
 });
 test('H-02 E-16 kolejny wniosek: wystarczą dni', async ({ page }) => {

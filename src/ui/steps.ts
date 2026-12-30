@@ -4,11 +4,11 @@ import { birthDateOf } from '../domain/identifiers';
 import { AGE } from '../domain/care';
 import { today, type App } from './app';
 import { check, counter, markFields, warningItem } from './check';
-import { button, choice, h, link } from './dom';
+import { afterPress, button, choice, h, link } from './dom';
 import { VIEWS, type FieldContext } from './fields/index';
 import { groupOf, isMissing, GROUP, type GroupId } from './groups';
 import { hashOf, type Step } from './router';
-import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, type Session } from './session';
+import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, unfinished, type Session } from './session';
 
 type Form = 1 | 2 | 3;
 const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse', 'payer', 'payerChange'] };
@@ -59,6 +59,8 @@ export function stepForm(app: App, step: Form): HTMLElement {
     });
     if (id === 'parentCare') ctx.live(() => { const s = app.store.get(), child = s.children.find((x) => x.id === app.session!.draft.childId); card.hidden = !child || child.otherParentUnknown || !s.parents.some((p) => p.id === child.otherParentId); });
   }
+  const reset = button('Zacznij od nowa', () => app.restart(), 'btn quiet reset');
+  ctx.live(() => { reset.hidden = !unfinished(app.session); });
   const mark = () => {
     const c = check(app), tried = app.session!.tried.includes(step);
     if (step === 1) {
@@ -69,9 +71,9 @@ export function stepForm(app: App, step: Form): HTMLElement {
   const back = prevStep(ses.path, step);
   root.append(h('p', { className: 'progress' }, h('strong', {}, `Krok ${at + 1} z ${steps.length}`), h('span', {}, `Dalej: ${after.join(', ')}`)),
     box, extra, h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn') : h('span'),
-      button('Dalej', () => { const now = app.session!; app.setSession({ ...now, touched: now.touched || !now.recordId, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
+      reset, button('Dalej', () => { const now = app.session!; app.setSession({ ...now, touched: now.touched || !now.recordId, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
   app.live(mark); mark();
-  root.addEventListener('focusout', mark);
+  root.addEventListener('focusout', () => afterPress(mark));
   return root;
 }
 export function renderStep(root: HTMLElement, app: App, step: Form) {

@@ -1,9 +1,10 @@
 import { clearExtra, extraReceived, extraText, setExtraReceived, setExtraText, type ExtraPart } from '../../domain/extra';
 import { spouseIsStranger } from '../../domain/answers';
-import type { Draft } from '../../domain/types';
+import type { Draft, State } from '../../domain/types';
+import { newId } from '../app';
 import { choice, h, link, textField } from '../dom';
 import { YES_NO } from './answers';
-import { childNow, draftOf, state, type FieldContext, type FieldView } from './context';
+import { blankIdentity, childNow, draftOf, state, type FieldContext, type FieldView } from './context';
 import { identityFields } from './people';
 
 const NOT_COUNTED = () => h('p', { className: 'muted' }, 'Te dni idą tylko na druk. Żeby policzyły się do limitu rodziny, dopisz je też w ', link('Dniach opieki', '#/dni'), '.');
@@ -18,10 +19,19 @@ function who(c: FieldContext, part: ExtraPart): HTMLElement {
     identityFields(part, { pesel: at('pesel'), birthDate: at('birthDate'), document: at('document') }, (i) => change(c, (x) => (['pesel', 'birthDate', 'document'] as const).reduce((y, k) => setExtraText(y, `${part}.${k}`, i[k]), x))));
 }
 
+/** Małżonek jest drugim rodzicem, ale nikt go jeszcze nie wpisał: miejsce na jego dane powstaje od razu, a druk pokaże braki. */
+function marryParent(s: State): State {
+  const known = s.parents[0], id = known?.id ?? newId();
+  return {
+    ...s, applicant: { ...s.applicant, marital: 'married', spouseId: id }, parents: known ? s.parents : [{ id, firstName: '', lastName: '', identity: blankIdentity() }],
+    children: s.children.map((k) => (k.otherParentId === null && !k.otherParentUnknown ? { ...k, otherParentId: id } : k)),
+  };
+}
 /** Pytanie o małżonka należy do Danych. Na druku dochodzą dane kogoś, kto nie jest rodzicem dziecka. */
 export const maritalView: FieldView = (c) => {
-  const s = state(c), a = s.applicant, value = a.marital === null ? null : a.marital === 'single' ? 'single' : a.spouseId ?? 'else';
-  return [choice('Czy masz małżonka?', [['single', 'Nie mam małżonka'], ...s.parents.filter((p) => p.firstName || p.lastName).map((p) => [p.id, `Tak: ${p.firstName || 'drugi rodzic'}`] as [string, string]), ['else', 'Tak, ktoś inny niż rodzic dziecka']], value, (v) => {
+  const s = state(c), a = s.applicant, named = s.parents.filter((p) => p.firstName || p.lastName), value = a.marital === null ? null : a.marital === 'single' ? 'single' : a.spouseId === null ? 'else' : named.some((p) => p.id === a.spouseId) ? a.spouseId : 'parent';
+  return [choice('Czy masz małżonka?', [['single', 'Nie mam małżonka'], ...named.map((p) => [p.id, `Tak, ${p.firstName || p.lastName} (drugi rodzic)`] as [string, string]), ...(named.length ? [] : [['parent', 'Tak, drugi rodzic dziecka'] as [string, string]]), ['else', 'Tak, ktoś inny niż rodzic dziecka']], value, (v) => {
+    if (v === 'parent') return void c.app.save(marryParent);
     c.app.save((x) => ({ ...x, applicant: { ...x.applicant, marital: v === 'single' ? 'single' : 'married', spouseId: v === 'single' || v === 'else' ? null : v } }));
     if (v === 'single' && !c.data && draftOf(c).extra) change(c, (d) => clearExtra(d, 'spouse'));
   }, null, 'spouse.none').el];

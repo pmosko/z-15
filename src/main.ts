@@ -15,7 +15,7 @@ import { STEPS, freshDate, loadSession, ready, saveSession, settle, sync, touch,
 import { renderSign } from './ui/sign';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
-import { isDark, setTheme } from './ui/theme';
+import { THEME_EVENT, readTheme, setTheme, type Theme } from './ui/theme';
 
 const reach = (get: () => Storage) => { try { return get(); } catch { return null; } };
 const storage = reach(() => window.localStorage), tabStorage = reach(() => window.sessionStorage);
@@ -28,9 +28,11 @@ const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
-const theme = h('button', { type: 'button', className: 'theme', onclick: () => { setTheme(isDark() ? 'light' : 'dark'); labelTheme(); } });
-const labelTheme = () => { theme.textContent = isDark() ? '☀' : '☾'; theme.setAttribute('aria-label', isDark() ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'); };
+const theme = h('select', { className: 'theme', 'aria-label': 'Motyw', onchange: () => { setTheme(theme.value as Theme); if (route.page === 'data') app.refresh(); } }, ...([['system', '◐ System'], ['light', '☀ Jasny'], ['dark', '☾ Ciemny']] as const).map(([value, label]) => h('option', { value }, label)));
+const labelTheme = () => { theme.value = readTheme(); };
 
+const LEAVE = ['Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.'] as const;
+const KEEP: [string, boolean][] = [['Wróć do niedokończonego', false], ['Porzuć i zacznij nowy', true]];
 const app: App = {
   store, session: loadSession(tabStorage),
   go(r) { const to = hashOf(r); if (location.hash === to) render(true); else location.hash = to; },
@@ -54,7 +56,15 @@ const app: App = {
     return split;
   },
   async abandon() {
-    return !unfinished(app.session) || ask('Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.', 'Porzuć i zacznij nowy', 'Wróć do niedokończonego');
+    return !unfinished(app.session) || ask(...LEAVE, KEEP);
+  },
+  restart() {
+    const s = store.get(), wipe = app.session?.path === 'first' && !s.applications.length && !s.manual.length && (s.children.length > 0 || s.parents.length > 0 || s.applicant.firstName + s.applicant.lastName !== '');
+    void (unfinished(app.session) ? ask<boolean | 'all'>(...LEAVE, wipe ? [...KEEP, ['Wyczyść też wpisane dane', 'all']] : KEEP) : Promise.resolve(true)).then((r) => {
+      if (!r) return;
+      if (r === 'all') store.clear();
+      app.setSession(null); app.go({ page: 'home' });
+    });
   },
   begin(s, r) { void app.abandon().then((yes) => { if (yes) { listeners.clear(); app.setSession(s); app.go(r); } else if (yes === false) app.go({ page: 'step', step: app.session!.step }); }); },
   live(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -105,10 +115,22 @@ function trouble() {
     button('Pobierz kopię', () => download(p.raw, 'z15-kopia-nieczytelnych-danych.txt', 'text/plain'), 'btn quiet'));
 }
 
+/** Strona działa z pamięci przeglądarki, więc bez tej informacji nikt nie wiedziałby, że jest nowsza. */
+const update = h('p', { className: 'note', role: 'status', hidden: true });
+async function watchUpdates() {
+  const sw = navigator.serviceWorker, had = !!sw.controller, reg = await sw.register('./sw.js');
+  const offer = () => {
+    if (!reg.waiting || !sw.controller) return;
+    update.replaceChildren('Jest nowa wersja strony. Wpisane dane i zaczęty wniosek zostaną. ', button('Wczytaj', () => { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); reg.waiting?.postMessage({ type: 'SKIP_WAITING' }); }));
+    update.hidden = false;
+  };
+  offer();
+  if (had) reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', offer));
+}
 const form = h('span', {}, 'Druk Z-15');
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link('Z-15 w minutę', '#/', 'brand'), h('nav', { 'aria-label': 'Główna' }, ...menu), theme)),
-  alarm, main, reminder,
+  update, alarm, main, reminder,
   h('footer', {}, h('p', {}, form, ' · ', outside('strona druku w ZUS', ZUS_PAGE)),
     h('p', {}, 'Nieoficjalne narzędzie, niezwiązane z ZUS. Nic nie wysyła: dane zostają w Twojej przeglądarce. Ostrzeżenia pomagają, ale nie są poradą prawną.')),
   toast);
@@ -117,7 +139,7 @@ try { render(false); } catch (e) {
   console.error(e); keep(null); render(false);
 }
 addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', labelTheme);
+addEventListener(THEME_EVENT, labelTheme);
 addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { 
   store.reload();
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
@@ -126,4 +148,4 @@ addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) 
   if (dialogOpen()) emit(); else app.refresh();
 } });
 fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = `Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => { /* bez trybu offline */ });
+if ('serviceWorker' in navigator && import.meta.env.PROD) watchUpdates().catch(() => { /* bez trybu offline */ });

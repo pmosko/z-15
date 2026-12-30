@@ -70,8 +70,8 @@ export function renderForm(root: HTMLElement, app: App) {
   sheet.style.aspectRatio = `${size.width} / ${size.height}`;
 
   const edit = (id: GroupId, key: FieldKey | null) => {
-    const at = key && layer.querySelector<HTMLElement>(`[data-key="${key}"]`), from = document.activeElement as HTMLElement | null;
-    openGroup(app, id, key, at ? at.getBoundingClientRect() : null, () => {
+    const from = document.activeElement as HTMLElement | null;
+    openGroup(app, id, key, GROUP.get(id)!.page === page ? sheet : null, () => {
       const target = key ? layer.querySelector<HTMLElement>(`[data-key="${key}"]`) : null;
       (target ?? (from?.isConnected ? from : root.querySelector<HTMLElement>('h1')))?.focus({ preventScroll: true });
     });
@@ -145,7 +145,7 @@ export function renderForm(root: HTMLElement, app: App) {
       aside,
       h('details', { className: 'more', open: true }, h('summary', {}, 'Sprawdź odpowiedzi'), h('p', {}, 'Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.'), said),
       days, date, save, status,
-      h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), button('Zacznij od nowa', () => void app.abandon().then((yes) => { if (yes) { app.setSession(null); app.go({ page: 'home' }); } }), 'btn quiet'))),
+      h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), button('Zacznij od nowa', () => app.restart(), 'btn quiet'))),
     paper));
   paper.append(h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom), frame,
       h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))));

@@ -1,5 +1,5 @@
 import type { Payer } from '../../domain/types';
-import { choice, h, textField } from '../dom';
+import { choice, h, numberField, textField } from '../dom';
 import { payerNow, type FieldView } from './context';
 
 const KINDS = [['nip', 'NIP'], ['regon', 'REGON'], ['pesel', 'PESEL'], ['document', 'Dokument']] as const;
@@ -15,7 +15,11 @@ export const payerView: FieldView = (c) => {
   };
   const p = payerNow(c), box = h('div', { className: 'field' });
   let kind: Kind = KINDS.find(([k]) => p[k])?.[0] ?? 'nip';
-  const draw = () => box.replaceChildren(textField(kind === 'document' ? 'Rodzaj, seria i numer dokumentu' : `${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, payerNow(c)[kind], (v) => edit({ [kind]: kind === 'document' ? v : v.replace(/\D/g, '') }), { inputMode: kind === 'document' ? undefined : 'numeric', key: `payer.${kind}`, hint: kind === 'nip' ? 'Jest na umowie i na pasku wypłaty' : undefined }));
+  const draw = () => {
+    const value = payerNow(c)[kind], key = `payer.${kind}`, commit = (v: string) => edit({ [kind]: v });
+    box.replaceChildren(kind === 'document' ? textField('Rodzaj, seria i numer dokumentu', value, commit, { key })
+      : numberField(`${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, value, { nip: [3, 3, 2, 2], regon: [14], pesel: [11] }[kind], commit, { key, hint: kind === 'nip' ? 'Jest na umowie i na pasku wypłaty' : undefined }));
+  };
   draw();
   const pick = choice<Kind>('Numer pracodawcy', [...KINDS] as [Kind, string][], kind, (v) => { kind = v; edit({ nip: '', regon: '', pesel: '', document: '', [v]: payerNow(c)[v] }); draw(); }, h('small', {}, 'Inny niż NIP tylko wtedy, gdy pracodawca go nie ma.'));
   return [h('p', { className: 'lead' }, PAYER_NOTE), textField('Nazwa pracodawcy', p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: 'Pełna nazwa firmy albo imię i nazwisko' }), pick.el, box];

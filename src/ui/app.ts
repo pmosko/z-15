@@ -20,6 +20,8 @@ export interface App {
   settle(): boolean;
   /** Pyta o porzucenie niedokończonego wniosku; bez niego od razu „tak”. */
   abandon(): Promise<boolean | null>;
+  /** „Zacznij od nowa”: porzuca wniosek, a w pierwszym także to, co wpisano po drodze. */
+  restart(): void;
   /** Zaczyna nowy wniosek; przy niedokończonym najpierw pyta. */
   begin(s: Session, r: Route): void;
   /** Wywołuje `fn` po każdej zmianie danych lub szkicu, dopóki ekran jest otwarty. Zwraca odłączenie. */

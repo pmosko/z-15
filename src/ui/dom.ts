@@ -12,6 +12,46 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   el.append(...children.filter((c): c is Node | string => !!c));
   return el;
 }
+let pressed = false;
+const waiting = new Set<() => void>();
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { pressed = false; const all = [...waiting]; waiting.clear(); all.forEach((f) => f()); }), true);
+/** Zmiana układu między wciśnięciem a puszczeniem przycisku sprawia, że kliknięcie trafia obok. Dlatego czeka na puszczenie. */
+export const afterPress = (fn: () => void) => { if (pressed) waiting.add(fn); else fn(); };
+
+/** Same cyfry, pokazane w grupach jak na umowie czy w banku. `sizes` to długości kolejnych grup. */
+export const grouped = (digits: string, sizes: number[]) => { let at = 0; return sizes.map((n) => digits.slice(at, (at += n))).filter(Boolean).join(' '); };
+export interface NumberOptions extends FieldOptions { /** Zwraca komunikat, gdy wklejonego numeru nie wolno skrócić do samych cyfr. */ refuse?: (raw: string) => string | null }
+/** Pole na numer: litery się nie wpisują, a kursor zostaje na miejscu mimo odstępów. */
+export function numberField(label: string, value: string, sizes: number[], commit: (digits: string) => void, o: NumberOptions = {}): HTMLElement {
+  const max = sizes.reduce((a, b) => a + b, 0), box = textField(label, '', () => { /* zapis niżej */ }, { ...o, inputMode: 'numeric' }), input = box.querySelector('input')!, note = h('small', { className: 'count', 'aria-live': 'polite' });
+  const only = (s: string) => s.replace(/\D/g, '');
+  let now = '', refused: string | null = null;
+  const say = (typing: boolean) => { note.textContent = refused ?? (typing && max > 11 && now && now.length < max ? `Wpisano ${now.length} z ${max} cyfr` : ''); };
+  const show = (digits: string, before: number | null) => {
+    now = digits; input.value = grouped(digits, sizes);
+    if (before === null) return;
+    let at = 0; for (let left = before; left > 0 && at < input.value.length; at++) if (input.value[at] !== ' ') left--;
+    input.setSelectionRange(at, at);
+  };
+  refused = o.refuse?.(value) ?? null; show(refused ? '' : only(value).slice(0, max), null); say(false);
+  input.addEventListener('input', (e) => {
+    const raw = input.value, kind = (e as InputEvent).inputType ?? '';
+    let before = only(raw.slice(0, input.selectionStart ?? raw.length)).length, digits = only(raw);
+    refused = o.refuse?.(raw) ?? null;
+    if (refused) { digits = ''; before = 0; }
+    // Skasowanie samego odstępu ma skasować cyfrę obok, inaczej klawisz wygląda na zepsuty.
+    else if (digits === now && kind === 'deleteContentBackward' && before > 0) { digits = digits.slice(0, before - 1) + digits.slice(before); before--; }
+    else if (digits === now && kind === 'deleteContentForward') digits = digits.slice(0, before) + digits.slice(before + 1);
+    // Dopisanie cyfry do pełnego numeru nie może wypchnąć ostatniej.
+    else if (digits.length > max && now.length === max && kind === 'insertText') { digits = now; before = Math.max(0, before - 1); }
+    show(digits.slice(0, max), before); say(true); commit(now);
+  });
+  const leave = () => say(document.activeElement === input);
+  input.addEventListener('blur', () => afterPress(leave));
+  box.append(note);
+  return box;
+}
 let n = 0;
 export const uid = (p = 'f') => `${p}${++n}`;
 export const link = (text: string, href: string, className?: string) => h('a', { href, className }, text);

@@ -13,12 +13,12 @@ test('nieznany adres i kroki bez wniosku otwierają start', async ({ page }) => 
 });
 test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' }); await open(page, baseState());
-  await page.getByRole('button', { name: 'Włącz ciemny motyw' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const pick = page.getByLabel('Motyw', { exact: true }).first(); await expect(pick).toHaveValue('system'); await expect(pick.locator('option')).toHaveText([/system/i, /Jasny/, /Ciemny/]); await pick.selectOption('dark'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.addInitScript(() => { new MutationObserver((_m, o) => { if (document.querySelector('#app > *')) { (window as unknown as { early: string }).early = document.documentElement.dataset.theme ?? 'brak'; o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
-  await page.reload(); await expect(page.getByRole('button', { name: 'Włącz jasny motyw' })).toBeVisible();
+  await page.reload(); await expect(pick).toHaveValue('dark');
   expect(await page.evaluate(() => (window as unknown as { early: string }).early)).toBe('dark');
   await expect(page.locator('head > script[src$="motyw.js"]')).toHaveCount(1);
-  await at(page, '#/dane/wyglad'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+  await at(page, '#/dane/wyglad'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme'); await expect(pick).toHaveValue('system');
   expect(await page.evaluate(() => localStorage.getItem('z15.theme'))).toBeNull();
 });
 test('font jest z naszej strony', async ({ page }) => { await open(page, baseState()); expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.includes('Figtree') && f.status === 'loaded'); })).toBe(true); });

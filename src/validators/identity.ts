@@ -27,6 +27,7 @@ const account: Validator = ({ state: { applicant } }) => {
   if (!raw) return [info('no-account', 'account', 'Nie podano konta. Jeśli zasiłek wypłaca ZUS, przyjdzie przekazem pocztowym.')];
   if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', 'Druk mieści tylko polski numer konta (26 cyfr). Ustal z pracodawcą, jak podać konto zagraniczne.')];
   if (isZusContributionAccount(d)) return [warn('zus-account', 'account', 'To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.')];
+  if (d.length !== 26) return [warn('checksum', 'account', `Numer konta ma 26 cyfr, a wpisano ${d.length}.`)];
   return isValidNrb(d) ? [] : [warn('checksum', 'account', 'Numer konta: suma kontrolna się nie zgadza.')];
 };
 const address: Validator = ({ state: { applicant }, answers }) =>
