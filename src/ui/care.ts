@@ -2,23 +2,27 @@ import { reuse } from '../domain/answers';
 import { formatPl, yearOf } from '../domain/dates';
 import { childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
 import { deleteRecord, firstDay } from '../domain/records';
-import type { ApplicationRecord, Draft, ManualEntry, Row } from '../domain/types';
-import { fileName } from '../pdf/fill-name';
-import { freshSession, newId, today, type App } from './app';
+import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domain/types';
+import { newId, today, type App } from './app';
+import { downloadAgain } from './create';
 import { button, choice, confirmButton, h, selectField, textField } from './dom';
-import { daysInputs, describePeriods } from './newApplication';
-import { download, makePdf } from './pdf';
+import { daysInputs } from './fields/answers';
+import { sessionFor } from './session';
 
 const WHO = { me: 'Ty', parent: 'drugi rodzic', other: 'inny członek rodziny' } as const;
 const start = (r: ApplicationRecord) => firstDay(r.draft);
-/** Poprawka zostaje przy odpowiedzi o płatniku, która poszła na druk; resztę liczymy od nowa z danych. */
+/** Poprawka zostaje przy odpowiedzi o pracodawcy, która poszła na druk; resztę liczymy od nowa z danych. */
 const toCorrect = (r: ApplicationRecord): Draft => ({ ...r.draft, date: today(), payerChange: r.draft.payerChange ?? (['unchanged', 'no', 'yes'] as const).find((v) => r.answers.checks.includes(`decl.payer.${v}`)) ?? null });
 const total = (d: { a: number; b: number; c: number }) => d.a + d.b + d.c;
+export const describePeriods = (d: Draft) => d.periods.filter((p) => p.from || p.to).map((p) => (p.to && p.to !== p.from ? `${formatPl(p.from)}–${formatPl(p.to)}` : formatPl(p.from))).join(', ');
+/** Bez dziecka w danych nie ma czego wpisać na druk; zostaje pobranie starego PDF. */
+export const canCorrect = (s: State, r: ApplicationRecord) => s.children.some((c) => c.id === r.draft.childId);
+export const correct = (app: App, r: ApplicationRecord) => app.begin({ ...sessionFor(toCorrect(r)), step: 4, corrects: r.id, payer: { ...r.payer } }, { page: 'step', step: 4 });
 
-export function renderHistory(root: HTMLElement, app: App) {
+export function renderCare(root: HTMLElement, app: App) {
   const s = app.store.get();
   const years = [...new Set([yearOf(today()), ...s.applications.flatMap((r) => r.draft.periods.flatMap((p) => [yearOf(p.from), yearOf(p.to)])), ...s.manual.map((m) => (m.period ? yearOf(m.period.from) : m.year))])].filter((y) => y > 1900).sort((a, b) => b - a);
-  root.append(h('section', { className: 'card' }, h('h2', {}, 'Wykorzystane dni'),
+  root.append(h('h1', {}, 'Dni opieki'), h('section', { className: 'card' }, h('h2', {}, 'Wykorzystane dni'),
     h('table', {}, h('thead', {}, h('tr', {}, ...['Rok', 'Ty', 'Drugi rodzic', 'Inni', 'Razem'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, ...years.map((y) => { const u = usage(s, y); return h('tr', {}, h('th', { scope: 'row' }, String(y)), ...[u.me, u.parent, u.other, u.all].map((x) => h('td', {}, String(x.total)))); }))),
     h('p', { className: 'lead' }, 'Limit rodziny to 60 dni w roku kalendarzowym, a 30, jeśli nie było opieki nad dzieckiem do 14 lat. Rozstrzyga ZUS, licznik tylko pomaga.')));
@@ -28,16 +32,16 @@ export function renderHistory(root: HTMLElement, app: App) {
     records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
       h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? 'zastąpiony, nie liczy się' : `${draftDays(r.draft, childBirth(s, r)).length} dni · z ${formatPl(r.draft.date)}`)),
       h('div', { className: 'actions' },
-        s.children.some((c) => c.id === r.draft.childId) && button('Użyj ponownie', () => { app.session = freshSession(reuse(app.store.get(), r.id, today())); app.go('new'); }, 'btn quiet'),
-        !r.replacedBy && s.children.some((c) => c.id === r.draft.childId) && button('Popraw', () => { app.session = { ...freshSession(toCorrect(r)), corrects: r.id, payer: r.payer }; app.go('new'); }, 'btn quiet'),
-        button('PDF', () => void makePdf(r.answers).then(({ pdf, warnings }) => { download(pdf as Uint8Array<ArrayBuffer>, fileName(start(r), r.childName.split(' ')[0] ?? ''), 'application/pdf'); if (warnings.length) app.notify(warnings.map((w) => w.message).join(' ')); }, () => app.notify('Nie udało się utworzyć PDF.')), 'btn quiet'),
+        s.children.some((c) => c.id === r.draft.childId) && button('Użyj ponownie', () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 1 }), 'btn quiet'),
+        !r.replacedBy && canCorrect(s, r) && button('Popraw', () => correct(app, r), 'btn quiet'),
+        button('PDF', () => void downloadAgain(app, r), 'btn quiet'),
         confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => deleteRecord(x, r.id)); app.refresh(); })))))
       : h('p', { className: 'muted' }, 'Tu pojawią się utworzone wnioski.')));
 
   root.append(h('section', { className: 'card' }, h('h2', {}, 'Dni spoza aplikacji'),
     h('p', { className: 'lead' }, 'Dopisz dni drugiego rodzica, innych członków rodziny albo swoje sprzed używania tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).'),
     s.manual.length ? h('ul', { className: 'entries' }, ...s.manual.map((m) => h('li', {}, h('div', {}, h('strong', {}, m.who === 'parent' ? s.parents.find((p) => p.id === m.personId)?.firstName || WHO.parent : m.label || WHO[m.who]),
-      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : `${total(m.days)} dni w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, 'u poprzedniego płatnika')),
+      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : `${total(m.days)} dni w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, 'u poprzedniego pracodawcy')),
       h('div', { className: 'actions' }, confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, manual: x.manual.filter((e) => e.id !== m.id) })); app.refresh(); }))))) : null,
     manualForm(app)));
 }
@@ -57,7 +61,7 @@ function manualForm(app: App): HTMLElement {
         h('div', { className: 'grid' }, textField('Pierwszy dzień', e.period.from, (v) => { e = { ...e, period: { ...e.period!, from: v } }; }, { type: 'date' }), textField('Ostatni dzień', e.period.to, (v) => { e = { ...e, period: { ...e.period!, to: v } }; }, { type: 'date' })),
         selectField('Na kogo?', `${e.row}:${e.childId ?? ''}`, [...s.children.map((c) => [`a:${c.id}`, `${c.firstName} (do 14 lat)`] as [string, string]), ['a:', 'inne dziecko do 14 lat'], ['b:', 'dziecko od 14 lat lub inna chora osoba'], ['c:', 'dziecko z orzeczeniem (wiersz trzeci druku)']], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
       ] : [textField('Rok', String(e.year), (v) => { e = { ...e, year: Number(v) }; }, { inputMode: 'numeric' }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, 'Liczba')]),
-      e.who === 'me' && h('label', { className: 'option' }, h('input', { type: 'checkbox', checked: e.atPreviousPayer, onchange: (ev: Event) => { e = { ...e, atPreviousPayer: (ev.target as HTMLInputElement).checked }; } }), h('span', {}, 'To było u poprzedniego płatnika')),
+      e.who === 'me' && h('label', { className: 'option' }, h('input', { type: 'checkbox', checked: e.atPreviousPayer, onchange: (ev: Event) => { e = { ...e, atPreviousPayer: (ev.target as HTMLInputElement).checked }; } }), h('span', {}, 'To było u poprzedniego pracodawcy')),
       button('Dopisz dni', () => {
         const bad = e.period ? !e.period.from || !e.period.to || e.period.to < e.period.from : total(e.days) <= 0 || Object.values(e.days).some((d) => d < 0 || !Number.isInteger(d)) || !(e.year > 1999 && e.year < 2101);
         if (bad) { error.textContent = e.period ? 'Podaj poprawny pierwszy i ostatni dzień.' : 'Podaj rok i co najmniej jeden dzień (liczby całkowite).'; return; }

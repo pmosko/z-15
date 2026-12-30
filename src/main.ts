@@ -1,48 +1,89 @@
 import { daysBetween, formatPl } from './domain/dates';
 import { openStore } from './store/store';
-import { ZUS_PAGE, ready, today, type App, type Tab } from './ui/app';
-import { LAST_EXPORT, renderData } from './ui/data';
-import { button, h } from './ui/dom';
-import { renderHistory } from './ui/history';
-import { renderNew } from './ui/newApplication';
+import { ZUS_PAGE, today, type App } from './ui/app';
+import { renderCare } from './ui/care';
+import { LAST_EXPORT } from './ui/data/transfer';
+import { SECTION_NAMES, renderData } from './ui/data/index';
+import { ask, closeDialogs } from './ui/dialog';
+import { button, h, link, outside } from './ui/dom';
+import { renderForm } from './ui/form';
+import { renderHelp } from './ui/help';
+import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
+import { hashOf, parseRoute, type Route } from './ui/router';
+import { loadSession, ready, saveSession, touch, unfinished } from './ui/session';
+import { renderSign } from './ui/sign';
+import { renderStart } from './ui/start';
+import { ensureSession, renderStep } from './ui/steps';
+import { isDark, setTheme } from './ui/theme';
 
-const storage = (() => { try { return window.localStorage; } catch { return null; } })();
-const store = openStore(storage);
-const toast = h('div', { className: 'toast', role: 'status' }), main = h('main');
-let tab: Tab = ready(store.get()) ? 'new' : 'data', toastTimer = 0;
-const TABS: [Tab, string][] = [['new', 'Nowy wniosek'], ['history', 'Historia'], ['data', 'Dane']];
-const tabs = TABS.map(([t, label]) => h('button', { type: 'button', onclick: () => app.go(t) }, label));
+const reach = (get: () => Storage) => { try { return get(); } catch { return null; } };
+const storage = reach(() => window.localStorage), tabStorage = reach(() => window.sessionStorage);
+const store = openStore(storage), listeners = new Set<() => void>();
+const toast = h('div', { className: 'toast', role: 'status' }), main = h('main', { id: 'tresc', tabIndex: -1 });
+let route: Route = parseRoute(location.hash), toastTimer = 0;
+const emit = () => [...listeners].forEach((f) => f());
+
+const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']]];
+const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
+const theme = h('button', { type: 'button', className: 'theme', onclick: () => { setTheme(isDark() ? 'light' : 'dark'); labelTheme(); } });
+const labelTheme = () => { theme.textContent = isDark() ? '☀' : '☾'; theme.setAttribute('aria-label', isDark() ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'); };
 
 const app: App = {
-  store, session: null,
-  go(t) {
-    // Po powrocie z innego ekranu zaczynamy nowy wniosek, żeby nie nadpisać gotowego.
-    if (tab === 'new' && t !== 'new' && app.session?.recordId) app.session = null;
-    tab = t; app.refresh(); window.scrollTo(0, 0); },
-  refresh() {
-    tabs.forEach((b, i) => (TABS[i]![0] === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-    main.replaceChildren();
-    if (tab === 'new') renderNew(main, app); else if (tab === 'history') renderHistory(main, app); else renderData(main, app);
-    backup(); trouble();
-  },
+  store, session: loadSession(tabStorage),
+  go(r) { const to = hashOf(r); if (location.hash === to) render(true); else location.hash = to; },
+  refresh() { render(false); },
   notify(text) { toast.textContent = text; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toast.classList.remove('on'), 7000); },
   save(fn) {
     const r = store.update(fn);
     if (r === 'conflict') { app.refresh(); app.notify('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.'); return false; }
     if (r === 'memory-only') app.notify('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.');
+    emit();
     return true;
   },
+  setDraft(o) { app.setSession(touch(store.get(), app.session!, o)); },
+  setSession(s) { app.session = s; saveSession(tabStorage, s); if (s) emit(); },
+  async abandon() {
+    return !unfinished(app.session) || ask('Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.', 'Porzuć i zacznij nowy', 'Wróć do niedokończonego');
+  },
+  begin(s, r) { void app.abandon().then((yes) => { if (yes) { listeners.clear(); app.setSession(s); app.go(r); } else if (yes === false) app.go({ page: 'step', step: app.session!.step }); }); },
+  live(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 };
+
+function title(r: Route): string {
+  if (r.page === 'data') return SECTION_NAMES[r.section];
+  if (r.page === 'step') return r.step === 4 ? 'Druk' : `Krok ${r.step}`;
+  return { home: '', sign: 'Podpis', care: 'Dni opieki', help: 'Jak to działa' }[r.page];
+}
+function render(moved: boolean) {
+  listeners.clear(); closeDialogs();
+  const lost = (route.page === 'step' && route.step > 1 && !app.session) || (route.page === 'sign' && !app.session?.recordId);
+  if (lost) { route = { page: 'home' }; history.replaceState(null, '', hashOf(route)); }
+  // Po utworzeniu PDF sesja żyje tylko do wyjścia z wniosku, żeby kolejny nie nadpisał gotowego.
+  if (app.session?.recordId && ['home', 'care', 'data'].includes(route.page)) app.setSession(null);
+  menu.forEach((a, i) => { if (MENU[i]![2].includes(route.page)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  main.replaceChildren(); main.className = route.page === 'step' && route.step === 4 ? 'wide' : '';
+  const box = h('div', { className: `page ${route.page}` }); main.append(box);
+  if (route.page === 'step') {
+    ensureSession(app); app.session = { ...app.session!, step: route.step }; saveSession(tabStorage, app.session);
+    if (route.step === 4) renderForm(box, app); else renderStep(box, app, route.step);
+  } else if (route.page === 'home') { if (ready(store.get())) renderHome(box, app); else renderStart(box, app); }
+  else if (route.page === 'sign') renderSign(box, app);
+  else if (route.page === 'care') renderCare(box, app);
+  else if (route.page === 'data') renderData(box, app, route.section);
+  else renderHelp(box);
+  document.title = [title(route), 'Z-15 w minutę'].filter(Boolean).join(' · ');
+  backup(); trouble(); labelTheme();
+  if (moved) { scrollTo(0, 0); const top = main.querySelector('h1'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); } }
+}
 const reminder = h('p', { className: 'note', hidden: true });
 function backup() {
   let last: string | null = null;
   try { last = localStorage.getItem(LAST_EXPORT); } catch { /* pamięć zablokowana */ }
   const due = store.get().applications.length > 0 && (!last || daysBetween(last, today()) > 30);
-  reminder.hidden = !due || tab === 'data';
-  reminder.replaceChildren(last ? 'Ostatnia kopia danych ma ponad 30 dni. ' : 'Nie masz jeszcze kopii danych. ', button('Zrób kopię', () => app.go('data'), 'btn quiet'));
+  reminder.hidden = !due || route.page !== 'home';
+  reminder.replaceChildren(last ? 'Ostatnia kopia danych ma ponad 30 dni. ' : 'Nie masz jeszcze kopii danych. ', link('Zrób kopię', '#/dane/kopia'));
 }
-
 const alarm = h('p', { className: 'note', role: 'alert', hidden: true });
 function trouble() {
   const p = store.problem();
@@ -53,12 +94,14 @@ function trouble() {
 
 const form = h('span', {}, 'Druk Z-15');
 document.getElementById('app')!.append(
-  h('header', {}, h('div', {}, h('h1', {}, 'Z-15 w minutę'), h('p', {}, 'Wniosek o zasiłek opiekuńczy na dziecko')), h('nav', { 'aria-label': 'Główna' }, ...tabs)),
+  h('header', {}, h('div', { className: 'bar-in' }, link('Z-15 w minutę', '#/', 'brand'), h('nav', { 'aria-label': 'Główna' }, ...menu), theme)),
   alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', h('a', { href: ZUS_PAGE, target: '_blank', rel: 'noopener noreferrer' }, 'strona druku w ZUS')),
+  h('footer', {}, h('p', {}, form, ' · ', outside('strona druku w ZUS', ZUS_PAGE)),
     h('p', {}, 'Nieoficjalne narzędzie, niezwiązane z ZUS. Nic nie wysyła: dane zostają w Twojej przeglądarce. Ostrzeżenia pomagają, ale nie są poradą prawną.')),
   toast);
-app.refresh();
+render(false);
+addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', labelTheme);
 addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { store.reload(); app.refresh(); } });
 fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = `Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => { /* bez trybu offline */ });

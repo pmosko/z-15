@@ -1,0 +1,76 @@
+import { newDraft } from '../domain/answers';
+import { ageOn, eachDay } from '../domain/dates';
+import { birthDateOf } from '../domain/identifiers';
+import { AGE } from '../domain/care';
+import { today, type App } from './app';
+import { check, counter, markFields, warningItem } from './check';
+import { button, choice, h, link } from './dom';
+import { VIEWS, type FieldContext } from './fields/index';
+import { groupOf, isMissing, GROUP, type GroupId } from './groups';
+import { hashOf, type Step } from './router';
+import { STEPS, nextStep, prevStep, ready, sessionFor, startSession } from './session';
+
+type Form = 1 | 2 | 3;
+const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse', 'payer', 'payerChange'] };
+const TITLE: Record<Form, string> = { 1: 'Kiedy zajmujesz się dzieckiem?', 2: 'Dziecko', 3: 'Ty i pracodawca' };
+const LEAD: Record<Form, string> = {
+  1: 'Podaj dni, za które chcesz dostać zasiłek.',
+  2: 'Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.',
+  3: 'Ostatnie dane do druku. Zostają w tej przeglądarce i nie wpiszesz ich drugi raz.',
+};
+const NEXT: Record<Step, string> = { 1: 'dni', 2: 'dziecko', 3: 'Ty i pracodawca', 4: 'sprawdzenie druku' };
+
+/** Sesja do pierwszego kroku, gdy żadnej nie ma. */
+export function ensureSession(app: App) {
+  const s = app.store.get();
+  app.session ??= startSession(s, s.children[0]?.id ?? null, today());
+}
+function childPick(app: App): HTMLElement | null {
+  const s = app.store.get(), ses = app.session!;
+  if (ses.path === 'child') return h('p', { className: 'muted' }, 'Dane nowego dziecka podasz w następnym kroku.');
+  if (!ready(s) || (s.children.length === 1 && ses.draft.childId === s.children[0]!.id)) {
+    const only = ready(s) ? s.children[0]! : null;
+    return only && h('p', { className: 'lead' }, `Wniosek na dziecko: ${only.firstName || 'bez imienia'}`);
+  }
+  return choice('Na które dziecko?', s.children.map((c) => [c.id, c.firstName || 'bez imienia'] as [string, string]), ses.draft.childId, (id) => {
+    // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
+    const old = app.session!.draft;
+    app.setSession({ ...sessionFor({ ...newDraft(app.store.get(), id, old.date), periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household, householdDays: old.householdDays, kind: old.kind, notes: old.notes }), touched: true });
+    app.refresh();
+  }).el;
+}
+
+/** Sam formularz kroku; strona startowa używa go razem z opisem aplikacji. */
+export function stepForm(app: App, step: Form): HTMLElement {
+  const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);
+  const box = h('div', { className: 'stack' }), extra = h('div', { 'aria-live': 'polite', className: 'stack' }), root = h('div', { className: 'step' });
+  const ctx: FieldContext = { app, live: (fn) => { fn(); app.live(fn); } };
+  if (step === 1) box.append(...[childPick(app)].filter((x) => x !== null), ...VIEWS.period(ctx));
+  else for (const id of GROUPS_IN[step]) {
+    const card = h('section', { className: 'card', 'aria-label': GROUP.get(id)!.title }, h('h2', {}, GROUP.get(id)!.title), ...VIEWS[id](ctx));
+    box.append(card);
+    if (id === 'shared') ctx.live(() => {
+      // Pytanie dotyczy tylko starszego dziecka; dla młodszego odpowiedź wynika z wieku.
+      const c = check(app), child = c.s.children.find((x) => x.id === c.d.childId), birth = child ? birthDateOf(child.identity) : null;
+      card.hidden = !birth || !c.d.periods.flatMap(eachDay).some((d) => ageOn(birth, d) >= AGE.sick);
+    });
+    if (id === 'parentCare') ctx.live(() => { const s = app.store.get(), child = s.children.find((x) => x.id === app.session!.draft.childId); card.hidden = !child || child.otherParentUnknown || !s.parents.some((p) => p.id === child.otherParentId); });
+  }
+  const mark = () => {
+    const c = check(app), tried = app.session!.tried.includes(step);
+    if (step === 1) {
+      const list = c.warnings.filter((w) => w.field && GROUPS_IN[1].includes(groupOf(w.field).id) && (tried || !isMissing(w, c.answers) && w.code !== 'date-invalid'));
+      extra.replaceChildren(...counter(c), ...(list.length ? [h('ul', { className: 'warnings' }, ...list.map((w) => warningItem(w)))] : []));
+    } else markFields(root, c, tried);
+  };
+  const back = prevStep(ses.path, step);
+  root.append(h('p', { className: 'progress' }, h('strong', {}, `Krok ${at + 1} z ${steps.length}`), h('span', {}, `Dalej: ${after.join(', ')}`)),
+    box, extra, h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn') : h('span'),
+      button('Dalej', () => { const now = app.session!; app.setSession({ ...now, touched: true, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
+  app.live(mark); mark();
+  root.addEventListener('focusout', mark);
+  return root;
+}
+export function renderStep(root: HTMLElement, app: App, step: Form) {
+  root.append(h('div', { className: 'narrow' }, h('h1', {}, TITLE[step]), h('p', { className: 'lead' }, LEAD[step]), stepForm(app, step)));
+}

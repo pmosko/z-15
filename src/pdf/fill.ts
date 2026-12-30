@@ -1,12 +1,17 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFArray, PDFDocument, PDFName, TextAlignment } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFName, TextAlignment, type PDFFont } from 'pdf-lib';
 import type { FormAnswers, Warning } from '../domain/types';
-import { FIELD, type FormField } from './fields';
+import { isDays } from './days';
+import { FIELD } from './fields';
 import { placeAnswers } from './place';
 
+export { placeAnswers };
 export const FORM_PAGES = 5;
-/** Pola na liczbę dni. */
-export const isDays = (f: FormField) => f.kind === 'text' && f.maxLength === 2;
+export async function fontFor(bytes: Uint8Array): Promise<PDFFont> {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  return doc.embedFont(bytes);
+}
 
 export async function fillForm(template: Uint8Array, fontBytes: Uint8Array, a: FormAnswers): Promise<{ pdf: Uint8Array; warnings: Warning[] }> {
   const doc = await PDFDocument.load(template, { updateMetadata: false });

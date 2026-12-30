@@ -1,0 +1,53 @@
+import { buildAnswers } from '../domain/answers';
+import { yearOf } from '../domain/dates';
+import { birthDateOf } from '../domain/identifiers';
+import { LIMITS, draftDays, usage } from '../domain/ledger';
+import { limitCheck } from '../domain/limits';
+import type { Draft, FormAnswers, State, Warning } from '../domain/types';
+import { validate } from '../validators/index';
+import { today, type App } from './app';
+import { h } from './dom';
+import { effective, workState } from './session';
+import { isMissing } from './groups';
+
+export interface Checked { s: State; d: Draft; answers: FormAnswers; warnings: Warning[] }
+/** Bieżący wniosek policzony tak, jak pójdzie na druk. */
+export function check(app: App): Checked {
+  const ses = app.session!, s = workState(app.store.get(), ses), d = effective(ses), answers = buildAnswers(s, d);
+  return { s, d, answers, warnings: validate({ state: s, draft: d, answers, today: today(), replacesId: null }) };
+}
+export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, w.message, ...more);
+
+const HINT = 'Uzupełnij albo zostaw do sprawdzenia na druku';
+/** Uwagi przy polach. `missing` włącza też te o pustych polach. Pola, w którym ktoś właśnie pisze, nie poprawiamy. */
+export function markFields(root: HTMLElement, { answers, warnings }: Checked, missing: boolean) {
+  const boxes = [...root.querySelectorAll<HTMLElement>('[data-key]')].filter((b) => !b.contains(document.activeElement) || !(document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'text'));
+  for (const box of boxes) {
+    const key = box.dataset.key!, w = warnings.find((x) => x.field && (x.field === key || (box.tagName === 'FIELDSET' && x.field.startsWith(`${key}.`))) && x.level === 'warning');
+    const text = !w ? '' : isMissing(w, answers) ? (missing ? HINT : '') : w.message;
+    let note = box.querySelector<HTMLElement>(':scope > .need');
+    if (!text) { note?.remove(); continue; }
+    if (!note) { note = h('small', { className: 'need' }); box.append(note); }
+    if (note.textContent !== text) note.textContent = text;
+  }
+}
+
+const PEOPLE = [['me', 'Ty'], ['parent', 'drugi rodzic'], ['other', 'inni']] as const;
+/** Pasek dni z podziałem na osoby; szerokości przez CSSOM, bo style w atrybutach są zablokowane. */
+export function daysBar(s: State, year: number, ceiling: number, now = 0): HTMLElement {
+  const u = usage(s, year), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${Math.min(100, (n / ceiling) * 100)}%`; return el; };
+  return h('div', { className: 'bar', role: 'img', 'aria-label': `Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
+}
+export function legend(s: State, year: number): HTMLElement {
+  const u = usage(s, year), parents = s.parents.filter((p) => p.firstName);
+  const name = (k: string, label: string) => (k === 'parent' && parents.length === 1 ? parents[0]!.firstName : label);
+  return h('p', { className: 'legend' }, ...PEOPLE.filter(([k]) => k !== 'other' || u.other.total).map(([k, label]) => h('span', { className: k }, `${name(k, label)}: ${u[k].total}`)));
+}
+export function counter({ s, d }: Checked): HTMLElement[] {
+  const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
+  if (!birth) return picked ? [h('p', { className: 'year' }, `Wybrane dni: ${picked}`)] : [];
+  const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
+  return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) =>
+    h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, `Dni opieki w ${y.year}`), h('span', { className: 'total' }, `${y.after} z ${y.ceiling}`),
+      daysBar(s, y.year, y.ceiling, Math.max(0, y.after - usage(s, y.year).all.total)), legend(s, y.year)));
+}

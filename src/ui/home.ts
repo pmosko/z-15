@@ -1,0 +1,40 @@
+import { AGE } from '../domain/care';
+import { ageOn, formatPl, yearOf } from '../domain/dates';
+import { birthDateOf } from '../domain/identifiers';
+import { LIMITS, activeRecords, usage } from '../domain/ledger';
+import { firstDay } from '../domain/records';
+import type { State } from '../domain/types';
+import { today, type App } from './app';
+import { canCorrect, correct, describePeriods } from './care';
+import { daysBar, legend } from './check';
+import { downloadAgain } from './create';
+import { button, h, link } from './dom';
+import { startSession, unfinished } from './session';
+
+/** 60 dni, a 30, gdy w roku nie było i nie będzie opieki nad dzieckiem do 14 lat. */
+export function yearLimit(s: State, year: number): number {
+  const older = s.children.length > 0 && s.children.every((c) => { const b = birthDateOf(c.identity); return !!b && ageOn(b, `${year}-01-01`) >= AGE.sick; });
+  return older && usage(s, year).all.rows.a === 0 ? LIMITS.totalWithoutA : LIMITS.total;
+}
+export function renderHome(root: HTMLElement, app: App) {
+  const s = app.store.get(), year = yearOf(today()), ses = app.session;
+  const records = activeRecords(s).slice().sort((a, b) => firstDay(b.draft).localeCompare(firstDay(a.draft)));
+  const begin = (id: string | null) => app.begin(startSession(app.store.get(), id, today()), { page: 'step', step: 1 });
+  root.append(h('h1', {}, 'Na kogo dziś wniosek?'));
+  if (unfinished(ses)) {
+    const child = s.children.find((c) => c.id === ses!.draft.childId), when = describePeriods(ses!.draft);
+    root.append(h('div', { className: 'note resume' }, h('p', {}, h('strong', {}, 'Niedokończony wniosek'), ` ${[child?.firstName, when].filter(Boolean).join(', ')}`), button('Wróć do niego', () => app.go({ page: 'step', step: ses!.step }), 'btn primary')));
+  }
+  root.append(h('div', { className: 'tiles' }, ...s.children.map((c, i) => {
+    const last = records.find((r) => r.draft.childId === c.id);
+    return h('button', { type: 'button', className: `tile t${i % 2}`, onclick: () => begin(c.id) }, h('strong', {}, c.firstName || 'bez imienia'), h('span', {}, last ? `Ostatnio ${describePeriods(last.draft)}` : 'Jeszcze bez wniosku'));
+  }), h('button', { type: 'button', className: 'tile add', onclick: () => begin(null) }, h('strong', {}, 'Dodaj dziecko'))));
+
+  const limit = yearLimit(s, year), used = usage(s, year).all.total;
+  root.append(h('section', { className: 'days', 'aria-labelledby': 'days' }, h('div', { className: 'actions between' }, h('h2', { id: 'days' }, `Dni opieki w ${year}`), h('p', { className: 'left' }, used > limit ? `${used - limit} ponad limit ${limit}` : 'zostało ', used > limit ? null : h('strong', {}, `${limit - used} z ${limit}`))),
+    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), link('Dopisz dni spoza aplikacji', '#/dni', 'btn'))));
+
+  root.append(h('section', { 'aria-labelledby': 'recent' }, h('h2', { id: 'recent' }, 'Ostatnie wnioski'), records.length ? h('ul', { className: 'entries' }, ...records.slice(0, 3).map((r) => h('li', {},
+    h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, `z ${formatPl(r.draft.date)}`)),
+    h('div', { className: 'actions' }, canCorrect(s, r) && button('Popraw', () => correct(app, r)), button('PDF', () => void downloadAgain(app, r)))))) : h('p', { className: 'muted' }, 'Tu pojawią się wnioski, które utworzysz.')));
+}

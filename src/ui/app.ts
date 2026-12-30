@@ -1,18 +1,27 @@
-import type { Draft, Payer, State } from '../domain/types';
+import type { Draft, State } from '../domain/types';
 import { todayLocal } from '../domain/dates';
 import type { Store } from '../store/store';
+import type { Route } from './router';
+import type { Session } from './session';
 
 export const ZUS_PAGE = 'https://www.zus.pl/-/oswiadczenie-zus-z-15';
-export type Tab = 'new' | 'history' | 'data';
-/** `payer` jest ustawiony tylko przy poprawianiu: wniosek zostaje u płatnika, u którego był złożony. */
-export interface Session { draft: Draft; recordId: string | null; corrects: string | null; payer: Payer | null }
-export const freshSession = (draft: Draft): Session => ({ draft, recordId: null, corrects: null, payer: null });
 /** Wspólny kontekst ekranów. */
 export interface App {
   store: Store; session: Session | null;
-  go(tab: Tab): void; refresh(): void; notify(text: string): void;
+  go(r: Route): void;
+  /** Buduje bieżący ekran od nowa. */
+  refresh(): void;
+  notify(text: string): void;
   save(fn: (s: State) => State): boolean;
+  /** Zmiana w szkicu wniosku; pierwsza zmiana otwiera sesję na dobre. */
+  setDraft(o: Partial<Draft>): void;
+  setSession(s: Session | null): void;
+  /** Pyta o porzucenie niedokończonego wniosku; bez niego od razu „tak”. */
+  abandon(): Promise<boolean | null>;
+  /** Zaczyna nowy wniosek; przy niedokończonym najpierw pyta. */
+  begin(s: Session, r: Route): void;
+  /** Wywołuje `fn` po każdej zmianie danych lub szkicu, dopóki ekran jest otwarty. Zwraca odłączenie. */
+  live(fn: () => void): () => void;
 }
 export const today = () => todayLocal(new Date());
 export const newId = () => crypto.randomUUID();
-export const ready = (s: State) => s.children.length > 0 && s.applicant.lastName.trim() !== '';

@@ -14,9 +14,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 }
 let n = 0;
 export const uid = (p = 'f') => `${p}${++n}`;
+export const link = (text: string, href: string, className?: string) => h('a', { href, className }, text);
+export const outside = (text: string, href: string) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 export const button = (text: string, onclick: () => void, className = 'btn') => h('button', { type: 'button', className, onclick }, text);
 
-export interface FieldOptions { hint?: string; type?: string; inputMode?: string; wide?: boolean; list?: string[]; min?: string; max?: string; autocomplete?: string }
+export interface FieldOptions { hint?: string; type?: string; inputMode?: string; wide?: boolean; list?: string[]; min?: string; max?: string; autocomplete?: string; /** Klucz pola druku: przy nim pokażą się uwagi. */ key?: string }
 export function textField(label: string, value: string, commit: (v: string) => void, o: FieldOptions = {}): HTMLElement {
   const id = uid(), hint = o.hint ? h('small', { id: `${id}h` }, o.hint) : null;
   const list = o.list ? h('datalist', { id: `${id}l` }, ...o.list.map((v) => h('option', { value: v }))) : null;
@@ -26,7 +28,7 @@ export function textField(label: string, value: string, commit: (v: string) => v
   if (o.max) input.max = o.max;
   if (hint) input.setAttribute('aria-describedby', hint.id);
   if (list) input.setAttribute('list', list.id);
-  return h('div', { className: o.wide ? 'field wide' : 'field' }, h('label', { htmlFor: id }, label), input, hint, list);
+  return h('div', { className: o.wide ? 'field wide' : 'field', 'data-key': o.key }, h('label', { htmlFor: id }, label), input, hint, list);
 }
 export function areaField(label: string, value: string, commit: (v: string) => void, hint?: string): HTMLElement {
   const id = uid(), area = h('textarea', { id, rows: 2, value, oninput: () => commit(area.value) });
@@ -37,10 +39,10 @@ export function selectField<T extends string>(label: string, value: T, options: 
   return h('div', { className: 'field' }, h('label', { htmlFor: id }, label), sel);
 }
 /** Pytanie z odpowiedziami do wyboru; `set` odświeża zaznaczenie bez przebudowy ekranu. */
-export function choice<T extends string>(question: string, options: [T, string][], value: T | null, commit: (v: T) => void, hint?: Child): { el: HTMLFieldSetElement; set: (v: T | null) => void } {
+export function choice<T extends string>(question: string, options: [T, string][], value: T | null, commit: (v: T) => void, hint?: Child, key?: string): { el: HTMLFieldSetElement; set: (v: T | null) => void } {
   const name = uid('r');
   const inputs = options.map(([v]) => h('input', { type: 'radio', name, value: v, checked: v === value, onchange: () => commit(v) }));
-  const el = h('fieldset', { className: options.length === 2 && options.every(([, x]) => x.length < 5) ? 'question short' : 'question' }, h('legend', {}, question),
+  const el = h('fieldset', { className: options.length === 2 && options.every(([, x]) => x.length < 5) ? 'question short' : 'question', 'data-key': key }, h('legend', {}, question),
     h('div', { className: 'options' }, ...options.map(([, t], i) => h('label', { className: 'option' }, inputs[i]!, h('span', {}, t)))), hint);
   return { el, set: (v) => inputs.forEach((i) => { i.checked = i.value === v; }) };
 }

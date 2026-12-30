@@ -1,0 +1,140 @@
+import { careYear, childOf, resolve } from '../domain/answers';
+import type { FieldKey, Warning, YesNo } from '../domain/types';
+import { FIELDS, type FormField } from '../pdf/fields';
+import { isDays } from '../pdf/days';
+import { isMultiline, type Placed } from '../pdf/place';
+import page1 from '../assets/druk/1.svg?url';
+import page2 from '../assets/druk/2.svg?url';
+import page3 from '../assets/druk/3.svg?url';
+import page4 from '../assets/druk/4.svg?url';
+import page5 from '../assets/druk/5.svg?url';
+import size from '../assets/druk/szablon.json';
+import type { App } from './app';
+import { check, counter, warningItem, type Checked } from './check';
+import { createPdf } from './create';
+import { openGroup } from './dialog';
+import { button, h, link } from './dom';
+import { VIEWS } from './fields/index';
+import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
+import { preview } from './pdf';
+import { hashOf } from './router';
+import { prevStep } from './session';
+
+const PAGES = [page1, page2, page3, page4, page5];
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+/** Pytanie z kilkoma kratkami świeci się w całości. */
+const question = (key: FieldKey) => key.replace(/\.(yes|no|unchanged)$/, '');
+
+/** Pole druku jako przycisk, ustawiony tam, gdzie wpis stanie w PDF. */
+function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean, missing: boolean): HTMLButtonElement {
+  const [x0, y0, x1, y1] = f.rect as [number, number, number, number], days = isDays(f), text = f.kind === 'check' ? (checked ? '✕' : '') : placed?.text ?? '';
+  const left = days ? x0 - 12 : x0, width = days ? 51 : x1 - x0;
+  const say = f.kind === 'check' ? (checked ? 'zaznaczone' : 'niezaznaczone') : text.replaceAll('\n', ' ') || 'puste';
+  const comb = f.maxLength !== null && !days;
+  const b = h('button', { type: 'button', className: `f ${f.kind === 'check' ? 'box' : days ? 'mid' : comb ? 'comb' : isMultiline(f.key) ? 'multi' : 'line'}${missing ? ' missing' : ''}`, 'data-key': f.key, 'aria-label': `${fieldName(f.key)}: ${say}, zmień` },
+    ...(comb ? [...text].map((c) => h('span', {}, c)) : [text]));
+  b.style.left = pct(left, size.width); b.style.top = pct(size.height - y1, size.height); b.style.width = pct(width, size.width); b.style.height = pct(y1 - y0, size.height);
+  b.style.fontSize = `${((placed?.size ?? 10) / size.width) * 100}cqw`;
+  if (comb) for (const s of b.children) (s as HTMLElement).style.width = pct(1, f.maxLength!);
+  return b;
+}
+
+const SAID: Record<YesNo, string> = { yes: 'TAK', no: 'NIE' };
+/** Oświadczenia, które aplikacja zaznaczyła za użytkownika. Podpisuje je on, więc musi je zobaczyć. */
+function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
+  const d = resolve(s, draft), child = childOf(s, d), v = (x: YesNo | null) => (x ? SAID[x] : 'brak odpowiedzi');
+  return [
+    ['disability', 'Dziecko ma orzeczenie', v(d.disability)], ['household', 'Domownik może się zająć dzieckiem', v(d.household)], ['shared', 'Wspólne gospodarstwo z dzieckiem powyżej 14 lat', v(d.shared)],
+    ['payerChange', `Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? 'brak odpowiedzi' : { unchanged: 'nie zmieniałem', no: 'zmieniłem, bez zasiłku', yes: 'zmieniłem i brałem zasiłek' }[d.payerChange]],
+    ['parentCare', `Drugi rodzic brał zasiłek w ${careYear(d)}\u00a0r.`, child?.otherParentUnknown ? 'nie dotyczy' : v(d.parentReceived)],
+  ];
+}
+
+export function renderForm(root: HTMLElement, app: App) {
+  const ses = app.session!, child = childOf(app.store.get(), ses.draft);
+  let placed: Map<FieldKey, Placed> | null = null, fitted: Warning[] = [], run = 0, now = check(app), page = missingFields(now.warnings, now.answers)[0]?.group.page ?? 1;
+  const aside = h('div', { className: 'stack' }), list = h('ul', { className: 'warnings' }), days = h('div', { className: 'counter' }), said = h('ul', { className: 'said' });
+  const title = h('h2', { 'aria-live': 'polite' }), todo = h('ul', { className: 'todo' }), status = h('p', { role: 'status', className: 'status' });
+  const image = h('img', { alt: '' }), layer = h('div', { className: 'layer' }), sheet = h('div', { className: 'sheet' }, image, layer), frame = h('div', { className: 'frame' }, sheet);
+  const count = h('span', { className: 'muted' });
+  const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
+  sheet.style.aspectRatio = `${size.width} / ${size.height}`;
+
+  const edit = (id: GroupId, key: FieldKey | null) => {
+    const at = key && layer.querySelector<HTMLElement>(`[data-key="${key}"]`), from = document.activeElement as HTMLElement | null;
+    openGroup(app, id, key, at ? at.getBoundingClientRect() : null, () => {
+      const target = key ? layer.querySelector<HTMLElement>(`[data-key="${key}"]`) : null;
+      (target ?? (from?.isConnected ? from : root.querySelector<HTMLElement>('h1')))?.focus({ preventScroll: true });
+    });
+  };
+  const goTo = (key: FieldKey) => { const g = groupOf(key); if (page !== g.page) show(g.page); layer.querySelector<HTMLElement>(`[data-key="${key}"]`)?.scrollIntoView({ block: 'center', inline: 'center' }); edit(g.id, key); };
+
+  function drawPage() {
+    const empty = new Set(now.warnings.filter((w) => isMissing(w, now.answers)).map((w) => question(w.field ?? 'child.firstName')));
+    const held = layer.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
+    layer.replaceChildren(...GROUPS.filter((g) => g.page === page).flatMap((g) => g.keys).map((k) => FIELDS.find((f) => f.key === k)!).map((f) => {
+      const raw = now.answers.text[f.key], text = raw === undefined ? undefined : placed?.get(f.key) ?? { key: f.key, text: raw, size: isMultiline(f.key) ? 9 : 10 };
+      const b = fieldButton(f, text, now.answers.checks.includes(f.key), empty.has(question(f.key)));
+      b.addEventListener('click', () => edit(groupOf(f.key).id, f.key));
+      return b;
+    }));
+    if (held) layer.querySelector<HTMLElement>(`[data-key="${held}"]`)?.focus({ preventScroll: true });
+  }
+  function drawAside() {
+    const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = [...now.warnings, ...fitted].filter((w) => w.level === 'warning').length;
+    title.textContent = missing.length ? `Do uzupełnienia: ${missing.length}` : 'Wszystko wypełnione';
+    todo.replaceChildren(...missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, `str. ${m.group.page}`)))));
+    list.replaceChildren(...other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn quiet', onclick: () => goTo(w.field!) }, 'Pokaż') : null)));
+    said.replaceChildren(...declarations(now).map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
+    days.replaceChildren(...counter(now));
+    save.textContent = n ? `Pobierz mimo ostrzeżeń: ${n}` : 'Pobierz PDF';
+  }
+  function update() {
+    now = check(app); drawAside(); drawPage();
+    const mine = ++run;
+    preview(now.answers).then((r) => {
+      if (mine !== run || !root.isConnected) return;
+      placed = new Map(r.placed.map((p) => [p.key, p])); fitted = r.warnings; drawAside(); drawPage();
+    }, () => { /* bez czcionki podgląd pokazuje surowy tekst, a PDF zgłosi błąd sam */ });
+  }
+  function show(n: number) {
+    page = n; image.src = PAGES[n - 1]!;
+    tabs.forEach((t, i) => { t.setAttribute('aria-label', `Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    count.textContent = `Strona ${n} z 5`; drawPage();
+  }
+  const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
+  async function submit() {
+    save.disabled = true; status.textContent = 'Tworzę PDF…';
+    try {
+      const r = await createPdf(app, fitted);
+      status.textContent = r === 'check' ? 'Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.' : '';
+      if (r === 'check') update();
+      if (r === 'done') app.go({ page: 'sign' });
+    } catch (e) {
+      console.error(e); status.textContent = 'Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.';
+    } finally { save.disabled = false; }
+  }
+  // Na telefonie pola są za małe dla palca: dotknięcie obok otwiera najbliższą część druku.
+  sheet.addEventListener('click', (e) => {
+    if (e.target !== layer && e.target !== image && e.target !== sheet || matchMedia('(min-width: 720px)').matches) return;
+    const near = [...layer.querySelectorAll<HTMLElement>('.f')].map((b) => { const r = b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom); return { b, d: Math.hypot(dx / 4, dy) }; }).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d < 40) edit(groupOf(near.b.dataset.key!).id, near.b.dataset.key!);
+  });
+  const zoom = h('button', { type: 'button', className: 'btn phone', 'aria-pressed': 'false', onclick: () => { const on = frame.classList.toggle('zoom'); zoom.setAttribute('aria-pressed', String(on)); zoom.textContent = on ? 'Pomniejsz' : 'Powiększ'; } }, 'Powiększ');
+
+  const back = prevStep(ses.path, 4), date = h('div', {}, ...VIEWS.date({ app, live: () => { /* sama data nie ma pól zależnych */ } }));
+  const dateInput = date.querySelector('input')!;
+  root.append(h('div', { className: 'form' },
+    h('div', { className: 'side' }, h('h1', {}, child?.firstName ? `Wniosek: ${child.firstName}` : 'Wniosek Z-15'),
+      ses.corrects && h('p', { className: 'note' }, `Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? ` Zostaje u pracodawcy: ${ses.payer.name || 'z tamtego dnia'}.` : ''}`),
+      h('p', { className: 'lead' }, 'Żółte pola są puste. Każde pole na druku możesz kliknąć i zmienić.'),
+      aside,
+      h('details', { className: 'more', open: true }, h('summary', {}, 'Sprawdź odpowiedzi'), h('p', {}, 'Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.'), said),
+      days, date, save, status,
+      h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), button('Zacznij od nowa', () => void app.abandon().then((yes) => { if (yes) { app.setSession(null); app.go({ page: 'home' }); } }), 'btn quiet'))),
+    h('div', { className: 'paper' }, h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom), frame,
+      h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))))));
+  aside.append(title, todo, list);
+  app.live(() => { if (document.activeElement !== dateInput) dateInput.value = app.session?.draft.date ?? ''; update(); });
+  show(page); update();
+}

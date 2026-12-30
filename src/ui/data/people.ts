@@ -1,0 +1,34 @@
+import { newId, type App } from '../app';
+import { button, confirmButton, h, selectField } from '../dom';
+import { VIEWS, type FieldContext } from '../fields/index';
+import { blankIdentity, editChildById, editPerson, newChild } from '../fields/context';
+import { maritalView } from '../fields/extra';
+import { childFields, personFields } from '../fields/people';
+
+const card = (title: string, ...body: (Node | null)[]) => h('section', { className: 'card', 'aria-label': title }, h('h2', {}, title), ...body);
+export const meSection = (c: FieldContext) => [card('Ty', ...VIEWS.me(c)), card('Adres i telefon', ...VIEWS.address(c)), card('Konto do wypłaty', ...VIEWS.account(c)), card('Małżonek', ...maritalView(c))];
+
+export function childrenSection({ app }: FieldContext): HTMLElement[] {
+  const s = app.store.get(), own = (id: string) => s.manual.filter((m) => m.who === 'parent' && m.personId === id).length;
+  return [
+    ...s.children.map((c) => {
+      const parent = c.otherParentUnknown ? 'unknown' : (c.otherParentId ?? ''), edit = (o: Parameters<typeof editChildById>[2]) => editChildById(app, c.id, o);
+      return h('section', { className: 'card', 'aria-label': c.firstName || 'Dziecko', 'data-child': c.id }, h('h2', {}, c.firstName || 'Dziecko'), ...childFields(c, edit),
+        selectField('Drugi rodzic dziecka', parent, [['', 'nie wybrano'], ...s.parents.map((p) => [p.id, p.firstName || 'osoba bez imienia'] as [string, string]), ['unknown', 'nieznany']], (v) => edit({ otherParentUnknown: v === 'unknown', otherParentId: v === 'unknown' || v === '' ? null : v })),
+        confirmButton('Usuń dziecko', 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, children: x.children.filter((q) => q.id !== c.id) })); app.refresh(); }));
+    }),
+    button('+ Dodaj dziecko', () => { app.save((x) => ({ ...x, children: [...x.children, newChild(x, newId())] })); app.refresh(); }),
+    h('h2', { className: 'part' }, 'Drugi rodzic'), h('p', { className: 'lead' }, 'Druk pyta o drugiego rodzica dziecka, także gdy nie mieszkacie razem.'),
+    ...s.parents.map((p) => h('section', { className: 'card', 'aria-label': 'Drugi rodzic' }, h('div', { className: 'grid' }, ...personFields('parent', p, (o) => editPerson(app, p.id, o))),
+      confirmButton('Usuń osobę', own(p.id) ? `Usunąć razem z wpisami dni: ${own(p.id)}?` : 'Na pewno usunąć?', () => removeParent(app, p.id)))),
+    button(s.parents.length ? '+ Inny drugi rodzic' : '+ Dodaj drugiego rodzica', () => {
+      const id = newId();
+      app.save((x) => ({ ...x, parents: [...x.parents, { id, firstName: '', lastName: '', identity: blankIdentity() }], children: x.children.map((c) => (c.otherParentId === null && !c.otherParentUnknown ? { ...c, otherParentId: id } : c)) }));
+      app.refresh();
+    }),
+  ];
+}
+function removeParent(app: App, id: string) {
+  app.save((x) => ({ ...x, manual: x.manual.filter((m) => m.who !== 'parent' || m.personId !== id), parents: x.parents.filter((q) => q.id !== id), children: x.children.map((c) => (c.otherParentId === id ? { ...c, otherParentId: null } : c)), applicant: x.applicant.spouseId === id ? { ...x.applicant, marital: null, spouseId: null } : x.applicant }));
+  app.refresh();
+}
