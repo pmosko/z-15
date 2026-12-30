@@ -15,7 +15,7 @@ export const periodView: FieldView = (c) => {
       }, { type: 'date', key: i ? undefined : 'period' });
       const to: HTMLElement = textField('Ostatni dzień', p.to, (v) => change({ to: v }), { type: 'date' });
       const zla = textField('Seria i numer zwolnienia', p.zla, (v) => change({ zla: v }), { hint: 'Nieobowiązkowe, zwykle jest w aplikacji IKP' });
-      const more = button('+ Dodaj numer zwolnienia (nieobowiązkowy)', () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet');
+      const more = button('+ Dodaj numer zwolnienia', () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet');
       zla.hidden = !p.zla; more.hidden = !!p.zla;
       const remove = many && button('✕ Usuń', () => {
         c.app.setDraft({ periods: list().filter((_, j) => j !== i) }); draw();
