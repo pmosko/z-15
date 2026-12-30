@@ -17,7 +17,7 @@ let tipTimer = 0;
 const hideTip = () => { clearTimeout(tipTimer); if (bubble.isConnected && bubble.matches(':popover-open')) bubble.hidePopover(); };
 /** Dymek z wyjaśnieniem przy najechaniu i przy fokusie z klawiatury. Leży nad okienkami, więc nic go nie ucina. */
 export function tip<T extends HTMLElement>(el: T, text: string): T {
-  el.setAttribute('aria-description', text);
+  if (text !== el.getAttribute('aria-label')) el.setAttribute('aria-description', text);
   const show = () => {
     if (!('showPopover' in bubble) || !el.isConnected) return;
     bubble.textContent = text; if (!bubble.isConnected) document.body.append(bubble);

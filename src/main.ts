@@ -15,7 +15,7 @@ import { STEPS, freshDate, loadSession, ready, saveSession, settle, sync, touch,
 import { renderSign } from './ui/sign';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
-import { THEME_EVENT, readTheme, setTheme, type Theme } from './ui/theme';
+import { themeSwitch } from './ui/themeSwitch';
 
 const reach = (get: () => Storage) => { try { return get(); } catch { return null; } };
 const storage = reach(() => window.localStorage), tabStorage = reach(() => window.sessionStorage);
@@ -28,8 +28,7 @@ const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
-const theme = h('select', { className: 'theme', 'aria-label': 'Motyw', onchange: () => { setTheme(theme.value as Theme); if (route.page === 'data') app.refresh(); } }, ...([['system', 'Motyw: system'], ['light', 'Motyw: jasny'], ['dark', 'Motyw: ciemny']] as const).map(([value, label]) => h('option', { value }, label)));
-const labelTheme = () => { theme.value = readTheme(); };
+const theme = themeSwitch(() => { if (route.page === 'data') app.refresh(); });
 
 const LEAVE = ['Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.'] as const;
 const KEEP: [string, boolean][] = [['Wróć do niedokończonego', false], ['Porzuć i zacznij nowy', true]];
@@ -96,7 +95,7 @@ function render(moved: boolean) {
   else if (route.page === 'data') renderData(box, app, route.section);
   else renderHelp(box);
   document.title = [title(route), 'Z-15 w minutę'].filter(Boolean).join(' · ');
-  backup(); trouble(); labelTheme();
+  backup(); trouble();
   if (moved) { scrollTo(0, 0); const top = main.querySelector('h1'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); } }
 }
 const reminder = h('p', { className: 'note', hidden: true });
@@ -139,7 +138,6 @@ try { render(false); } catch (e) {
   console.error(e); keep(null); render(false);
 }
 addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
-addEventListener(THEME_EVENT, labelTheme);
 addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { 
   store.reload();
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.

@@ -39,7 +39,7 @@ test('Wróć do niego otwiera ostatni krok', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await menu(page, 'Dane'); await menu(page, 'Start'); await page.getByRole('button', { name: 'Wróć do niego' }).click(); await expect(createButton(page)).toBeVisible();
 });
 test('Usuń wszystko kasuje sesję i motyw', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.locator('header select').selectOption('dark'); await at(page, '#/dane/kopia');
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.locator('header').getByRole('button', { name: 'Ciemny' }).click(); await at(page, '#/dane/kopia');
   await page.getByRole('button', { name: 'Usuń wszystko' }).click(); await page.getByRole('button', { name: 'Tak, usuń wszystko' }).click();
   expect(await slot(page)).toBeNull(); expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('z15')))).toEqual([]);
 });
