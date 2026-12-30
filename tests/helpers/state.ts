@@ -21,7 +21,7 @@ export const baseState = (o: Partial<State> = {}): State => ({
 export const period = (from: string, to = from, zla = ''): Period => ({ from, to, zla });
 export const draft = (o: Partial<Draft> = {}): Draft => ({
   childId: 'ola', periods: [period('2027-01-07')], kind: 'sick', date: '2027-01-07', household: 'no', householdDays: '', shared: 'no',
-  payerChange: 'unchanged', previousPayerDays: noDays(), disability: 'no', parentReceived: null, parentDays: null, notes: '', ...o,
+  payerChange: 'unchanged', previousPayerDays: null, disability: 'no', parentReceived: null, parentDays: null, notes: '', ...o,
 });
 let n = 0;
 export const record = (d: Partial<Draft>, o: Partial<ApplicationRecord> = {}): ApplicationRecord => ({

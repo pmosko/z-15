@@ -1,0 +1,123 @@
+import { AGE } from './care';
+import { ageOn, eachDay, formatPl, yearOf } from './dates';
+import { birthDateOf, digits } from './identifiers';
+import { ROWS, previousPayerDays, sumDays, usage, zeroDays } from './ledger';
+import type { Child, Draft, FormAnswers, Identity, IsoDate, Period, RowDays, State, YesNo } from './types';
+
+const upper = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleUpperCase('pl');
+const boxDate = (d: string) => digits(formatPl(d));
+
+export const childOf = (s: State, d: Draft): Child | undefined => s.children.find((c) => c.id === d.childId);
+/** Rok, którego dotyczą pytania „w danym roku kalendarzowym”: rok pierwszego dnia opieki. */
+export function careYear(d: Draft): number {
+  const first = d.periods.map((p) => p.from).filter(Boolean).sort()[0];
+  return yearOf(first || d.date);
+}
+
+export function newDraft(s: State, childId: string, today: IsoDate): Draft {
+  const child = s.children.find((c) => c.id === childId);
+  return {
+    childId, periods: [], kind: 'sick', date: today, household: 'no', householdDays: '', shared: null, payerChange: null, previousPayerDays: null,
+    disability: child?.lastDisabilityAnswer ?? null, parentReceived: null, parentDays: null, notes: '',
+  };
+}
+export function reuse(s: State, recordId: string, today: IsoDate): Draft {
+  const old = s.applications.find((r) => r.id === recordId)?.draft;
+  const fresh = newDraft(s, old?.childId ?? '', today);
+  return old ? { ...fresh, household: old.household, kind: old.kind } : fresh;
+}
+
+export function suggestedParentDays(s: State, d: Draft): RowDays {
+  const parentId = childOf(s, d)?.otherParentId;
+  const manual = s.manual.filter((m) => m.who === 'parent' && m.personId === parentId);
+  return usage({ ...s, manual }, careYear(d), { until: d.date }).parent.rows;
+}
+function autoShared(s: State, d: Draft): YesNo | null {
+  const child = childOf(s, d), birth = child && birthDateOf(child.identity);
+  if (!child || !birth) return null;
+  const older = d.periods.flatMap(eachDay).some((day) => ageOn(birth, day) >= AGE.sick);
+  return older && child.sharedHousehold ? 'yes' : 'no';
+}
+/** Uzupełnia odpowiedzi wyliczane z danych (null = automatycznie). */
+export function resolve(s: State, d: Draft): Draft {
+  const child = childOf(s, d), year = careYear(d);
+  const hasParent = !!child && !child.otherParentUnknown && s.parents.some((p) => p.id === child.otherParentId);
+  const parentDays = d.parentDays ?? (hasParent ? suggestedParentDays(s, d) : zeroDays());
+  return {
+    ...d,
+    shared: d.shared ?? autoShared(s, d),
+    payerChange: d.payerChange ?? (s.payerChange?.year === year ? s.payerChange.answer : 'unchanged'),
+    previousPayerDays: d.previousPayerDays ?? previousPayerDays(s, year, d.date),
+    parentDays,
+    parentReceived: d.parentReceived ?? (hasParent ? (sumDays(parentDays) > 0 ? 'yes' : 'no') : null),
+  };
+}
+
+export function spouseSection(s: State, child: Child): 'none' | 'isParent' | 'notParent' | 'unanswered' {
+  const { marital, spouseId } = s.applicant;
+  if (marital === null) return 'unanswered';
+  if (marital === 'single') return 'none';
+  return spouseId !== null && spouseId === child.otherParentId && !child.otherParentUnknown ? 'isParent' : 'notParent';
+}
+
+const periodText = (p: Period) =>
+  (p.to && p.to !== p.from ? `${formatPl(p.from)}–${formatPl(p.to)}` : formatPl(p.from)) + (p.zla.trim() ? ` (ZLA ${upper(p.zla)})` : '');
+
+export const printableDays = (n: number): boolean => Number.isInteger(n) && n > 0 && n <= 99;
+
+export function buildAnswers(s: State, draft: Draft): FormAnswers {
+  const d = resolve(s, draft), child = childOf(s, d);
+  const text: Record<string, string> = {}, checks: string[] = [];
+  const put = (key: string, value: string) => { if (value) text[key] = value; };
+  const yesNo = (key: string, v: YesNo | null) => { if (v) checks.push(`${key}.${v}`); };
+  const identity = (key: string, i: Identity) => {
+    if (digits(i.pesel)) return put(`${key}.pesel`, digits(i.pesel));
+    put(`${key}.birthDate`, boxDate(i.birthDate)); put(`${key}.document`, upper(i.document));
+  };
+  const rows = (key: string, days: RowDays) => {
+    for (const r of ROWS) if (days[r]) {
+      checks.push(`${key}.row.${r}`);
+      if (printableDays(days[r])) put(`${key}.days.${r}`, String(days[r]));
+    }
+  };
+
+  const { applicant: me, payer } = s, { address } = me;
+  identity('me', me.identity);
+  put('me.firstName', upper(me.firstName)); put('me.lastName', upper(me.lastName));
+  for (const k of ['street', 'house', 'flat', 'postcode', 'city'] as const) put(`me.${k}`, upper(address[k]));
+  if (upper(address.country) !== 'POLSKA') put('me.country', upper(address.country));
+  put('me.phone', upper(me.phone));
+
+  if (digits(payer.nip)) put('payer.nip', digits(payer.nip));
+  else if (digits(payer.regon)) put('payer.regon', digits(payer.regon));
+  else if (digits(payer.pesel)) put('payer.pesel', digits(payer.pesel));
+  else put('payer.document', upper(payer.document));
+  put('payer.name', upper(payer.name));
+  put('account', digits(me.account));
+  put('period', d.periods.map(periodText).filter(Boolean).join('; '));
+
+  if (child) {
+    identity('child', child.identity);
+    put('child.firstName', upper(child.firstName)); put('child.lastName', upper(child.lastName)); put('child.relationship', upper(child.relationship));
+  }
+  yesNo('child.disability', d.disability);
+  yesNo('decl.household', d.household);
+  if (d.household === 'yes') put('decl.household.days', upper(d.householdDays));
+  yesNo('decl.shared', d.shared);
+  if (d.payerChange) checks.push(`decl.payer.${d.payerChange}`);
+  if (d.payerChange === 'yes' && d.previousPayerDays) rows('decl.payer', d.previousPayerDays);
+
+  if (child?.otherParentUnknown) checks.push('parent.unknown');
+  else {
+    const parent = s.parents.find((p) => p.id === child?.otherParentId);
+    if (parent) {
+      identity('parent', parent.identity);
+      put('parent.firstName', upper(parent.firstName)); put('parent.lastName', upper(parent.lastName));
+      yesNo('parent.received', d.parentReceived);
+      if (d.parentReceived === 'yes' && d.parentDays) rows('parent', d.parentDays);
+    }
+  }
+  if (child && spouseSection(s, child) === 'none') checks.push('spouse.none');
+  put('notes', upper(d.notes)); put('date', boxDate(d.date));
+  return { text, checks };
+}

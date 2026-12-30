@@ -26,11 +26,12 @@ export interface FormAnswers { text: Record<FieldKey, string>; checks: FieldKey[
 
 export interface Draft {
   childId: string; periods: Period[]; kind: CareKind; date: IsoDate;
+  // null w shared, payerChange, previousPayerDays, parentReceived i parentDays = wylicz z danych
   household: YesNo | null; householdDays: string;
   shared: YesNo | null;
-  payerChange: 'unchanged' | 'no' | 'yes' | null; previousPayerDays: RowDays;
+  payerChange: 'unchanged' | 'no' | 'yes' | null; previousPayerDays: RowDays | null;
   disability: YesNo | null;
-  parentReceived: YesNo | null; parentDays: RowDays | null; // null = weź z wpisów
+  parentReceived: YesNo | null; parentDays: RowDays | null;
   notes: string;
 }
 export interface ApplicationRecord {
