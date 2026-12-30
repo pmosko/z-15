@@ -2,25 +2,21 @@ import fontkit from '@pdf-lib/fontkit';
 import { PDFArray, PDFDocument, PDFName, TextAlignment } from 'pdf-lib';
 import type { FormAnswers, Warning } from '../domain/types';
 import { FIELD, type FormField } from './fields';
-import { fit, supported } from './fit';
+import { placeAnswers } from './place';
 
 export const FORM_PAGES = 5;
-const isDays = (f: FormField) => f.kind === 'text' && f.maxLength === 2;
-const isMultiline = (key: string) => ['period', 'decl.household.days', 'notes'].includes(key);
+/** Pola na liczbę dni. */
+export const isDays = (f: FormField) => f.kind === 'text' && f.maxLength === 2;
 
 export async function fillForm(template: Uint8Array, fontBytes: Uint8Array, a: FormAnswers): Promise<{ pdf: Uint8Array; warnings: Warning[] }> {
   const doc = await PDFDocument.load(template, { updateMetadata: false });
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes, { subset: true });
-  const form = doc.getForm(), warnings: Warning[] = [];
+  const form = doc.getForm(), { placed, warnings } = placeAnswers(font, a);
   form.deleteXFA();
 
-  for (const [key, value] of Object.entries(a.text)) {
-    const meta = FIELD.get(key);
-    if (!meta) throw new Error(`Nieznane pole druku: ${key}`);
-    const field = form.getTextField(meta.pdfName), warn = (code: string, message: string) => warnings.push({ code, level: 'warning', field: key, message });
-    let text = [...value].map((c) => (supported(c, font) ? c : '?')).join('');
-    if (text !== value) warn('glyph-missing', `Pole „${meta.labelLeft || 'tekst'}” zawiera znak, którego nie da się wydrukować. Zastąpił go znak zapytania.`);
+  for (const { key, text, size } of placed) {
+    const meta = FIELD.get(key)!, field = form.getTextField(meta.pdfName);
     if (isDays(meta)) {
       // Ramka na druku jest szersza niż pole; dwie wąskie kratki ścisnęłyby cyfry.
       const [x0, y0, , y1] = meta.rect as [number, number, number, number];
@@ -28,15 +24,7 @@ export async function fillForm(template: Uint8Array, fontBytes: Uint8Array, a: F
       field.acroField.getWidgets()[0]!.setRectangle({ x: x0 - 12, y: y0, width: 51, height: y1 - y0 });
       field.setAlignment(TextAlignment.Center);
     }
-    if (meta.maxLength !== null) {
-      if (text.length > meta.maxLength) { warn('text-too-long', `Pole „${meta.labelLeft}” mieści ${meta.maxLength} znaków. Reszta została pominięta.`); text = text.slice(0, meta.maxLength); }
-      field.setText(text); field.setFontSize(10);
-    } else {
-      const [x0, y0, x1, y1] = meta.rect as [number, number, number, number], multi = isMultiline(key);
-      const r = fit(text, font, { width: x1 - x0, height: y1 - y0 }, multi ? 9 : 10, multi);
-      if (r.dropped) warn('text-too-long', `Tekst nie mieści się na druku. Pominięto: „${r.dropped.length > 60 ? `${r.dropped.slice(0, 60)}…` : r.dropped}”.`);
-      field.setText(r.text); field.setFontSize(r.size);
-    }
+    field.setText(text); field.setFontSize(size);
   }
   for (const key of a.checks) form.getCheckBox(FIELD.get(key)!.pdfName).check();
 
