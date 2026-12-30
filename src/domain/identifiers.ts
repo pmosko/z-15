@@ -1,0 +1,36 @@
+import { ageOn, existsInCalendar } from './dates';
+import type { Identity, IsoDate } from './types';
+
+export const digits = (s: string): string => s.replace(/\D/g, '');
+const weighted = (d: string, w: number[]) => w.reduce((s, x, i) => s + x * Number(d[i]), 0);
+
+const CENTURIES: Record<number, number> = { 0: 1900, 1: 2000, 2: 2100, 3: 2200, 4: 1800 };
+export function birthDateFromPesel(s: string): IsoDate | null {
+  if (!/^\d{11}$/.test(s)) return null;
+  const mm = Number(s.slice(2, 4));
+  const year = CENTURIES[Math.floor(mm / 20)]! + Number(s.slice(0, 2));
+  const d = `${year}-${String(mm % 20).padStart(2, '0')}-${s.slice(4, 6)}`;
+  return existsInCalendar(d) ? d : null;
+}
+export function isValidPesel(s: string): boolean {
+  if (birthDateFromPesel(s) === null) return false;
+  return (10 - (weighted(s, [1, 3, 7, 9, 1, 3, 7, 9, 1, 3]) % 10)) % 10 === Number(s[10]);
+}
+export function isValidNip(s: string): boolean {
+  return /^\d{10}$/.test(s) && !/^0+$/.test(s) && weighted(s, [6, 5, 7, 2, 3, 4, 5, 6, 7]) % 11 === Number(s[9]);
+}
+export function isValidRegon(s: string): boolean {
+  if (!/^(\d{9}|\d{14})$/.test(s) || /^0+$/.test(s)) return false;
+  const nine = (weighted(s, [8, 9, 2, 3, 4, 5, 6, 7]) % 11) % 10 === Number(s[8]);
+  return s.length === 9 ? nine : nine && (weighted(s, [2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8]) % 11) % 10 === Number(s[13]);
+}
+export function isValidNrb(s: string): boolean {
+  return /^\d{26}$/.test(s) && BigInt(s.slice(2) + '2521' + s.slice(0, 2)) % 97n === 1n;
+}
+/** Rachunek do opłacania składek – nie da się na niego dostać zasiłku. */
+export const isZusContributionAccount = (s: string): boolean => /^\d{2}60000002/.test(s);
+
+export function birthDateOf(i: Identity): IsoDate | null {
+  if (i.pesel) return birthDateFromPesel(digits(i.pesel));
+  return i.birthDate && !Number.isNaN(ageOn(i.birthDate, i.birthDate)) ? i.birthDate : null;
+}
