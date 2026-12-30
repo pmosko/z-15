@@ -11,7 +11,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "TZ=Europe/Warsaw vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "guards": "node scripts/check-pii.mjs && node scripts/check-scenarios.mjs",
+    "check": "tsc --noEmit && npm test && npm run guards && npm run build && npm run e2e"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",

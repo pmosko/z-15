@@ -49,3 +49,4 @@ document.getElementById('app')!.append(
 app.refresh();
 addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { store.reload(); app.refresh(); } });
 fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = `Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => { /* bez trybu offline */ });
