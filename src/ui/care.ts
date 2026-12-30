@@ -5,7 +5,7 @@ import { deleteRecord, firstDay } from '../domain/records';
 import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domain/types';
 import { newId, today, type App } from './app';
 import { downloadAgain } from './create';
-import { button, choice, confirmButton, h, selectField, textField, tip } from './dom';
+import { button, choice, confirmButton, h, numberField, selectField, textField, tip } from './dom';
 import { TIPS } from './tips';
 import { daysInputs } from './fields/answers';
 import { sessionFor } from './session';
@@ -61,7 +61,7 @@ function manualForm(app: App): HTMLElement {
       ...(e.period ? [
         h('div', { className: 'grid' }, textField('Pierwszy dzień', e.period.from, (v) => { e = { ...e, period: { ...e.period!, from: v } }; }, { type: 'date' }), textField('Ostatni dzień', e.period.to, (v) => { e = { ...e, period: { ...e.period!, to: v } }; }, { type: 'date' })),
         selectField('Na kogo?', `${e.row}:${e.childId ?? ''}`, [...s.children.map((c) => [`a:${c.id}`, `${c.firstName} (do 14 lat)`] as [string, string]), ['a:', 'inne dziecko do 14 lat'], ['b:', 'dziecko od 14 lat lub inna chora osoba'], ['c:', 'dziecko z orzeczeniem (wiersz trzeci druku)']], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
-      ] : [textField('Rok', String(e.year), (v) => { e = { ...e, year: Number(v) }; }, { inputMode: 'numeric' }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, 'Liczba')]),
+      ] : [numberField('Rok', String(e.year), [4], (v) => { e = { ...e, year: Number(v) }; }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, 'Liczba')]),
       e.who === 'me' && h('label', { className: 'option' }, h('input', { type: 'checkbox', checked: e.atPreviousPayer, onchange: (ev: Event) => { e = { ...e, atPreviousPayer: (ev.target as HTMLInputElement).checked }; } }), h('span', {}, 'To było u poprzedniego pracodawcy')),
       button('Dopisz dni', () => {
         const bad = e.period ? !e.period.from || !e.period.to || e.period.to < e.period.from : total(e.days) <= 0 || Object.values(e.days).some((d) => d < 0 || !Number.isInteger(d)) || !(e.year > 1999 && e.year < 2101);

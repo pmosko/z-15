@@ -15,7 +15,7 @@ type Form = 1 | 2 | 3;
 const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse', 'payer', 'payerChange'] };
 const TITLE: Record<Form, string> = { 1: 'Kiedy zajmujesz się dzieckiem?', 2: 'Dziecko', 3: 'Ty i pracodawca' };
 const LEAD: Record<Form, string> = {
-  1: 'Podaj dni, za które chcesz dostać zasiłek.',
+  1: 'Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.',
   2: 'Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.',
   3: 'Ostatnie dane do druku. Zostają w tej przeglądarce i nie wpiszesz ich drugi raz.',
 };

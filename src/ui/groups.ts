@@ -23,7 +23,7 @@ const DEFS: [GroupId, string, Group['saves'], RegExp][] = [
   ['rel1', 'Inny krewny: opieka nad tym dzieckiem', 'draft', /^rel1\./],
   ['rel2', 'Inny krewny: opieka nad kimś innym', 'draft', /^rel2\./],
   ['notes', 'Uwagi', 'draft', /^notes$/],
-  ['date', 'Data wniosku', 'draft', /^date$/],
+  ['date', 'Data i miejscowość', 'draft', /^date(\.place)?$/],
 ];
 const idOf = (key: FieldKey): GroupId => {
   const def = DEFS.find(([, , , re]) => re.test(key));
@@ -53,7 +53,7 @@ const NAMES: Record<string, string> = {
 };
 const OWNER: Record<string, string> = { payer: 'pracodawcy', child: 'dziecka', parent: 'drugiego rodzica', spouse: 'małżonka', rel1: 'krewnego (część 1)', rel2: 'krewnego (część 2)', 'decl.payer': 'u poprzedniego pracodawcy' };
 const WHOLE: Record<string, string> = {
-  account: 'Numer konta', period: 'Okres opieki', notes: 'Uwagi', date: 'Data wniosku', 'spouse.none': 'Nie mam małżonka', 'parent.unknown': 'Drugi rodzic nieznany',
+  account: 'Numer konta', period: 'Okres opieki', notes: 'Uwagi', date: 'Data wniosku', 'date.place': 'Miejscowość podpisania', 'spouse.none': 'Nie mam małżonka', 'parent.unknown': 'Drugi rodzic nieznany',
   'child.disability.yes': 'Orzeczenie dziecka, TAK', 'child.disability.no': 'Orzeczenie dziecka, NIE', 'decl.household.yes': 'Domownik może zapewnić opiekę, TAK', 'decl.household.no': 'Domownik może zapewnić opiekę, NIE', 'decl.household.days': 'Dni domownika',
   'decl.shared.yes': 'Wspólne gospodarstwo, TAK', 'decl.shared.no': 'Wspólne gospodarstwo, NIE', 'decl.payer.yes': 'Zmiana pracodawcy, był zasiłek', 'decl.payer.no': 'Zmiana pracodawcy, bez zasiłku', 'decl.payer.unchanged': 'Pracodawca bez zmian',
 };

@@ -121,15 +121,22 @@ function trouble() {
 
 /** Strona działa z pamięci przeglądarki, więc bez tej informacji nikt nie wiedziałby, że jest nowsza. */
 const update = h('p', { className: 'note', role: 'status', hidden: true });
+let used = false;
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { used = true; }, { once: true, capture: true });
 async function watchUpdates() {
   const sw = navigator.serviceWorker, had = !!sw.controller, reg = await sw.register('./sw.js');
+  const load = () => { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); reg.waiting?.postMessage({ type: 'SKIP_WAITING' }); };
   const offer = () => {
     if (!reg.waiting || !sw.controller) return;
-    update.replaceChildren('Jest nowa wersja strony. Wpisane dane i zaczęty wniosek zostaną. ', button('Wczytaj', () => { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); reg.waiting?.postMessage({ type: 'SKIP_WAITING' }); }));
+    // Zanim ktoś czegokolwiek dotknie, nowa wersja może wejść sama. Potem tylko pytamy.
+    if (!used) { load(); return; }
+    update.replaceChildren('Jest nowa wersja strony. Wpisane dane i zaczęty wniosek zostaną. ', button('Wczytaj', load));
     update.hidden = false;
   };
   offer();
   if (had) reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', offer));
+  // Karta otwarta od wielu dni sama nie sprawdza, czy jest coś nowego.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { /* bez sieci */ }); });
 }
 const form = h('span', {}, 'Druk Z-15');
 document.getElementById('app')!.append(

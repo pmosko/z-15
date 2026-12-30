@@ -36,6 +36,8 @@ export interface Draft {
   disability: YesNo | null;
   parentReceived: YesNo | null; parentDays: RowDays | null;
   notes: string;
+  /** Miejscowość przy podpisie; brak = ta z adresu. */
+  place?: string;
   /** Części druku wypełnione wprost; brak = nic nie wpisano. */
   extra?: Extra;
 }

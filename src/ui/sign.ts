@@ -14,7 +14,7 @@ export const MOBYWATEL = 'https://podpis.mobywatel.gov.pl';
 const steps = (...items: (string | Node)[][]) => h('ol', {}, ...items.map((i) => h('li', {}, ...i)));
 
 export const signing = () => h('div', { className: 'two' },
-  h('section', { className: 'card', 'aria-labelledby': 'paper' }, h('h2', { id: 'paper' }, 'Na papierze'), steps(['Wydrukuj wszystkie 5 stron.'], ['Na stronie 5 wpisz odręcznie miejscowość i podpisz się. Druk nie ma na nią pola.'], ['Zeskanuj wszystkie strony i wyślij pracodawcy albo oddaj oryginał.'])),
+  h('section', { className: 'card', 'aria-labelledby': 'paper' }, h('h2', { id: 'paper' }, 'Na papierze'), steps(['Wydrukuj wszystkie 5 stron.'], ['Podpisz się na stronie 5, na linii za miejscowością. Jeśli jej tam nie ma, dopisz ją odręcznie.'], ['Zeskanuj wszystkie strony i wyślij pracodawcy albo oddaj oryginał.'])),
   h('section', { className: 'card', 'aria-labelledby': 'mob' }, h('h2', { id: 'mob' }, 'Elektronicznie w mObywatelu'),
     h('p', { className: 'muted' }, 'Za darmo do 5 plików w miesiącu, w sprawach prywatnych. Potrzebujesz e-dowodu, numeru CAN z jego awersu i telefonu z NFC z aplikacją mObywatel.'),
     steps(['Na komputerze otwórz ', outside('podpis.mobywatel.gov.pl', MOBYWATEL), ' albo w telefonie: Usługi, Sprawy urzędowe, Podpis kwalifikowany.'], ['Wybierz pobrany PDF i dostawcę podpisu.'], ['Potwierdź w telefonie: kod QR, kod CAN i przyłożenie e-dowodu.'], ['Pobierz podpisany plik i wyślij go pracodawcy bez drukowania.']),

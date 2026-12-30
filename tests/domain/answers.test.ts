@@ -10,7 +10,7 @@ const A01: FormAnswers = {
     'me.pesel': PESEL.me, 'me.firstName': 'ADAM', 'me.lastName': 'KOWALSKI', 'me.street': 'LIPOWA', 'me.house': '3', 'me.postcode': '00-950', 'me.city': 'WARSZAWA',
     'payer.nip': NIP, 'payer.name': 'FIRMA TESTOWA SP. Z O.O.', account: ACCOUNT, period: '07.01.2027',
     'child.pesel': PESEL.ola, 'child.firstName': 'OLA', 'child.lastName': 'KOWALSKA', 'child.relationship': 'CÓRKA',
-    'parent.pesel': PESEL.parent, 'parent.firstName': 'EWA', 'parent.lastName': 'KOWALSKA', date: '07012027',
+    'parent.pesel': PESEL.parent, 'parent.firstName': 'EWA', 'parent.lastName': 'KOWALSKA', date: '07012027', 'date.place': 'WARSZAWA',
   },
   checks: ['child.disability.no', 'decl.household.no', 'decl.shared.no', 'decl.payer.unchanged', 'parent.received.no'],
 };
@@ -42,7 +42,7 @@ describe('osoby i płatnik', () => {
   test('NIP wypiera niższe identyfikatory płatnika', () => differs(run(payer({ nip: NIP, regon: '123456785', pesel: PESEL.me, document: 'x' })), {}));
   test('A-13 konto z PL i spacjami', () => differs(run(me({ account: 'PL ' + ACCOUNT.replace(/(....)/g, '$1 ') })), {}));
   test('A-15 brak konta', () => differs(run(me({ account: '' })), { account: '' }));
-  test('A-17 adres za granicą', () => differs(run(me({ address: { ...baseState().applicant.address, postcode: '10115', city: 'Berlin', country: 'Niemcy' } })), { 'me.postcode': '10115', 'me.city': 'BERLIN', 'me.country': 'NIEMCY' }));
+  test('A-17 adres za granicą', () => differs(run(me({ address: { ...baseState().applicant.address, postcode: '10115', city: 'Berlin', country: 'Niemcy' } })), { 'me.postcode': '10115', 'date.place': 'BERLIN', 'me.city': 'BERLIN', 'me.country': 'NIEMCY' }));
   test('A-19 kraj „Polska” zostaje pusty', () => differs(run(me({ address: { ...baseState().applicant.address, country: ' Polska ' } })), {}));
   test('A-21 lokal i telefon', () => differs(run(me({ phone: '600 100 200', address: { ...baseState().applicant.address, flat: '12a' } })), { 'me.flat': '12A', 'me.phone': '600 100 200' }));
   test('A-24 uwagi', () => differs(run({}, { notes: 'Płatnik drugiego rodzica: X' }), { notes: 'PŁATNIK DRUGIEGO RODZICA: X' }));

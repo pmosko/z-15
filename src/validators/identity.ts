@@ -1,7 +1,8 @@
 import { spouseSection } from '../domain/answers';
-import { EXTRA_KEYS, EXTRA_PARTS, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
-import { accountMessage, digits, isValidNip, isValidPesel, isValidRegon, isZusContributionAccount, peselMessage, sexFromPesel } from '../domain/identifiers';
-import type { Person } from '../domain/types';
+import { EXTRA_KEYS, EXTRA_PARTS, extraNumber, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
+import { accountMessage, ageMessage, birthDateFromPesel, digits, isValidNip, isValidPesel, isValidRegon, isZusContributionAccount, peselMessage, sexMismatch, type Who } from '../domain/identifiers';
+import { daysMessage } from '../domain/ledger';
+import type { Person, Row } from '../domain/types';
 import { info, warn, type Validator } from './context';
 
 const people: Validator = ({ state, child }) => {
@@ -48,17 +49,19 @@ const spouse: Validator = ({ state, child, draft }) => {
 const WHOSE: Record<ExtraPart, string> = { spouse: 'małżonka', rel1: 'innego członka rodziny', rel2: 'innego członka rodziny' };
 const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => {
   const pesel = answers.text[`${part}.pesel`], out = pesel && !isValidPesel(pesel) ? [warn('checksum', `${part}.pesel`, peselMessage(pesel, WHOSE[part])!)] : [];
-  const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && !answers.text[k] && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));
-  return [...out, ...days.map((k) => warn('days-range', k, 'Liczba dni musi być całkowita, od 1 do 99. Pole na druku zostanie puste.'))];
+  const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));
+  return [...out, ...days.flatMap((k) => { const bad = daysMessage(/\.days\.([abc])$/.exec(k)?.[1] as Row | undefined ?? null, extraNumber(extraText(draft, k))); return bad ? [warn(answers.text[k] ? 'days-limit' : 'days-range', k, bad)] : []; })];
 });
-const SEX: Record<string, 'male' | 'female'> = { syn: 'male', pasierb: 'male', córka: 'female', pasierbica: 'female' };
-const sex: Validator = ({ child }) => {
-  const said = child && SEX[child.relationship.trim().toLocaleLowerCase('pl')], real = child && sexFromPesel(digits(child.identity.pesel));
-  return said && real && said !== real ? [warn('sex-mismatch', 'child.relationship', `Stopień pokrewieństwa to „${child.relationship.trim()}”, a PESEL dziecka należy do ${real === 'male' ? 'chłopca' : 'dziewczynki'}.`)] : [];
-};
-const PEOPLE = ['me', 'child', 'parent', 'spouse', 'rel1', 'rel2'];
+const sex: Validator = ({ child }) => { const bad = child && sexMismatch(child.relationship, child.identity.pesel); return bad ? [warn('sex-mismatch', 'child.relationship', bad)] : []; };
+const PEOPLE: Who[] = ['me', 'child', 'parent', 'spouse', 'rel1', 'rel2'];
 const twice: Validator = ({ answers }) => PEOPLE.flatMap((p, i) => {
   const pesel = answers.text[`${p}.pesel`];
   return pesel && PEOPLE.slice(0, i).some((q) => answers.text[`${q}.pesel`] === pesel) ? [warn('duplicate-pesel', `${p}.pesel`, 'Ten sam PESEL jest już wpisany przy innej osobie na tym druku.')] : [];
 });
-export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras, sex, twice];
+/** Liczymy z tego, co stoi na druku, więc bez osób, których wniosek nie dotyczy. */
+const ages: Validator = ({ answers, today }) => PEOPLE.flatMap((p) => {
+  const pesel = answers.text[`${p}.pesel`], box = answers.text[`${p}.birthDate`] ?? '', field = `${p}.${pesel ? 'pesel' : 'birthDate'}`;
+  const birth = pesel ? (isValidPesel(pesel) ? birthDateFromPesel(pesel) : null) : box.length === 8 ? `${box.slice(4)}-${box.slice(2, 4)}-${box.slice(0, 2)}` : null, bad = birth && ageMessage(p, birth, today);
+  return bad ? [warn('age', field, bad)] : [];
+});
+export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras, sex, twice, ages];

@@ -1,4 +1,4 @@
-import { button, choice, h, textField, tip } from '../dom';
+import { button, choice, h, setDate, textField, tip } from '../dom';
 import { TIPS } from '../tips';
 import { draftOf, type FieldView } from './context';
 
@@ -12,7 +12,7 @@ export const periodView: FieldView = (c) => {
       const from = textField('Pierwszy dzień', p.from, (v) => {
         const now = list()[i]!, follow = !now.to || now.to === now.from;
         change({ from: v, ...(follow ? { to: v } : {}) });
-        if (follow) to.querySelector('input')!.value = v;
+        if (follow) setDate(to, v);
       }, { type: 'date', key: i ? undefined : 'period' });
       const to: HTMLElement = textField('Ostatni dzień', p.to, (v) => change({ to: v }), { type: 'date' });
       const zla = textField('Seria i numer zwolnienia', p.zla, (v) => change({ zla: v }), { hint: 'Nieobowiązkowe, zwykle jest w aplikacji IKP' });

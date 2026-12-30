@@ -2,7 +2,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { PDFArray, PDFDocument, PDFName, TextAlignment, type PDFFont } from 'pdf-lib';
 import type { FormAnswers, Warning } from '../domain/types';
 import { isDays } from './days';
-import { FIELD } from './fields';
+import { FIELD, frameOf } from './fields';
 import { placeAnswers } from './place';
 
 export { placeAnswers };
@@ -21,12 +21,14 @@ export async function fillForm(template: Uint8Array, fontBytes: Uint8Array, a: F
   form.deleteXFA();
 
   for (const { key, text, size } of placed) {
-    const meta = FIELD.get(key)!, field = form.getTextField(meta.pdfName);
+    const meta = FIELD.get(key)!;
+    if (!meta.pdfName) { doc.getPage(meta.page - 1).drawText(text, { x: meta.rect[0]! + 2, y: meta.rect[1]! + 3, size, font }); continue; }
+    const field = form.getTextField(meta.pdfName);
     if (isDays(meta)) {
       // Ramka na druku jest szersza niż pole; dwie wąskie kratki ścisnęłyby cyfry.
-      const [x0, y0, , y1] = meta.rect as [number, number, number, number];
+      const [x0, y0, x1, y1] = frameOf(meta);
       field.disableCombing();
-      field.acroField.getWidgets()[0]!.setRectangle({ x: x0 - 12, y: y0, width: 51, height: y1 - y0 });
+      field.acroField.getWidgets()[0]!.setRectangle({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
       field.setAlignment(TextAlignment.Center);
     }
     field.setText(text); field.setFontSize(size);

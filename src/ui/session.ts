@@ -87,8 +87,8 @@ export function loadSession(storage: Storage | null): Session | null {
     const s = JSON.parse(storage?.getItem(KEY) ?? 'null') as Session | null, d = s?.draft;
     if (!s || !d || typeof d.childId !== 'string' || typeof d.date !== 'string' || !Array.isArray(d.periods) || !Object.hasOwn(STEPS, s.path) || !Array.isArray(s.tried)) return null;
     if (d.periods.some((p) => typeof p !== 'object' || !p)) return null;
-    const { extra, ...rest } = d, good = extra && typeof extra.text === 'object' && extra.text && Object.values(extra.text).every((v) => typeof v === 'string') && Array.isArray(extra.checks);
-    const draft: Draft = { ...newDraftBlank, ...rest, householdDays: text(d.householdDays), notes: text(d.notes), periods: d.periods.map((p) => ({ from: text(p.from), to: text(p.to), zla: text(p.zla) })), ...(good ? { extra } : {}) };
+    const { extra, place, ...rest } = d, good = extra && typeof extra.text === 'object' && extra.text && Object.values(extra.text).every((v) => typeof v === 'string') && Array.isArray(extra.checks);
+    const draft: Draft = { ...newDraftBlank, ...rest, householdDays: text(d.householdDays), notes: text(d.notes), periods: d.periods.map((p) => ({ from: text(p.from), to: text(p.to), zla: text(p.zla) })), ...(good ? { extra } : {}), ...(typeof place === 'string' ? { place } : {}) };
     return { ...sessionFor(draft, s.path), ...s, year: s.year ?? null, draft: withPeriod(draft) };
   } catch { return null; }
 }

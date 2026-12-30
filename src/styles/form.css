@@ -4,7 +4,7 @@
 .todo button, .said button { font: inherit; width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; padding: .45rem .85rem; border-radius: .5rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
 .todo .mark { background: var(--mark); color: var(--on-mark); border-color: transparent; font-weight: 600; } .todo small { color: inherit; margin: 0; white-space: nowrap; }
 .said button:hover { background: var(--soft); } .said strong { text-align: right; }
-.pages { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; } .pages .muted { margin-left: auto; }
+.pages { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; } .pages .muted { margin-left: auto; } .pages .info { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-left: .5rem; padding-left: .9rem; border-left: 1px solid var(--edge); color: var(--muted); font-size: .9rem; }
 .pages button:not(.btn) { font: inherit; width: 2.75rem; height: 2.75rem; border: 1px solid var(--edge); border-radius: .5rem; background: var(--card); color: var(--ink); cursor: pointer; } .pages button[aria-current] { font-weight: 700; box-shadow: inset 0 0 0 2px var(--ink); border-color: var(--ink); }
 .turn { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; } .turn .primary { margin-left: auto; }
 .frame { border: 1px solid var(--line); background: #ffffff; overflow: hidden; }
@@ -14,7 +14,7 @@
 .f:hover { box-shadow: 0 0 0 2px #1d3fae; background: rgb(29 63 174 / .08); } .f.missing { background: rgb(255 226 122 / .75); box-shadow: 0 0 0 1px #b58a00; } .f.missing:hover { box-shadow: 0 0 0 2px #17213a; } .f.wrong { box-shadow: 0 0 0 2px #c0291c; background: rgb(192 41 28 / .12); } .f:focus-visible { outline: 3px solid #1d3fae; outline-offset: 1px; z-index: 1; }
 dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); border-radius: .75rem; box-shadow: 0 12px 40px rgb(10 16 32 / .35); width: min(34rem, calc(100vw - 2rem)); max-height: min(85vh, 44rem); overflow: auto; } dialog::backdrop { background: rgb(10 16 32 / .35); }
 dialog.edit { overflow: visible; box-shadow: 0 0 0 3px var(--main), 0 12px 40px rgb(10 16 32 / .35); } dialog.edit::backdrop { background: none; } dialog.edit > .inner { display: flex; flex-direction: column; gap: 0; padding: 0; max-height: min(85vh, 44rem); } dialog.edit h2 { padding: 1.1rem 1.5rem .8rem; } .scroll { overflow: auto; padding: .35rem 1.5rem 1.1rem; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-dialog.edit::before { content: ""; position: absolute; left: 100%; top: var(--arrow, 50%); translate: 0 -50%; border: .6rem solid transparent; border-left-color: var(--main); border-right: 0; }
+dialog.edit::before { content: ""; position: absolute; left: 100%; top: var(--arrow, 50%); translate: 0 -50%; border: .85rem solid transparent; border-left: .95rem solid var(--main); border-right: 0; }
 .sheet { overflow: hidden; } .spot { position: absolute; left: 3.5%; right: 3.5%; border-radius: .4rem; box-shadow: 0 0 0 3px #1d3fae, 0 0 0 200vmax rgb(10 16 32 / .5); pointer-events: none; }
 .inner { display: grid; gap: 1.1rem; padding: 1.25rem 1.5rem 0; } .ask .inner { padding-bottom: 1.5rem; }
 .foot { flex: none; display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .9rem 1.5rem; border-top: 1px solid var(--line); } .foot small { margin: 0; }

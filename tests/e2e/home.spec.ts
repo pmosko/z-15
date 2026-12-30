@@ -4,7 +4,7 @@ import { PESEL, baseState, child, manual, period, record } from '../helpers/stat
 import { at, create, dialog, menu, open, openPart, stored, toForm, done, pdfFrom, last, next } from './helpers';
 
 test('W-11 po PDF otwiera się podpis z załącznikami', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await create(page); await expect(page.getByText(/odręcznie miejscowość/)).toBeVisible();
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await create(page); await expect(page.getByText(/na linii za miejscowością/)).toBeVisible();
   const link = page.getByRole('link', { name: 'podpis.mobywatel.gov.pl' }); await expect(link).toHaveAttribute('href', 'https://podpis.mobywatel.gov.pl'); await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   await page.getByText('Jakie załączniki?').click(); for (const t of [/niania/, /szpital/, /izolacja/, /przedszkole lub szkoła/]) await expect(page.locator('.done li').filter({ hasText: t })).toBeVisible();
   const wait = page.waitForEvent('download'); await page.getByRole('button', { name: 'Pobierz PDF jeszcze raz' }).click(); expect((await pdfFrom(await wait)).name).toBe('20270107_Z-15_OLA.pdf'); expect((await stored(page)).applications).toHaveLength(1);

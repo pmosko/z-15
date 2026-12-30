@@ -6,7 +6,7 @@ import { limitCheck } from '../domain/limits';
 import type { Draft, FormAnswers, State, Warning } from '../domain/types';
 import { validate } from '../validators/index';
 import { today, type App } from './app';
-import { h, uid } from './dom';
+import { h, rejudge, uid } from './dom';
 import { effective, workState } from './session';
 import { isMissing } from './groups';
 
@@ -22,10 +22,11 @@ export function check(app: App): Checked {
 export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, h('span', {}, w.message), ...more);
 
 /** Te błędy pole z numerem opisuje samo, także poza wnioskiem. */
-const JUDGED = new Set(['checksum', 'zus-account', 'foreign-account']);
+const JUDGED = new Set(['checksum', 'zus-account', 'foreign-account', 'duplicate-pesel', 'age', 'days-range', 'days-limit']);
 const HINT = 'Uzupełnij albo zostaw do sprawdzenia na druku';
 /** Uwagi przy polach. `missing` włącza też te o pustych polach. Pola, w którym ktoś właśnie pisze, nie poprawiamy. */
-export function markFields(root: HTMLElement, { answers, warnings }: Checked, missing: boolean) {
+export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checked, 'answers' | 'warnings'>, missing: boolean) {
+  rejudge(root);
   // Podczas pisania stara uwaga jest już nieaktualna, a nowa byłaby przedwczesna.
   const typing = document.activeElement?.closest('[data-key]');
   if (typing && root.contains(typing) && typing.tagName !== 'FIELDSET' && document.activeElement instanceof HTMLInputElement) typing.querySelector(':scope > .need')?.remove();

@@ -3,7 +3,7 @@ import { findCities, findPostcode, findStreets, type City } from '../../lookup/a
 import { wasAborted } from '../../lookup/http';
 import { combo } from '../combo';
 import { HINTS_EVENT, hintsOn, hintsSwitch } from '../consent';
-import { button, h, selectField, textField } from '../dom';
+import { button, h, selectField, textField, type FieldOptions } from '../dom';
 import type { FieldView } from './context';
 
 type Address = Applicant['address'];
@@ -26,7 +26,7 @@ export const addressView: FieldView = ({ app }) => {
   const note = h('p', { className: 'muted', role: 'status' }), which = h('div'), proposal = h('div', { className: 'proposal' });
   const say = (t: string) => { note.textContent = t; note.hidden = !t; };
   const down = () => say('Rejestr adresów teraz nie odpowiada. Wpisz adres ręcznie.');
-  const field = (label: string, k: keyof Address, typed: () => void, hint?: string) => textField(label, now()[k], (v) => { edit({ [k]: v }); typed(); }, { key: `me.${k}`, hint });
+  const field = (label: string, k: keyof Address, typed: () => void, o: FieldOptions = {}) => textField(label, now()[k], (v) => { edit({ [k]: v }); typed(); }, { key: `me.${k}`, ...o });
 
   /** Która miejscowość: jedna o tej nazwie albo wybór z listy. */
   async function resolveCity(signal: AbortSignal): Promise<City | null> {
@@ -67,12 +67,12 @@ export const addressView: FieldView = ({ app }) => {
   town.querySelector('input')!.addEventListener('blur', () => { if (on()) cityAsk.soon(0); });
   const street = field('Ulica', 'street', () => { written = ''; if (on()) { streetAsk.soon(); codeAsk.soon(1200); } else streets.hide(); });
   const streets = combo(street, (v) => { written = v; edit({ street: v }); street.querySelector('input')!.value = v; streetAsk.stop(); codeAsk.soon(0); });
-  const house = field('Numer domu', 'house', () => { if (on()) codeAsk.soon(); }), post = field('Kod pocztowy', 'postcode', () => { fromRegister = ''; proposal.replaceChildren(); });
+  const house = field('Numer domu', 'house', () => { if (on()) codeAsk.soon(); }), post = field('Kod pocztowy', 'postcode', () => { fromRegister = ''; proposal.replaceChildren(); }, { inputMode: 'numeric', clean: (raw) => (abroad(now().country) ? raw : raw.replace(/\D/g, '').slice(0, 5).replace(/^(\d\d)(?=\d)/, '$1-')) });
   post.append(proposal);
-  const consent = hintsSwitch(), country = field('Państwo', 'country', () => refresh(), 'Tylko gdy inne niż Polska');
+  const consent = hintsSwitch(), country = field('Państwo', 'country', () => refresh(), { hint: 'Tylko gdy inne niż Polska' });
   const refresh = () => { consent.hidden = abroad(now().country); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
   const changed = () => { if (!town.isConnected) return removeEventListener(HINTS_EVENT, changed); refresh(); if (on()) codeAsk.soon(0); };
   addEventListener(HINTS_EVENT, changed); refresh();
   return [consent, h('div', { className: 'grid' }, h('div', {}, town, which), street, house, field('Numer lokalu', 'flat', () => { /* zostaje w przeglądarce */ }), post, country,
-    textField('Telefon', app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: 'Dobrowolny', key: 'me.phone' })), note];
+    textField('Telefon', app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: 'Dobrowolny', key: 'me.phone', inputMode: 'tel', clean: (raw) => raw.replace(/[^\d+ ()-]/g, '') })), note];
 };

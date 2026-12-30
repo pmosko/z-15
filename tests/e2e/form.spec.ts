@@ -18,6 +18,7 @@ async function change(page: Page, key: string): Promise<string> {
   if (key === 'account') return put('Numer konta', '11112222333344445555666677');
   if (key === 'period') { await put('Pierwszy dzień', '2027-01-11'); return '11.01.2027'; }
   if (key === 'notes') return put('Uwagi na druku', 'uwaga testowa');
+  if (key === 'date.place') return put('Miejscowość podpisania', 'żory');
   if (key === 'date') { await put('Data wniosku', '2027-01-06'); return '06012027'; }
   if (part === 'payer') { const kind = { nip: 'NIP', regon: 'REGON', pesel: 'PESEL', document: 'Dokument' }[name]; if (!kind) return put('Nazwa pracodawcy', 'inna firma'); await radio(page, 'Numer pracodawcy', kind).check(); return put(name === 'document' ? 'Rodzaj, seria i numer dokumentu' : `${kind} pracodawcy`, name === 'document' ? 'paszport p1' : '1234567890'); }
   const yes = name.endsWith('yes'), tick = async (g: RegExp, o: string) => { await radio(page, g, o).check(); return '✕'; };
@@ -39,7 +40,7 @@ async function change(page: Page, key: string): Promise<string> {
   if (name === 'document') { await pesel(false); return put('Rodzaj, seria i numer dokumentu', 'dowód abc'); }
   if (name === 'relationship') { await d.getByRole('radio', { name: 'Inne, wpiszę' }).check(); return put('Wpisz stopień pokrewieństwa', 'zmiana'); }
   const label = { firstName: 'Imię', lastName: 'Nazwisko', street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon', caregiverRelation: 'Kto się opiekował?', caredRelation: 'Kim się opiekował?' }[name]!;
-  return put(label, name === 'postcode' ? '11-111' : 'zmiana');
+  return put(label, name === 'postcode' ? '11-111' : name === 'phone' ? '600 700 800' : 'zmiana');
 }
 for (const n of [1, 2, 3, 4, 5]) test(`H-20 każde pole ze strony ${n} da się zmienić w okienku`, async ({ page }) => {
   test.setTimeout(120_000); await open(page, stranger()); await toForm(page, '2027-01-07');

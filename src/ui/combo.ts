@@ -17,7 +17,7 @@ export function combo(field: HTMLElement, pick: (value: string) => void): { show
     e.preventDefault();
   });
   input.addEventListener('blur', () => setTimeout(() => { if (!field.contains(document.activeElement)) hide(); }, 200));
-  input.after(box, said);
+  (input.closest('.control') ?? input).after(box, said);
   return { hide, show(next) {
     if (!next.length) return hide();
     options = next; at = -1;

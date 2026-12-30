@@ -3,8 +3,8 @@ import type { Warning } from '../../src/domain/types';
 import { FIELDS } from '../../src/pdf/fields';
 import { GROUPS, MISSING, fieldName, groupOf, missingFields, savesTo } from '../../src/ui/groups';
 const w = (code: string, field: string | null, level: Warning['level'] = 'warning'): Warning => ({ code, field, level, message: '' });
-test('każde z 90 pól należy do dokładnie jednej grupy na swojej stronie', () => {
-  expect(FIELDS).toHaveLength(90); expect(GROUPS.flatMap((g) => g.keys).sort()).toEqual(FIELDS.map((f) => f.key).sort());
+test('każde z 91 pól należy do dokładnie jednej grupy na swojej stronie', () => {
+  expect(FIELDS).toHaveLength(91); expect(GROUPS.flatMap((g) => g.keys).sort()).toEqual(FIELDS.map((f) => f.key).sort());
   for (const f of FIELDS) expect(groupOf(f.key).page, f.key).toBe(f.page);
 });
 test('grupy idą w kolejności druku', () => expect(GROUPS.map((g) => g.page)).toEqual([...GROUPS.map((g) => g.page)].sort()));
@@ -18,7 +18,7 @@ test('gdzie zapisuje się zmiana', () => {
   expect(savesTo(groupOf('payer.name'), true)).toBe(draft); expect(savesTo(groupOf('me.lastName'), true)).toBe(data);
 });
 test('każde pole ma własną nazwę', () => {
-  const names = FIELDS.map((f) => fieldName(f.key)); expect(new Set(names).size).toBe(90); expect(fieldName('child.lastName')).toBe('Nazwisko dziecka');
+  const names = FIELDS.map((f) => fieldName(f.key)); expect(new Set(names).size).toBe(91); expect(fieldName('child.lastName')).toBe('Nazwisko dziecka');
   for (const n of names) expect(n).not.toMatch(/undefined|\./);
 });
 test('braki prowadzą do grupy, po jednym na grupę', () => {

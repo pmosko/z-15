@@ -1,5 +1,5 @@
 import type { App } from '../app';
-import { h, link } from '../dom';
+import { h, link, rejudge } from '../dom';
 import { VIEWS, type FieldContext } from '../fields/index';
 import { hashOf, type Section } from '../router';
 import { childrenSection, meSection } from './people';
@@ -15,4 +15,5 @@ export function renderData(root: HTMLElement, app: App, section: Section) {
   root.append(h('div', { className: 'split' },
     h('nav', { className: 'sections', 'aria-label': 'Dane' }, ...(Object.keys(SECTION_NAMES) as Section[]).map((k) => { const a = link(SECTION_NAMES[k], hashOf({ page: 'data', section: k })); if (k === section) a.setAttribute('aria-current', 'page'); return a; })),
     h('div', {}, h('h1', {}, SECTION_NAMES[section]), section === 'kopia' ? null : h('p', { className: 'lead' }, 'Zapisuje się samo, tylko w tej przeglądarce. Zmiana dotyczy nowych wniosków, a wcześniejsze zostają bez zmian.'), ...views[section](ctx))));
+  app.live(() => rejudge(root));
 }

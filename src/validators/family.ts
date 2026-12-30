@@ -1,7 +1,7 @@
 import { careYear, printableDays, suggestedParentDays } from '../domain/answers';
 import { eachDay, yearOf } from '../domain/dates';
 import { extraStarted, firstMissing } from '../domain/extra';
-import { ROWS, relativesKnown, samePayer, sumDays, usage } from '../domain/ledger';
+import { ROWS, daysMessage, relativesKnown, samePayer, sumDays, usage } from '../domain/ledger';
 import { limitCheck } from '../domain/limits';
 import { info, plural, warn, type Validator } from './context';
 
@@ -47,7 +47,7 @@ const orphans: Validator = ({ state, draft }) => {
 };
 const range: Validator = ({ full }) => {
   const sets: [string, boolean, typeof full.parentDays][] = [['parent', full.parentReceived === 'yes', full.parentDays], ['decl.payer', full.payerChange === 'yes', full.previousPayerDays]];
-  return sets.flatMap(([k, on, d]) => (on && d ? ROWS.filter((r) => d[r] !== 0 && !printableDays(d[r])).map((r) => warn('days-range', `${k}.days.${r}`, 'Liczba dni musi być całkowita, od 1 do 99. Pole na druku zostanie puste.')) : []));
+  return sets.flatMap(([k, on, d]) => (on && d ? ROWS.filter((r) => d[r] !== 0 && daysMessage(r, d[r])).map((r) => warn(printableDays(d[r]) ? 'days-limit' : 'days-range', `${k}.days.${r}`, daysMessage(r, d[r])!)) : []));
 };
 const limit: Validator = ({ state, draft }) =>
   limitCheck(state, draft).filter((y) => y.over > 0).map((y) => warn('limit', 'period',

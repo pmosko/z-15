@@ -1,6 +1,6 @@
 import { careYear, childOf, resolve } from '../domain/answers';
 import type { FieldKey, Warning, YesNo } from '../domain/types';
-import { FIELDS, type FormField } from '../pdf/fields';
+import { FIELDS, frameOf, type FormField } from '../pdf/fields';
 import { isDays } from '../pdf/days';
 import { isMultiline, type Placed } from '../pdf/place';
 import page1 from '../assets/druk/1.svg?url';
@@ -8,12 +8,17 @@ import page2 from '../assets/druk/2.svg?url';
 import page3 from '../assets/druk/3.svg?url';
 import page4 from '../assets/druk/4.svg?url';
 import page5 from '../assets/druk/5.svg?url';
+import info6 from '../assets/druk/6.svg?url';
+import info7 from '../assets/druk/7.svg?url';
+import info8 from '../assets/druk/8.svg?url';
+import info9 from '../assets/druk/9.svg?url';
+import templateUrl from '../assets/z15.pdf?url';
 import size from '../assets/druk/szablon.json';
 import { isPhone, type App } from './app';
 import { check, counter, warningItem, type Checked } from './check';
 import { createPdf } from './create';
 import { openGroup } from './dialog';
-import { button, h, link, tip } from './dom';
+import { button, h, link, outside, tip } from './dom';
 import { TIPS } from './tips';
 import { VIEWS } from './fields/index';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
@@ -22,21 +27,23 @@ import { hashOf } from './router';
 import { prevStep } from './session';
 import { correctingNote } from './steps';
 
-const PAGES = [page1, page2, page3, page4, page5];
+/** Pięć stron wniosku, a dalej informacja ZUS, której nie dołączamy do PDF. */
+const PAGES = [page1, page2, page3, page4, page5, info6, info7, info8, info9], FORM = 5;
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 /** Pytanie z kilkoma kratkami świeci się w całości. */
 const question = (key: FieldKey) => key.replace(/\.(yes|no|unchanged)$/, '');
 
 /** Pole druku jako przycisk, ustawiony tam, gdzie wpis stanie w PDF. */
 function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean, missing: boolean, wrong: boolean): HTMLButtonElement {
-  const [x0, y0, x1, y1] = f.rect as [number, number, number, number], days = isDays(f), text = f.kind === 'check' ? (checked ? '✕' : '') : placed?.text ?? '';
-  const left = days ? x0 - 12 : x0, width = days ? 51 : x1 - x0;
+  const [x0, y0, x1, y1] = frameOf(f), days = isDays(f), text = f.kind === 'check' ? (checked ? '✕' : '') : placed?.text ?? '';
   const say = f.kind === 'check' ? (checked ? 'zaznaczone' : 'niezaznaczone') : text.replaceAll('\n', ' ') || 'puste';
   const comb = f.maxLength !== null && !days;
   const b = h('button', { type: 'button', className: `f ${f.kind === 'check' ? 'box' : days ? 'mid' : comb ? 'comb' : isMultiline(f.key) ? 'multi' : 'line'}${missing ? ' missing' : ''}${wrong ? ' wrong' : ''}`, 'data-key': f.key, 'aria-label': `${fieldName(f.key)}: ${say}${wrong ? ', do poprawy' : ''}, zmień` },
     ...(comb ? [...text].map((c) => h('span', {}, c)) : [text]));
-  b.style.left = pct(left, size.width); b.style.top = pct(size.height - y1, size.height); b.style.width = pct(width, size.width); b.style.height = pct(y1 - y0, size.height);
+  b.style.left = pct(x0, size.width); b.style.top = pct(size.height - y1, size.height); b.style.width = pct(x1 - x0, size.width); b.style.height = pct(y1 - y0, size.height);
   b.style.fontSize = `${((placed?.size ?? 10) / size.width) * 100}cqw`;
+  // Tekst zaczyna się tam, gdzie w PDF: od pola formularza, a nie od ramki.
+  if (f.kind === 'text' && !comb && !days) b.style.paddingLeft = `calc(.4cqw + ${(Math.max(0, f.rect[0]! - x0) / size.width) * 100}cqw)`;
   if (comb) for (const s of b.children) (s as HTMLElement).style.width = pct(1, f.maxLength!);
   return b;
 }
@@ -50,7 +57,7 @@ function redraw(box: Element, content: unknown, make: () => Node[]) {
 }
 
 /** Uwagi o konkretnym, źle wpisanym polu; pozostałe dotyczą całego wniosku. */
-const WRONG = new Set(['checksum', 'zus-account', 'foreign-account', 'sex-mismatch', 'duplicate-pesel', 'postcode', 'days-range', 'date-order', 'text-too-long', 'glyph-missing']);
+const WRONG = new Set(['checksum', 'zus-account', 'foreign-account', 'sex-mismatch', 'duplicate-pesel', 'age', 'postcode', 'days-range', 'days-limit', 'date-order', 'text-too-long', 'glyph-missing']);
 const SAID: Record<YesNo, string> = { yes: 'TAK', no: 'NIE' };
 /** Oświadczenia, które aplikacja zaznaczyła za użytkownika. Podpisuje je on, więc musi je zobaczyć. */
 function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
@@ -71,8 +78,9 @@ export function renderForm(root: HTMLElement, app: App) {
   const count = h('span', { className: 'muted' }), where = h('span', { className: 'muted' });
   // Z dołu strony druku na początek następnej, bez przewijania w górę.
   const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); tabs[n - 1]!.focus({ preventScroll: true }); };
-  const before = button('', () => turn(page - 1)), after = button('', () => { if (page < 5) turn(page + 1); else { save.scrollIntoView({ block: 'center' }); save.focus({ preventScroll: true }); } }, 'btn primary');
+  const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else if (page < FORM) turn(page + 1); else { save.scrollIntoView({ block: 'center' }); save.focus({ preventScroll: true }); } }, 'btn primary');
   const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
+  const about = h('p', { className: 'note', hidden: true }, 'To informacja ZUS do wniosku. Nie trafia do Twojego PDF. ', outside('Otwórz cały druk ZUS (PDF)', templateUrl));
   sheet.style.aspectRatio = `${size.width} / ${size.height}`;
 
   const edit = (id: GroupId, key: FieldKey | null) => {
@@ -120,7 +128,8 @@ export function renderForm(root: HTMLElement, app: App) {
   function show(n: number) {
     page = n; image.src = PAGES[n - 1]!;
     tabs.forEach((t, i) => { t.setAttribute('aria-label', `Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-    count.textContent = where.textContent = `Strona ${n} z 5`; before.hidden = n === 1; after.textContent = n === 5 ? 'Przejdź do pobrania' : `Strona ${n + 1} →`; before.textContent = `← Strona ${n - 1}`; drawPage();
+    const extra = n > FORM; count.textContent = where.textContent = extra ? `Informacja, strona ${n}` : `Strona ${n} z 5`; about.hidden = !extra; image.alt = extra ? `Strona ${n} druku: informacja ZUS. Tekst do odczytania jest w pliku PDF.` : '';
+    before.hidden = n === 1; after.textContent = n === FORM ? 'Przejdź do pobrania' : n === PAGES.length ? 'Wróć do wniosku' : `Strona ${n + 1} →`; before.textContent = `← Strona ${n - 1}`; drawPage();
   }
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   async function submit() {
@@ -143,8 +152,7 @@ export function renderForm(root: HTMLElement, app: App) {
   });
   const zoom = h('button', { type: 'button', className: 'btn phone', 'aria-pressed': 'false', onclick: () => { const on = frame.classList.toggle('zoom'); zoom.setAttribute('aria-pressed', String(on)); zoom.textContent = on ? 'Pomniejsz' : 'Powiększ'; } }, 'Powiększ');
 
-  const back = prevStep(ses.path, 4), date = h('div', {}, ...VIEWS.date({ app, live: () => { /* sama data nie ma pól zależnych */ } }));
-  const dateInput = date.querySelector('input')!;
+  const back = prevStep(ses.path, 4), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
   root.append(h('div', { className: 'form' },
     h('div', { className: 'side' }, h('h1', {}, child?.firstName ? `Wniosek: ${child.firstName}` : 'Wniosek Z-15'),
       correctingNote(ses),
@@ -154,10 +162,10 @@ export function renderForm(root: HTMLElement, app: App) {
       days, date, save, status,
       h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), tip(button('Zacznij od nowa', () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper));
-  const pages = h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom);
-  paper.append(pages, frame, h('div', { className: 'turn' }, before, where, after),
+  const pages = h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs.slice(0, FORM), h('span', { className: 'info' }, 'Informacja ZUS', ...tabs.slice(FORM)), count, zoom);
+  paper.append(pages, about, frame, h('div', { className: 'turn' }, before, where, after),
       h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))));
   aside.append(title, todo, list);
-  app.live(() => { if (!app.session) return; if (document.activeElement !== dateInput) dateInput.value = app.session.draft.date; update(); });
+  app.live(() => { if (app.session) update(); });
   show(page); update();
 }

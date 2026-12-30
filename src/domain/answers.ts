@@ -66,6 +66,9 @@ export const spouseIsStranger = (s: State, child: Child | undefined): boolean =>
 const periodText = (p: Period) =>
   (p.to && p.to !== p.from ? `${formatPl(p.from)}–${formatPl(p.to)}` : formatPl(p.from)) + (p.zla.trim() ? ` (ZLA ${upper(p.zla)})` : '');
 
+/** Miejscowość przy podpisie: wpisana albo z adresu. */
+export const placeOf = (s: State, d: Draft): string => d.place ?? s.applicant.address.city;
+
 export const printableDays = (n: number): boolean => Number.isInteger(n) && n > 0 && n <= 99;
 
 export function buildAnswers(s: State, draft: Draft): FormAnswers {
@@ -125,12 +128,13 @@ export function buildAnswers(s: State, draft: Draft): FormAnswers {
   if (d.extra) for (const key of EXTRA_KEYS) {
     const part = key.split('.')[0] as ExtraPart, value = extraText(d, key);
     if (part === 'spouse' && !spouseIsStranger(s, child)) continue;
-    if (d.extra.checks.includes(key)) checks.push(key);
+    // Bez liczby krzyżyk przy wierszu nic nie znaczy.
+    if (d.extra.checks.includes(key) && (!key.includes('.row.') || digits(extraText(d, key.replace('.row.', '.days.'))))) checks.push(key);
     if (isExtraDays(key)) { if (printableDays(extraNumber(value))) put(key, value.trim()); }
     else if (key.endsWith('.pesel')) put(key, digits(value));
     else if (extraPesel(d, part) && /\.(birthDate|document)$/.test(key)) continue;
     else put(key, key.endsWith('.birthDate') ? boxDate(value) : upper(value));
   }
-  put('notes', upper(d.notes)); put('date', boxDate(d.date));
+  put('notes', upper(d.notes)); put('date', boxDate(d.date)); put('date.place', upper(placeOf(s, d)));
   return { text, checks };
 }

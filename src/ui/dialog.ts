@@ -1,6 +1,8 @@
 import { button, h } from './dom';
 import { isPhone, type App } from './app';
-import { GROUP, savesTo, type GroupId } from './groups';
+import size from '../assets/druk/szablon.json';
+import { BANDS } from './bands';
+import { GROUP, savesTo, type Group, type GroupId } from './groups';
 import { VIEWS } from './fields/index';
 import { check, markFields } from './check';
 
@@ -34,11 +36,12 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, sheet:
   const marks = () => markFields(body, check(app), false);
   off.push(app.live(marks)); marks();
   show(d, () => { off.forEach((f) => f()); if (d.returnValue === 'route') return; if (app.settle()) app.refresh(); else back(); });
-  const own = focusKey && [...body.querySelectorAll<HTMLElement>('[data-key]')].reduce<HTMLElement | null>((best, x) => (x.dataset.key === focusKey ? x : best ?? (focusKey.startsWith(`${x.dataset.key}.`) ? x : null)), null);
+  // Krzyżyk przy wierszu wynika z liczby dni, więc prowadzi do niej.
+  const wanted = focusKey?.replace('.row.', '.days.'), own = wanted && [...body.querySelectorAll<HTMLElement>('[data-key]')].reduce<HTMLElement | null>((best, x) => (x.dataset.key === wanted ? x : best ?? (wanted.startsWith(`${x.dataset.key}.`) ? x : null)), null);
   const target = own ? own.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? own.querySelector<HTMLElement>('input') : null;
   (target ?? body.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? body.querySelector<HTMLElement>('input'))?.focus({ preventScroll: true });
   if (!sheet) return;
-  const spot = h('div', { className: 'spot' }), move = () => place(d, sheet, spot, g.keys, focusKey);
+  const spot = h('div', { className: 'spot' }), move = () => place(d, sheet, spot, g, focusKey);
   sheet.append(spot); off.push(() => spot.remove());
   // Okienko rośnie po odpowiedzi „Tak”, a stronę pod nim da się przewinąć.
   const watch = new ResizeObserver(move);
@@ -46,14 +49,14 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, sheet:
   off.push(() => { watch.disconnect(); removeEventListener('scroll', move); }); move();
 }
 /** Zaznacza na druku całą edytowaną część, a okienko stawia zawsze z lewej strony druku, ze strzałką na wysokości pola. */
-function place(d: HTMLDialogElement, sheet: HTMLElement, spot: HTMLElement, keys: string[], key: string | null) {
-  const paper = sheet.getBoundingClientRect(), rects = [...sheet.querySelectorAll<HTMLElement>('.f')].filter((f) => keys.includes(f.dataset.key!)).map((f) => ({ k: f.dataset.key!, r: f.getBoundingClientRect() }));
+function place(d: HTMLDialogElement, sheet: HTMLElement, spot: HTMLElement, g: Group, key: string | null) {
+  const paper = sheet.getBoundingClientRect(), rects = [...sheet.querySelectorAll<HTMLElement>('.f')].filter((f) => g.keys.includes(f.dataset.key!)).map((f) => ({ k: f.dataset.key!, r: f.getBoundingClientRect() }));
   if (!rects.length) { spot.hidden = true; return; }
-  const pad = paper.width * 0.012, top = Math.min(...rects.map((x) => x.r.top)) - pad, bottom = Math.max(...rects.map((x) => x.r.bottom)) + pad;
+  const [low, high] = BANDS[g.id], y0 = (v: number) => paper.top + (1 - v / size.height) * paper.height, top = y0(high), bottom = y0(low);
   spot.style.top = `${((top - paper.top) / paper.height) * 100}%`; spot.style.height = `${((bottom - top) / paper.height) * 100}%`;
   if (isPhone()) { d.style.margin = d.style.left = d.style.top = d.style.width = ''; return; }
-  const width = Math.min(480, paper.left - 30), at = rects.find((x) => x.k === key)?.r, middle = at ? (at.top + at.bottom) / 2 : (top + bottom) / 2;
-  d.style.margin = '0'; d.style.width = `${width}px`; d.style.left = `${paper.left - width - 14}px`;
+  const width = Math.min(480, paper.left - 34), at = rects.find((x) => x.k === key)?.r, middle = at ? (at.top + at.bottom) / 2 : (top + bottom) / 2;
+  d.style.margin = '0'; d.style.width = `${width}px`; d.style.left = `${paper.left - width - 18}px`;
   const height = d.offsetHeight, y = Math.max(12, Math.min(middle - 90, innerHeight - height - 12));
-  d.style.top = `${y}px`; d.style.setProperty('--arrow', `${Math.max(20, Math.min(middle - y, height - 20))}px`);
+  d.style.top = `${y}px`; d.style.setProperty('--arrow', `${Math.max(30, Math.min(middle - y, height - 30))}px`);
 }

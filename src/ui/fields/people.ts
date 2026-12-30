@@ -1,28 +1,32 @@
+import { withoutUnknownSpouse } from '../../domain/family';
+import type { Who } from '../../domain/identifiers';
 import type { Applicant, Child, Identity, Person } from '../../domain/types';
 import { choice, h, numberField, textField } from '../dom';
-import { newId } from '../app';
-import { judgeAccount, judgePesel } from '../judge';
-import { blankIdentity, childNow, editChild, editPerson, parentNow, state, type FieldView } from './context';
+import { newId, type App } from '../app';
+import { judgeAccount, judgePerson } from '../judge';
+import { blankIdentity, childNow, editChild, editPerson, parentNow, state, twinOf, type FieldContext, type FieldView } from './context';
 
 type Kind = 'pesel' | 'document';
 /** Najpierw wybór, który steruje polami. Zmiana wyboru czyści odrzuconą odpowiedź. */
-export function identityFields(prefix: string, i: Identity, commit: (i: Identity) => void, mine = false): HTMLElement {
+export function identityFields(c: FieldContext, prefix: Who, i: Identity, commit: (i: Identity) => void, selfId: () => string | null = () => null): HTMLElement {
+  const mine = prefix === 'me';
   let now = i, kind: Kind = !i.pesel && (i.birthDate || i.document) ? 'document' : 'pesel';
   const box = h('div', { className: 'grid' }), put = (o: Partial<Identity>) => { now = { ...now, ...o }; commit(now); };
   const draw = () => box.replaceChildren(...(kind === 'pesel'
-    ? [numberField('PESEL', now.pesel, [11], (v) => put({ pesel: v }), { key: `${prefix}.pesel`, judge: judgePesel })]
+    ? [numberField('PESEL', now.pesel, [11], (v) => put({ pesel: v }), { key: `${prefix}.pesel`, judge: judgePerson(prefix, twinOf(c, prefix, selfId)) })]
     : [textField('Data urodzenia', now.birthDate, (v) => put({ birthDate: v }), { type: 'date', key: `${prefix}.birthDate` }), textField('Rodzaj, seria i numer dokumentu', now.document, (v) => put({ document: v }), { key: `${prefix}.document` })]));
   draw();
   const pick = choice<Kind>('Numer PESEL', [['pesel', mine ? 'Mam' : 'Ma'], ['document', mine ? 'Nie mam' : 'Nie ma']], kind, (v) => { kind = v; put(v === 'pesel' ? { birthDate: '', document: '' } : { pesel: '' }); draw(); });
   return h('div', { className: 'wide identity' }, pick.el, box);
 }
-export const personFields = (prefix: string, p: Person, edit: (o: Partial<Person>) => void, mine = false): HTMLElement[] => [
+export const personFields = (c: FieldContext, prefix: 'me' | 'child' | 'parent', p: Person, edit: (o: Partial<Person>) => void, selfId: () => string | null = () => p.id): HTMLElement[] => [
   textField('Imię', p.firstName, (v) => edit({ firstName: v }), { key: `${prefix}.firstName` }), textField('Nazwisko', p.lastName, (v) => edit({ lastName: v }), { key: `${prefix}.lastName` }),
-  identityFields(prefix, p.identity, (identity) => edit({ identity }), mine)];
+  identityFields(c, prefix, p.identity, (identity) => edit({ identity }), selfId)];
 
-export const meView: FieldView = ({ app }) => {
+export const meView: FieldView = (c) => {
+  const { app } = c;
   const edit = (o: Partial<Applicant>) => app.save((s) => ({ ...s, applicant: { ...s.applicant, ...o } }));
-  return [h('div', { className: 'grid' }, ...personFields('me', app.store.get().applicant, edit, true))];
+  return [h('div', { className: 'grid' }, ...personFields(c, 'me', app.store.get().applicant, edit, () => 'me'))];
 };
 export const accountView: FieldView = ({ app }) => [
   numberField('Numer konta', app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { judge: judgeAccount, refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? 'Druk mieści tylko polski numer konta (26 cyfr), więc zagranicznego nie wpisałem. Ustal z pracodawcą, jak go podać.' : null), hint: 'Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.', wide: true, key: 'account' })];
@@ -37,18 +41,23 @@ function relationshipField(value: string, commit: (v: string) => void): HTMLElem
   const q = choice('Stopień pokrewieństwa', [...RELATIONS, OTHER].map((r) => [r, r] as [string, string]), listed ?? (value.trim() ? OTHER : null), (v) => {
     own.hidden = v !== OTHER; commit(v === OTHER ? own.querySelector('input')!.value : v);
     if (v === OTHER) own.querySelector('input')!.focus();
-  }, h('small', {}, 'Kim jest dla Ciebie. Dziecko przysposobione to też syn albo córka.'), 'child.relationship');
+  }, h('small', {}, 'Kim jest dla Ciebie. Dziecko przysposobione to też syn albo córka.'), 'child.relationship', { act: () => { own.hidden = true; own.querySelector('input')!.value = ''; commit(''); } });
   return h('div', { className: 'wide stack' }, q.el, own);
 }
-export function childFields(c: Child, edit: (o: Partial<Child>) => void): HTMLElement[] {
-  return [h('div', { className: 'grid' }, ...personFields('child', c, edit),
+export function childFields(ctx: FieldContext, c: Child, edit: (o: Partial<Child>) => void): HTMLElement[] {
+  return [h('div', { className: 'grid' }, ...personFields(ctx, 'child', c, edit),
     relationshipField(c.relationship, (relationship) => edit({ relationship })),
     h('label', { className: 'option wide' }, h('input', { type: 'checkbox', checked: c.sharedHousehold, onchange: (e: Event) => edit({ sharedHousehold: (e.target as HTMLInputElement).checked }) }), h('span', {}, 'Mieszka ze mną we wspólnym gospodarstwie')))];
 }
 export const childView: FieldView = (c) => {
   const blank: Child = { id: '', firstName: '', lastName: state(c).applicant.lastName, identity: blankIdentity(), relationship: '', sharedHousehold: true, otherParentId: null, otherParentUnknown: false, lastDisabilityAnswer: null };
-  return childFields(childNow(c) ?? blank, (o) => editChild(c, o));
+  return childFields(c, childNow(c) ?? blank, (o) => editChild(c, o));
 };
+/** Małżonek, który miał być tym rodzicem, nie może nim być, skoro rodzic jest nieznany. */
+export function dropSpouse(app: App) {
+  if (withoutUnknownSpouse(app.store.get()) === app.store.get()) return;
+  app.save(withoutUnknownSpouse); app.notify('Drugi rodzic jest nieznany, więc w pytaniu o małżonka zaznaczyłem „ktoś inny niż rodzic dziecka”.');
+}
 /** Kto jest drugim rodzicem tego dziecka. Wpisana osoba zostaje w Danych i można ją wybrać przy kolejnym dziecku. */
 export const parentView: FieldView = (c) => {
   const box = h('div', { className: 'stack' });
@@ -60,6 +69,7 @@ export const parentView: FieldView = (c) => {
     const pick = choice('Drugi rodzic dziecka', options, value, (v) => {
       adding = v === 'new';
       editChild(c, v === 'unknown' ? { otherParentUnknown: true, otherParentId: null } : { otherParentUnknown: false, otherParentId: v === 'new' ? null : v });
+      if (v === 'unknown') dropSpouse(c.app);
       draw(); box.querySelector<HTMLInputElement>('input:checked')?.focus();
     }, h('small', {}, 'Druk pyta o niego także wtedy, gdy nie mieszkacie razem. „Nieznany” wybierz tylko wtedy, gdy to prawda.'), 'parent.unknown');
     const empty: Person = { id: '', firstName: '', lastName: '', identity: blankIdentity() };
@@ -70,7 +80,7 @@ export const parentView: FieldView = (c) => {
       if (!c.app.save((x) => ({ ...x, parents: [...x.parents, { ...empty, ...o, id: fresh }] }))) return;
       id = fresh; editChild(c, { otherParentId: fresh, otherParentUnknown: false });
     };
-    box.replaceChildren(pick.el, ...(value === null || value === 'unknown' ? [] : [h('div', { className: 'grid' }, ...personFields('parent', value === 'new' ? empty : one!, edit))]));
+    box.replaceChildren(pick.el, ...(value === null || value === 'unknown' ? [] : [h('div', { className: 'grid' }, ...personFields(c, 'parent', value === 'new' ? empty : one!, edit, () => id))]));
   };
   draw();
   return [box];

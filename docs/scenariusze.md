@@ -233,10 +233,15 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-27 | Szukanie firmy po nazwie albo NIP | wpisuje nazwę i NIP, dopiero po „Szukaj” | E | M |
 | H-28 | Podpowiedzi adresów | tylko po włączeniu; ulica od 3 liter, kod pocztowy z rejestru | E | M |
 | H-29 | Rejestr nie odpowiada | komunikat, wpisane dane zostają | E | M |
+| H-30 | Ten sam PESEL u dwóch osób, dorosły jako dziecko, dziecko jako rodzic lub małżonek, płeć niezgodna z pokrewieństwem | uwaga przy polu, także w Danych; PDF powstaje | V E | M |
+| H-31 | „Drugi rodzic nieznany” i małżonek jako ten rodzic | ostatnia odpowiedź wygrywa, druga się poprawia i jest o tym komunikat | R E | M |
+| H-32 | Czyszczenie: krzyżyk w każdym polu, „Wyczyść odpowiedź”, „Przywróć podpowiedź”, „Wyczyść tę część” | pole lub odpowiedź znika z druku | E | M |
+| H-33 | Miejscowość przy podpisie | z adresu, można zmienić lub wyczyścić; na linii podpisu w PDF | P E | M |
+| H-34 | Strony 6–9 druku (informacja ZUS) | widoczne przy druku, nie trafiają do PDF | E | M |
 
 ## Przypomnienia po utworzeniu PDF
 
-1. Podpisz na str. 5 i dopisz odręcznie miejscowość (nie ma na nią pola).
+1. Podpisz na str. 5, na linii za miejscowością.
 2. Załączniki według sytuacji: oświadczenie o zamknięciu placówki, zaświadczenie o rodzicu, orzeczenie itd.
 
 ## Do ustalenia poza aplikacją
