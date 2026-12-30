@@ -69,6 +69,7 @@ const pairs: [string, string, Args, Args][] = [
   ['E-04 daty domownika poza okresem (interpretacja)', 'household-dates', [{}, { household: 'yes', householdDays: '09.01.2027' }], [{}, { household: 'yes', householdDays: '07.01.2027' }]],
   ['E-06 chore do 2 lat', 'household-under-2', [born('2026-01-01'), { household: 'yes', householdDays: '07.01.2027' }], [{}, { household: 'yes', householdDays: '07.01.2027' }]],
   ['E-07 domownik TAK od 2 lat', 'household-risk', [{}, { household: 'yes', householdDays: '07.01.2027' }], [born('2026-01-01'), { household: 'yes', householdDays: '07.01.2027' }]],
+  ['E-21 domownik może przez cały okres', 'household-risk', [{}, { ...days('2027-01-07', '2027-01-08'), household: 'yes', householdDays: '07.01.2027–08.01.2027' }], [{}, days('2027-01-07', '2027-01-08')]],
   ['E-20 zdrowe do 2 lat (interpretacja)', 'household-risk', [born('2026-01-01'), { household: 'yes', householdDays: '07.01.2027', kind: 'healthy' }], []],
   ['E-13 zmiana płatnika bez dni', 'previous-payer-days', [{}, { payerChange: 'yes' }], [{}, { payerChange: 'yes', previousPayerDays: { a: 1, b: 0, c: 0 } }]],
   ['E-17 inne orzeczenie niż poprzednio', 'disability-changed', [{}, { disability: 'yes' }], [{ children: [child({ lastDisabilityAnswer: null })] }, { disability: 'yes' }]],
