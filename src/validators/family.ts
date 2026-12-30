@@ -1,5 +1,6 @@
 import { careYear, printableDays, suggestedParentDays } from '../domain/answers';
 import { eachDay, yearOf } from '../domain/dates';
+import { extraStarted, firstMissing } from '../domain/extra';
 import { ROWS, samePayer, sumDays, usage } from '../domain/ledger';
 import { limitCheck } from '../domain/limits';
 import { info, plural, warn, type Validator } from './context';
@@ -31,7 +32,15 @@ const together: Validator = ({ state, draft, days }) => {
   return hits.length ? [info('parents-other-child', 'period', 'Drugi rodzic ma w tych dniach zasiłek na inne dziecko. Upewnij się, że to się zgadza.')] : [];
 };
 const relatives: Validator = ({ state, draft }) =>
-  usage(state, careYear(draft)).other.total > 0 ? [warn('other-relative', 'rel1.days', 'Zasiłek brał też inny członek rodziny. Druk wymaga wtedy jego danych na stronie 4 lub 5. Aplikacja jeszcze ich nie wypełnia: dopisz je ręcznie.')] : [];
+{
+  const year = careYear(draft), took = usage(state, year).other.total > 0;
+  const half = (['rel1', 'rel2'] as const).filter((p) => extraStarted(draft, p) && firstMissing(draft, p));
+  if (!half.length && (!took || !firstMissing(draft, 'rel1') || !firstMissing(draft, 'rel2'))) return [];
+  // Pierwsza część dotyczy opieki nad tym dzieckiem, druga opieki nad kimś innym.
+  const same = state.manual.some((m) => m.who === 'other' && m.childId === draft.childId && (m.period ? yearOf(m.period.from) : m.year) === year);
+  const part = half[0] ?? (same ? 'rel1' : 'rel2');
+  return [warn('other-relative', firstMissing(draft, part), 'Zasiłek brał też inny członek rodziny. Druk wymaga jego danych na stronie 4 lub 5.')];
+};
 const orphans: Validator = ({ state, draft }) => {
   const year = careYear(draft), lost = state.manual.filter((m) => m.who === 'parent' && (m.period ? yearOf(m.period.from) : m.year) === year && !state.parents.some((p) => p.id === m.personId));
   return lost.length ? [warn('parent-orphan', 'parent.received.yes', 'W historii są dni drugiego rodzica, którego nie ma już w danych. Liczą się do limitu, ale nie trafią na druk. Usuń je w historii i dopisz do właściwej osoby.')] : [];

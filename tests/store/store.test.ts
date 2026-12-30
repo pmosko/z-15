@@ -21,6 +21,10 @@ describe('eksport i import', () => {
     expect(file).not.toContain('Kowal'); expect(file).not.toContain(PESEL.me);
     expect(JSON.parse(file)).toMatchObject({ format: 'z15-export', v: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: 600000 } });
   });
+  test('H-05 wpisy własne na druku wracają z pliku', async () => {
+    const state = baseState({ applications: [record({ extra: { text: { 'spouse.firstName': 'Iga' }, checks: ['spouse.received.no'] } }, { id: 'a1' })] });
+    expect(await decryptState(await encryptState(state, PASS), PASS)).toEqual({ ok: true, state });
+  });
   test('każdy eksport ma inną sól', async () => expect(await encryptState(rich(), PASS)).not.toBe(await encryptState(rich(), PASS)));
   test('H-06 złe hasło', async () => expect(await decryptState(await encryptState(rich(), PASS), 'inne hasło testowe')).toEqual({ ok: false, reason: 'password' }));
   test('H-16 uszkodzony plik', async () => {

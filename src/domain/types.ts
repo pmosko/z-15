@@ -24,6 +24,9 @@ export interface Payer { nip: string; regon: string; pesel: string; document: st
 export type FieldKey = string;
 export interface FormAnswers { text: Record<FieldKey, string>; checks: FieldKey[] }
 
+/** Małżonek spoza rodziców i inni krewni: klucze spouse.*, rel1.*, rel2.*. Daty jako RRRR-MM-DD. */
+export interface Extra { text: Record<FieldKey, string>; checks: FieldKey[] }
+
 export interface Draft {
   childId: string; periods: Period[]; kind: CareKind; date: IsoDate;
   // null w shared, payerChange, previousPayerDays, parentReceived i parentDays = wylicz z danych
@@ -33,6 +36,8 @@ export interface Draft {
   disability: YesNo | null;
   parentReceived: YesNo | null; parentDays: RowDays | null;
   notes: string;
+  /** Części druku wypełnione wprost; brak = nic nie wpisano. */
+  extra?: Extra;
 }
 /** `draft` zostaje taki, jak go wypełniono: null nadal znaczy „wylicz”. To, co poszło na druk, jest w `answers`. */
 export interface ApplicationRecord {

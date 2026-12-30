@@ -1,4 +1,5 @@
 import { spouseSection } from '../domain/answers';
+import { EXTRA_KEYS, EXTRA_PARTS, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
 import { digits, isValidNip, isValidNrb, isValidPesel, isValidRegon, isZusContributionAccount } from '../domain/identifiers';
 import type { Person } from '../domain/types';
 import { info, warn, type Validator } from './context';
@@ -38,10 +39,16 @@ const missing: Validator = ({ answers, child }) => [
   ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, `Puste pole: ${n}.`)),
   ...(child && !child.relationship.trim() ? [warn('relationship-missing', 'child.relationship', 'Nie podano stopnia pokrewieństwa dziecka, np. syn, córka.')] : []),
 ];
-const spouse: Validator = ({ state, child }) => {
+const spouse: Validator = ({ state, child, draft }) => {
   const s = child ? spouseSection(state, child) : null;
   if (s === 'unanswered') return [warn('spouse-unanswered', 'spouse.none', 'W danych nie zaznaczono, czy masz małżonka. Od tego zależy strona 4 druku.')];
-  if (s === 'notParent') return [warn('spouse-not-parent', 'spouse.lastName', 'Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4. Aplikacja jeszcze ich nie wypełnia: dopisz je ręcznie.')];
-  return [];
+  const empty = s === 'notParent' ? firstMissing(draft, 'spouse') : null;
+  return empty ? [warn('spouse-not-parent', empty, 'Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.')] : [];
 };
-export const identityRules: Validator[] = [people, payer, account, address, missing, spouse];
+const WHOSE: Record<ExtraPart, string> = { spouse: 'małżonka', rel1: 'innego członka rodziny', rel2: 'innego członka rodziny' };
+const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => {
+  const pesel = answers.text[`${part}.pesel`], out = pesel && !isValidPesel(pesel) ? [warn('checksum', `${part}.pesel`, `PESEL ${WHOSE[part]}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`)] : [];
+  const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && !answers.text[k] && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));
+  return [...out, ...days.map((k) => warn('days-range', k, 'Liczba dni musi być całkowita, od 1 do 99. Pole na druku zostanie puste.'))];
+});
+export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras];

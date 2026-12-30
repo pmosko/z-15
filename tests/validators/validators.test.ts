@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildAnswers } from '../../src/domain/answers';
+import { setExtraReceived, setExtraText } from '../../src/domain/extra';
 import { validate, runAll } from '../../src/validators/index';
 import type { Applicant, Draft, State } from '../../src/domain/types';
 import { ACCOUNT, NIP2, PESEL, baseState, child, draft, manual, period, record } from '../helpers/state';
@@ -101,3 +102,25 @@ test('E-23 każda pusta odpowiedź osobno', () => {
   expect(a).toEqual(['child.disability.yes', 'decl.household.yes']);
 });
 test('E-18 ostrzeżenia nie zmieniają druku', () => expect(buildAnswers(baseState(), draft({ disability: null })).text['child.firstName']).toBe('OLA'));
+
+describe('wpisy własne na druku', () => {
+  const put = (o: Record<string, string>) => Object.entries(o).reduce((d, [k, v]) => setExtraText(d, k, v), draft({ shared: null, payerChange: null }));
+  const who = (p: string, pesel = PESEL.parent) => ({ [`${p}.firstName`]: 'Iga', [`${p}.lastName`]: 'Nowak', [`${p}.pesel`]: pesel });
+  const of = (code: string, s: Partial<State>, d: Draft) => full(s, d).filter((w) => w.code === code);
+  const other = (childId: string | null) => ({ manual: [manual({ who: 'other', personId: null, childId, days: { a: 1, b: 0, c: 0 } })] });
+  test('F-18 komplet danych małżonka gasi ostrzeżenie', () => {
+    expect(of('spouse-not-parent', me({ spouseId: null }), put({}))[0]).toMatchObject({ field: 'spouse.firstName', message: 'Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.' });
+    expect(of('spouse-not-parent', me({ spouseId: null }), put(who('spouse')))[0]!.field).toBe('spouse.received.yes');
+    expect(of('spouse-not-parent', me({ spouseId: null }), setExtraReceived(put(who('spouse')), 'no'))).toEqual([]);
+  });
+  test('F-19 komplet danych krewnego gasi ostrzeżenie', () => {
+    expect(of('other-relative', other('ola'), put({}))[0]).toMatchObject({ field: 'rel1.firstName', message: 'Zasiłek brał też inny członek rodziny. Druk wymaga jego danych na stronie 4 lub 5.' });
+    expect(of('other-relative', other(null), put({}))[0]!.field).toBe('rel2.firstName');
+    expect(of('other-relative', other('ola'), put({ ...who('rel1'), 'rel1.days': '1' }))).toEqual([]);
+    expect(of('other-relative', other('ola'), put({ ...who('rel2'), 'rel2.days.b': '1', 'rel2.caregiverRelation': 'babcia', 'rel2.caredRelation': 'wnuk' }))).toEqual([]);
+  });
+  test('zaczęta i niedokończona część o krewnym ostrzega', () => expect(of('other-relative', {}, put({ 'rel2.firstName': 'Iga' }))[0]!.field).toBe('rel2.lastName'));
+  test('literówka w PESEL', () => {
+    for (const p of ['rel1', 'rel2', 'spouse']) expect(of('checksum', me({ spouseId: null }), put(who(p, breakLast(PESEL.parent)))).map((w) => w.field)).toEqual([`${p}.pesel`]);
+  });
+});

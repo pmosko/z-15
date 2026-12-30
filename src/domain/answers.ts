@@ -1,5 +1,6 @@
 import { AGE } from './care';
-import { ageOn, eachDay, formatPl } from './dates';
+import { ageOn, eachDay, formatPl, yearOf } from './dates';
+import { EXTRA_KEYS, carriedExtra, extraNumber, extraPesel, extraText, isExtraDays, type ExtraPart } from './extra';
 import { birthDateOf, digits } from './identifiers';
 import { ROWS, activeRecords, careYear, parentUsed, previousPayerDays, samePayer, sumDays, zeroDays } from './ledger';
 
@@ -12,10 +13,10 @@ const boxDate = (d: string) => digits(formatPl(d));
 export const childOf = (s: State, d: Draft): Child | undefined => s.children.find((c) => c.id === d.childId);
 
 export function newDraft(s: State, childId: string, today: IsoDate): Draft {
-  const child = s.children.find((c) => c.id === childId);
+  const child = s.children.find((c) => c.id === childId), extra = carriedExtra(s, childId, yearOf(today));
   return {
     childId, periods: [], kind: 'sick', date: today, household: 'no', householdDays: '', shared: null, payerChange: null, previousPayerDays: null,
-    disability: child?.lastDisabilityAnswer ?? null, parentReceived: null, parentDays: null, notes: '',
+    disability: child?.lastDisabilityAnswer ?? null, parentReceived: null, parentDays: null, notes: '', ...(extra ? { extra } : {}),
   };
 }
 export function reuse(s: State, recordId: string, today: IsoDate): Draft {
@@ -57,6 +58,10 @@ export function spouseSection(s: State, child: Child): 'none' | 'isParent' | 'no
   if (marital === 'single') return 'none';
   return spouseId !== null && spouseId === child.otherParentId && !child.otherParentUnknown ? 'isParent' : 'notParent';
 }
+
+/** Tylko wtedy druk chce danych małżonka na stronie 4. */
+export const spouseIsStranger = (s: State, child: Child | undefined): boolean =>
+  child ? spouseSection(s, child) === 'notParent' : s.applicant.marital === 'married' && s.applicant.spouseId === null;
 
 const periodText = (p: Period) =>
   (p.to && p.to !== p.from ? `${formatPl(p.from)}–${formatPl(p.to)}` : formatPl(p.from)) + (p.zla.trim() ? ` (ZLA ${upper(p.zla)})` : '');
@@ -117,6 +122,15 @@ export function buildAnswers(s: State, draft: Draft): FormAnswers {
     }
   }
   if (child && spouseSection(s, child) === 'none') checks.push('spouse.none');
+  if (d.extra) for (const key of EXTRA_KEYS) {
+    const part = key.split('.')[0] as ExtraPart, value = extraText(d, key);
+    if (part === 'spouse' && !spouseIsStranger(s, child)) continue;
+    if (d.extra.checks.includes(key)) checks.push(key);
+    if (isExtraDays(key)) { if (printableDays(extraNumber(value))) put(key, value.trim()); }
+    else if (key.endsWith('.pesel')) put(key, digits(value));
+    else if (extraPesel(d, part) && /\.(birthDate|document)$/.test(key)) continue;
+    else put(key, key.endsWith('.birthDate') ? boxDate(value) : upper(value));
+  }
   put('notes', upper(d.notes)); put('date', boxDate(d.date));
   return { text, checks };
 }
