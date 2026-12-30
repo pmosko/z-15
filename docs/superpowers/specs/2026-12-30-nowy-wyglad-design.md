@@ -1,6 +1,6 @@
 # Nowy wygląd i klikany druk – projekt
 
-Etap 1 z trzech po MVP. Oznaczenia: **[U]** decyzja użytkownika, **[P]** propozycja autora do sprawdzenia.
+Etap 1 z trzech po MVP. **Zatwierdzony przez użytkownika 30.12.2026.** Oznaczenia: **[U]** decyzja użytkownika, **[P]** propozycja autora do sprawdzenia.
 Szkice: <https://claude.ai/artifact/YUcqjBptSEbZo7ydkHmit7> (prywatne). Stan wyjściowy: `2026-12-30-z15-generator-design.md`; jego reguły liczenia dni i ostrzeżeń obowiązują bez zmian.
 
 ## 1. Po co
@@ -173,7 +173,7 @@ Osobny projekt. Zapisane, żeby etap 1 go nie utrudnił.
 | GLEIF | nazwie | ok. 44 tys. polskich firm i instytucji z numerem LEI | bez klucza; pasują całe słowa, nie początek słowa |
 | KRS (`api-krs.ms.gov.pl`) | numerze KRS | spółki, fundacje | bez klucza; daje NIP firmie znalezionej w GLEIF |
 | Wykaz podatników VAT | NIP | także małe firmy | bez klucza; 100 wyszukiwań na dobę |
-| CEIDG (Biznes.gov.pl) | nazwie i NIP | jednoosobowe działalności | wymaga tokena, a zapytanie z przeglądarki nie przeszło; potrzebny pośrednik, np. n8n |
+| CEIDG (Biznes.gov.pl) | nazwie i NIP | jednoosobowe działalności | wymaga tokena i nie wpuszcza zapytań ze stron (brak CORS, sprawdzone); najwyżej opcja dla chętnych przez własnego pośrednika |
 
   Nazwa: GLEIF, potem KRS po NIP. Brak wyniku: podpowiedź „wpisz NIP z paska wypłaty”. Zawsze można wpisać ręcznie. Zapytanie idzie dopiero po „Szukaj” i zawiera tylko wpisany tekst.
 - **Adresy:** GUGiK (`services.gugik.gov.pl/uug/`), bez klucza. Wysyłany jest wpisany adres, więc funkcja jest dobrowolna i opisana.
