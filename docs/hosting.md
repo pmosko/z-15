@@ -1,0 +1,61 @@
+# Hosting krok po kroku
+
+Strona to zwykłe pliki statyczne. Domyślnie stoi na GitHub Pages i nic nie kosztuje.
+
+## 1. Własna kopia na GitHub Pages (0 zł)
+
+1. Wejdź na stronę repozytorium i kliknij **Fork** (albo wyślij kod do własnego **publicznego** repozytorium).
+2. **Settings → Pages → Build and deployment → Source:** wybierz **GitHub Actions**.
+3. W zakładce **Actions** włącz przepływy, jeśli GitHub o to zapyta. W forku włącz osobno **Sprawdzenie druku ZUS**.
+4. **Actions → Testy i publikacja → Run workflow**, gałąź `main`. Trwa kilka minut.
+5. Strona jest pod `https://<konto>.github.io/<repozytorium>/`.
+6. Własna domena (opcjonalnie): **Settings → Pages → Custom domain** i rekord CNAME na `<konto>.github.io`.
+
+Każda zmiana na `main` publikuje się sama, ale tylko po przejściu testów.
+
+**Zanim wyślesz kod:** `npm run guards` sprawdza, czy w repozytorium nie ma numeru PESEL ani konta. Swoje dane trzymaj wyłącznie w katalogu `prywatne/`, którego git nie widzi.
+
+## 2. Pilnowanie druku ZUS
+
+Przepływ **Sprawdzenie druku ZUS** działa w każdy poniedziałek rano. Sprawdzono 30.12.2026: ZUS pozwala pobierać druk z serwerów GitHuba.
+
+- **Bez zmian:** raz w miesiącu zapisuje datę sprawdzenia. Widać ją na dole strony. Ten commit chroni też harmonogram, bo GitHub wyłącza go w publicznych repozytoriach po 60 dniach bez aktywności.
+- **Druk zmieniony albo niedostępny:** zakłada zgłoszenie w zakładce **Issues** z listą różnic. GitHub wysyła o tym mail, jeśli obserwujesz repozytorium (**Watch → All activity**).
+
+### Gdy ZUS zmieni druk
+
+1. Pobierz nowy plik „do wypełnienia i wydruku” ze strony ZUS i zapisz go jako `src/assets/z15.pdf`.
+2. Jeśli zgłoszenie wymienia zmienione pola, popraw `src/pdf/pola-z15.json` (nazwa, położenie). Nie ufaj nazwom pól: na stronie 2 `Nazwisko` to stopień pokrewieństwa.
+3. W `public/szablon.json` wpisz nowy `sha256`, numer druku oraz `approvedAt` i `lastCheckedAt`.
+4. `npm run check`, potem obejrzyj wygenerowany PDF i przejdź `docs/testy-reczne.md`.
+
+## 3. Plan awaryjny: n8n
+
+Potrzebny tylko wtedy, gdy ZUS zacznie blokować GitHuba. n8n pobiera wyłącznie publiczny druk, żadnych danych z wniosków.
+
+1. W n8n: **Workflows → Import from File** i wybierz `n8n/z15-druk.json`.
+2. W węźle **Szablon** wpisz adres swojej strony z końcówką `/szablon.json`.
+3. W węźle **Powiadomienie** wybierz swoje dane SMTP oraz adres nadawcy i odbiorcy.
+4. Kliknij **Execute workflow**. Przy zgodnym druku mail nie przychodzi.
+5. Test alarmu: w węźle **Porównanie** zmień na chwilę `sha !== wzor.sha256` na `true`, uruchom, sprawdź mail i cofnij zmianę.
+6. Włącz przepływ przełącznikiem **Active** i wyłącz harmonogram na GitHubie (**Actions → Sprawdzenie druku ZUS → Disable workflow**).
+
+Wymaga n8n z dostępem do modułu `crypto` w węźle Code: zmienna `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
+
+## 4. Własny serwer, np. mikr.us
+
+1. Na komputerze: `npm ci && npm run build`. Gotowa strona jest w katalogu `dist`.
+2. Wyślij ją: `rsync -a --delete dist/ uzytkownik@serwer:/var/www/z15/`.
+3. nginx:
+
+   ```nginx
+   server {
+     listen 80;
+     server_name z15.example.pl;
+     root /var/www/z15;
+     location / { try_files $uri $uri/ =404; }
+     location = /sw.js { add_header Cache-Control "no-cache"; }
+   }
+   ```
+
+4. Włącz HTTPS (np. `certbot --nginx` albo subdomena mikr.us z HTTPS). Bez HTTPS przeglądarka nie pozwoli szyfrować eksportu ani działać offline.
