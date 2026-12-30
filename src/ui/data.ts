@@ -21,6 +21,7 @@ const personFields = (p: Person, edit: Edit<Person>) => [
 
 export function renderData(root: HTMLElement, app: App) {
   const s = app.store.get(), a = s.applicant;
+  const own = (id: string) => s.manual.filter((m) => m.who === 'parent' && m.personId === id).length;
   const editMe: Edit<State['applicant']> = (o) => app.save((x) => ({ ...x, applicant: { ...x.applicant, ...o } }));
   const editAddress: Edit<State['applicant']['address']> = (o) => app.save((x) => ({ ...x, applicant: { ...x.applicant, address: { ...x.applicant.address, ...o } } }));
   const editPayer: Edit<State['payer']> = (o) => app.save((x) => ({ ...x, payer: { ...x.payer, ...o } }));
@@ -39,7 +40,7 @@ export function renderData(root: HTMLElement, app: App) {
         textField('REGON', s.payer.regon, (v) => editPayer({ regon: v.replace(/\D/g, '') }), { inputMode: 'numeric' }), textField('PESEL płatnika', s.payer.pesel, (v) => editPayer({ pesel: v.replace(/\D/g, '') }), { inputMode: 'numeric' }), textField('Dokument płatnika', s.payer.document, (v) => editPayer({ document: v }))))) ),
     h('section', { className: 'card', 'aria-label': 'Drugi rodzic' }, h('h2', {}, 'Drugi rodzic'), h('p', { className: 'lead' }, 'Druk pyta o drugiego rodzica dziecka, także gdy nie mieszkacie razem.'),
       ...s.parents.map((p) => h('div', { className: 'person' }, h('div', { className: 'grid' }, ...personFields(p, editParent(p.id))),
-        confirmButton('Usuń osobę', 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, parents: x.parents.filter((q) => q.id !== p.id), children: x.children.map((c) => (c.otherParentId === p.id ? { ...c, otherParentId: null } : c)), applicant: x.applicant.spouseId === p.id ? { ...x.applicant, marital: null, spouseId: null } : x.applicant })); app.refresh(); }))),
+        confirmButton('Usuń osobę', own(p.id) ? `Usunąć razem z wpisami dni: ${own(p.id)}?` : 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, manual: x.manual.filter((m) => m.who !== 'parent' || m.personId !== p.id), parents: x.parents.filter((q) => q.id !== p.id), children: x.children.map((c) => (c.otherParentId === p.id ? { ...c, otherParentId: null } : c)), applicant: x.applicant.spouseId === p.id ? { ...x.applicant, marital: null, spouseId: null } : x.applicant })); app.refresh(); }))),
       button(s.parents.length ? '+ Inny drugi rodzic' : '+ Dodaj drugiego rodzica', () => {
         const id = newId();
         app.save((x) => ({ ...x, parents: [...x.parents, { id, firstName: '', lastName: '', identity: blankIdentity() }], children: x.children.map((c) => (c.otherParentId === null && !c.otherParentUnknown ? { ...c, otherParentId: id } : c)) }));

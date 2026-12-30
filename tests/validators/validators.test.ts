@@ -55,7 +55,7 @@ const pairs: [string, string, Args, Args][] = [
   ['B-12 data przed opieką, B-11 w trakcie opieki', 'sign-date', [{}, { ...days('2027-01-07', '2027-01-13', '2027-01-06') }], [{}, { ...days('2027-01-07', '2027-01-13', '2027-01-08') }]],
   ['B-13 blisko terminu', 'claim-soon', [{}, days('2026-07-01', '2026-07-08', '2027-01-05')], [{}, days('2026-07-01', '2026-07-08', '2026-12-01')]],
   ['B-14 po terminie', 'claim-late', [{}, days('2026-07-01', '2026-07-08', '2027-01-09')], [{}, days('2026-07-01', '2026-07-08', '2027-01-08')]],
-  ['C-07 inny pracodawca w styczniu', 'payer-january', [{ applications: [record({ periods: [period('2026-11-02')] }, { payer: { ...baseState().payer, nip: NIP2 } })] }], [{ applications: [record({ periods: [period('2026-11-02')] })] }]],
+  ['C-07 inny pracodawca w styczniu', 'payer-january', [{ applications: [record({ periods: [period('2026-11-02')] }, { payer: { ...baseState().payer, nip: NIP2, name: 'Inna Firma' } })] }], [{ applications: [record({ periods: [period('2026-11-02')] })] }]],
   ['W-03 14. urodziny w okresie', 'birthday', [born('2013-03-15'), days('2027-03-12', '2027-03-18')], [born('2013-03-15'), days('2027-03-12', '2027-03-14')]],
   ['W-02 dzień 14. urodzin', 'birthday', [born('2013-03-15'), days('2027-03-15', '2027-03-15')], [born('2013-03-15'), days('2027-03-16', '2027-03-16')]],
   ['W-10 18. urodziny', 'birthday', [born('2009-09-01'), { ...days('2027-09-01', '2027-09-01'), disability: 'yes' }], [born('2009-09-01'), days('2027-09-01', '2027-09-01')]],

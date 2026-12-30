@@ -7,11 +7,14 @@ Strona to zwykłe pliki statyczne. Domyślnie stoi na GitHub Pages i nic nie kos
 1. Wejdź na stronę repozytorium i kliknij **Fork** (albo wyślij kod do własnego **publicznego** repozytorium).
 2. **Settings → Pages → Build and deployment → Source:** wybierz **GitHub Actions**.
 3. W zakładce **Actions** włącz przepływy, jeśli GitHub o to zapyta. W forku włącz osobno **Sprawdzenie druku ZUS**.
-4. **Actions → Testy i publikacja → Run workflow**, gałąź `main`. Trwa kilka minut.
-5. Strona jest pod `https://<konto>.github.io/<repozytorium>/`.
-6. Własna domena (opcjonalnie): **Settings → Pages → Custom domain** i rekord CNAME na `<konto>.github.io`.
+4. **Settings → General → Features:** zaznacz **Issues**. Forki mają je zwykle wyłączone, a tam trafia alarm o zmianie druku.
+5. **Actions → Testy i publikacja → Run workflow**, gałąź `main`. Trwa kilka minut.
+6. Strona jest pod `https://<konto>.github.io/<repozytorium>/`.
+7. Własna domena (opcjonalnie): **Settings → Pages → Custom domain** i rekord CNAME na `<konto>.github.io`.
 
 Każda zmiana na `main` publikuje się sama, ale tylko po przejściu testów.
+
+**Prywatność na wspólnym adresie:** przeglądarka trzyma dane osobno dla każdego adresu, a wszystkie strony `<konto>.github.io` mają ten sam. Inny projekt opublikowany z tego samego konta mógłby więc odczytać dane z Z-15. Jeśli publikujesz tam cudzy lub niepewny kod, użyj własnej domeny.
 
 **Zanim wyślesz kod:** `npm run guards` sprawdza, czy w repozytorium nie ma numeru PESEL ani konta. Swoje dane trzymaj wyłącznie w katalogu `prywatne/`, którego git nie widzi.
 
@@ -39,6 +42,8 @@ Potrzebny tylko wtedy, gdy ZUS zacznie blokować GitHuba. n8n pobiera wyłączni
 4. Kliknij **Execute workflow**. Przy zgodnym druku mail nie przychodzi.
 5. Test alarmu: w węźle **Porównanie** zmień na chwilę `sha !== wzor.sha256` na `true`, uruchom, sprawdź mail i cofnij zmianę.
 6. Włącz przepływ przełącznikiem **Active** i wyłącz harmonogram na GitHubie (**Actions → Sprawdzenie druku ZUS → Disable workflow**).
+
+7. Żeby dostać mail także przy nieudanym pobraniu, ustaw w **Workflow settings → Error workflow** swój przepływ powiadamiający o błędach.
 
 Wymaga n8n z dostępem do modułu `crypto` w węźle Code: zmienna `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
 

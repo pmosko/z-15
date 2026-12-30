@@ -10,18 +10,19 @@ const pesel = (s) => {
 };
 const nrb = (s) => BigInt(`${s.slice(2)}2521${s.slice(0, 2)}`) % 97n === 1n;
 export function findPersonalNumbers(text) {
-  const out = [];
-  for (const m of text.matchAll(/(?<![\d.])\d(?:[ \u00A0-]?\d){10,25}(?![\d])/g)) {
-    const d = m[0].replace(/\D/g, '');
-    if ((d.length === 11 && /^\d+$/.test(m[0]) && pesel(d)) || (d.length === 26 && nrb(d))) out.push(d);
-  }
+  const out = [...text.matchAll(/(?<![\d.])\d{11}(?!\d)/g)].map((m) => m[0]).filter(pesel);
+  const s = '[ \\u00A0-]';
+  for (const re of [`\\d{26}`, `\\d{2}(?:${s}\\d{4}){6}`, `\\d{4}(?:${s}\\d{4}){5}${s}\\d{2}`])
+    for (const m of text.matchAll(new RegExp(`(?<!\\d)${re}(?!\\d)`, 'g'))) { const d = m[0].replace(/\D/g, ''); if (nrb(d)) out.push(d); }
   return out;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const files = process.argv.slice(2).length ? process.argv.slice(2) : execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+  const history = process.argv.includes('--history'), given = process.argv.slice(2).filter((a) => a !== '--history');
+  const files = given.length ? given : execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
   const allowed = new Set(JSON.parse(readFileSync(new URL('./allowed-numbers.json', import.meta.url), 'utf8')));
   const bad = files.filter((f) => !/\.(ttf|png|pdf)$/.test(f) && findPersonalNumbers(readFileSync(f, 'utf8')).some((n) => !allowed.has(n)));
   const forbidden = files.filter((f) => /^prywatne\/|\.z15$/.test(f));
+  if (history && findPersonalNumbers(execFileSync('git', ['log', '-p', '--all', '--no-textconv'], { encoding: 'utf8', maxBuffer: 1 << 30 })).some((n) => !allowed.has(n))) bad.push('historia gita');
   if (bad.length || forbidden.length) { console.error('Możliwe dane osobowe w plikach:', [...bad, ...forbidden].join(', ')); process.exit(1); }
   console.log(`Sprawdzone pliki: ${files.length}, danych osobowych nie znaleziono.`);
 }

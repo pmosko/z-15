@@ -165,3 +165,47 @@ test('zbyt długa nazwa płatnika ostrzega przed utworzeniem PDF', async ({ page
 test('nazwisko z kodem HTML jest zwykłym tekstem', async ({ page }) => {
   await open(page, baseState({ children: [child({ firstName: '<img src=x onerror=alert(1)>' })] })); await expect(page.getByRole('radio', { name: '<img src=x onerror=alert(1)>' })).toBeVisible();
 });
+
+test.describe('po recenzji', () => {
+  const two = () => baseState({ children: [child(), child({ id: 'jan', firstName: 'Jan', relationship: 'syn', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })] });
+  const ids = async (p: Parameters<typeof stored>[0]) => (await stored(p)).applications.map((a) => a.childName);
+  test('C1 I10 drugi wniosek na inne dziecko nie kasuje pierwszego i nie bierze numeru zwolnienia', async ({ page }) => {
+    await open(page, two()); await setPeriod(page, '2027-01-07'); await page.getByLabel('Seria i numer zwolnienia').fill('AB1'); await create(page);
+    await page.getByRole('radio', { name: 'Jan' }).check(); await expect(page.getByLabel('Seria i numer zwolnienia')).toHaveValue(''); await create(page);
+    expect(await ids(page)).toEqual(['Ola Kowalska', 'Jan Kowalska']);
+  });
+  test('C1 inne dni po powrocie z historii albo od razu to nowy wniosek', async ({ page }) => {
+    await open(page, two()); await setPeriod(page, '2027-01-04'); await create(page);
+    await tab(page, 'Historia'); await tab(page, 'Nowy wniosek'); await setPeriod(page, '2027-01-05'); await create(page);
+    await setPeriod(page, '2027-01-07'); await create(page);
+    expect(await ids(page)).toHaveLength(3);
+  });
+  test('C2 dni u poprzedniego płatnika na ekranie i druku są te same', async ({ page }) => {
+    const m = (y: number, a: number) => manual({ who: 'me', personId: null, year: y, days: { a, b: 0, c: 0 }, atPreviousPayer: true });
+    await open(page, baseState({ manual: [m(2027, 4), m(2026, 10)] })); await answer(page, PAYER, 'Zmieniłem i brałem zasiłek').check();
+    await expect(page.getByLabel(/^Poprzedni płatnik: dni na dzieci/)).toHaveValue('4');
+    await setPeriod(page, '2026-12-28'); await expect(page.getByLabel(/^Poprzedni płatnik: dni na dzieci/)).toHaveValue('10');
+    await create(page); expect((await stored(page)).applications[0]!.answers.text['decl.payer.days.a']).toBe('10');
+  });
+  test('C4 poprawka zostawia dawnego płatnika i nie rusza ustawień roku', async ({ page }) => {
+    const old = baseState().payer;
+    await open(page, baseState({ payer: { ...old, nip: NIP2, name: 'Nowa Firma' }, payerChange: { year: 2027, answer: 'yes' }, applications: [record({ periods: [period('2027-01-04', '2027-01-06')], payerChange: 'unchanged' }, { payer: old })] }));
+    await tab(page, 'Historia'); await page.getByRole('button', { name: 'Popraw' }).click(); await expect(page.getByText(/płatnikiem Firma Testowa/)).toBeVisible();
+    await setPeriod(page, '2027-01-04', '2027-01-05'); const pdf = await create(page); expect(pdf.text).toContain('FIRMA TESTOWA');
+    const s = await stored(page); expect(s.payerChange).toEqual({ year: 2027, answer: 'yes' }); expect(s.applications[1]!.answers.checks).toContain('decl.payer.unchanged'); expect(s.applications[1]!.payer.nip).toBe(NIP);
+  });
+  test('I6 szybkie kliknięcie nie tworzy uciętego PDF po cichu', async ({ page }) => {
+    await open(page, baseState({ payer: { ...baseState().payer, name: 'BARDZO DŁUGA NAZWA '.repeat(12) } }));
+    await page.getByLabel('Od', { exact: true }).fill('2027-01-07'); await createButton(page).click();
+    await expect(page.locator('[data-code=text-too-long]')).toBeVisible(); await expect(page.getByRole('heading', { name: 'PDF gotowy' })).toBeHidden();
+    await create(page);
+  });
+  test('I12 zapis z nowszej wersji nie jest nadpisywany', async ({ page }) => {
+    await open(page, { ...baseState(), version: 2 } as unknown as ReturnType<typeof baseState>); await expect(page.getByText(/z nowszej wersji/)).toBeVisible();
+    await page.getByRole('region', { name: 'Ty', exact: true }).getByLabel('Telefon').fill('1'); expect((await stored(page)).version).toBe(2);
+  });
+  test('C6 usunięcie rodzica uprzedza o jego wpisach', async ({ page }) => {
+    await open(page, baseState({ manual: [manual({ days: { a: 5, b: 0, c: 0 } })] })); await tab(page, 'Dane'); await page.getByRole('button', { name: 'Usuń osobę' }).click();
+    await page.getByRole('button', { name: /razem z wpisami dni: 1/ }).click(); expect((await stored(page)).manual).toEqual([]);
+  });
+});

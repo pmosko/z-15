@@ -1,7 +1,7 @@
 import { rowForDay } from './care';
 import { eachDay, yearOf } from './dates';
 import { birthDateOf } from './identifiers';
-import type { ApplicationRecord, Draft, IsoDate, Row, RowDays, State, Usage, Used } from './types';
+import type { ApplicationRecord, Draft, IsoDate, ManualEntry, Payer, Row, RowDays, State, Usage, Used } from './types';
 
 /** Limity z art. 33 ustawy zasiłkowej, stan na 2026/2027. */
 export const LIMITS = { a: 60, b: 14, c: 30, total: 60, totalWithoutA: 30 } as const;
@@ -38,64 +38,96 @@ class Days {
   }
 }
 
-export interface UsageOptions { until?: IsoDate; exceptId?: string | null }
-const active = (s: State, o: UsageOptions) => s.applications.filter((r) => !r.replacedBy && r.id !== o.exceptId);
-const inYear = (year: number, o: UsageOptions) => (d: IsoDate) => yearOf(d) === year && (!o.until || d <= o.until);
+export interface Pending { draft: Draft; payer: Payer; parentId: string | null }
+export interface UsageOptions { until?: IsoDate; exceptId?: string | null; /** Wniosek w przygotowaniu: liczą się tylko dni innych osób i płatników wpisane na nim. */ pending?: Pending }
 
+/** Rok, którego dotyczą pytania „w danym roku kalendarzowym”: rok pierwszego dnia opieki. */
+export function careYear(d: Draft): number {
+  const first = d.periods.map((p) => p.from).filter(Boolean).sort()[0];
+  return yearOf(first || d.date);
+}
+const norm = (s: string) => s.toLocaleLowerCase('pl').replace(/[^\p{L}\p{N}]/gu, '');
+/** Ta sama nazwa albo ten sam identyfikator; poprawiona literówka w NIP to nie nowy płatnik. */
+export function samePayer(a: Payer, b: Payer): boolean {
+  if (norm(a.name) && norm(a.name) === norm(b.name)) return true;
+  const id = (p: Payer) => norm(p.nip) || norm(p.regon) || norm(p.pesel) || norm(p.document);
+  return id(a) === id(b);
+}
+export const activeRecords = (s: State, exceptId?: string | null) => s.applications.filter((r) => !r.replacedBy && r.id !== exceptId);
+/** Bieżące dane dziecka mają pierwszeństwo: poprawiony PESEL naprawia też stare wnioski. */
+export function childBirth(s: State, r: ApplicationRecord): IsoDate | null {
+  const child = s.children.find((c) => c.id === r.draft.childId);
+  return (child && birthDateOf(child.identity)) ?? r.childBirthDate;
+}
 export function draftDays(d: Draft, birth: IsoDate | null): { day: IsoDate; row: Row | null }[] {
   const days = [...new Set(d.periods.flatMap(eachDay))].sort();
   return days.map((day) => ({ day, row: birth ? rowForDay(birth, day, d.kind, d.disability) : null }));
 }
-function addRecord(target: Days, r: ApplicationRecord, keep: (d: IsoDate) => boolean) {
-  for (const { day, row } of draftDays(r.draft, r.childBirthDate)) if (row && keep(day)) target.add(row, day);
-}
 
-function collect(s: State, year: number, o: UsageOptions) {
-  const keep = inYear(year, o);
-  const sets = { me: new Days(), parent: new Days(), other: new Days() };
-  for (const r of active(s, o)) addRecord(sets.me, r, keep);
-  for (const m of s.manual) {
-    if (m.period) eachDay(m.period).filter(keep).forEach((d) => sets[m.who].add(m.row, d));
-    else if (m.year === year && (!o.until || !m.lastDay || m.lastDay <= o.until)) sets[m.who].addNumbers(m.days);
-  }
-  return sets;
+const inYear = (year: number, o: UsageOptions) => (d: IsoDate) => yearOf(d) === year && (!o.until || d <= o.until);
+const maxDays = (a: RowDays, b: RowDays): RowDays => ({ a: Math.max(a.a, b.a), b: Math.max(a.b, b.b), c: Math.max(a.c, b.c) });
+const missing = (typed: RowDays, known: RowDays): RowDays => ({ a: Math.max(0, typed.a - known.a), b: Math.max(0, typed.b - known.b), c: Math.max(0, typed.c - known.c) });
+const withExtra = (u: Used, e: RowDays): Used => ({ rows: { a: u.rows.a + e.a, b: u.rows.b + e.b, c: u.rows.c + e.c }, total: u.total + sumDays(e) });
+
+function addManual(target: Days, m: ManualEntry, year: number, o: UsageOptions) {
+  if (m.period) eachDay(m.period).filter(inYear(year, o)).forEach((d) => target.add(m.row, d));
+  else if (m.year === year && (!o.until || !m.lastDay || m.lastDay <= o.until)) target.addNumbers(m.days);
 }
-const plus = (...u: Used[]): Used => ({
+function addRecord(s: State, target: Days, r: ApplicationRecord, year: number, o: UsageOptions) {
+  const keep = inYear(year, o);
+  for (const { day, row } of draftDays(r.draft, childBirth(s, r))) if (row && keep(day)) target.add(row, day);
+}
+export function myDays(s: State, year: number, o: UsageOptions = {}): Days {
+  const d = new Days();
+  for (const r of activeRecords(s, o.exceptId)) addRecord(s, d, r, year, o);
+  for (const m of s.manual) if (m.who === 'me') addManual(d, m, year, o);
+  return d;
+}
+/** Moje dni u innych płatników niż `payer`, znane z historii. */
+function daysAtOthers(s: State, year: number, payer: Payer, o: UsageOptions): RowDays {
+  const d = new Days();
+  for (const r of activeRecords(s, o.exceptId)) if (!samePayer(r.payer, payer)) addRecord(s, d, r, year, o);
+  for (const m of s.manual) if (m.who === 'me' && m.atPreviousPayer) addManual(d, m, year, o);
+  return d.used().rows;
+}
+/** Wnioski tego roku, na których mogły zostać ręcznie wpisane dni spoza historii. */
+function typedOn(s: State, year: number, o: UsageOptions): Pending[] {
+  const saved = activeRecords(s, o.exceptId).filter((r) => !o.until || r.draft.date <= o.until)
+    .map((r) => ({ draft: r.draft, payer: r.payer, parentId: r.parentId ?? s.children.find((c) => c.id === r.draft.childId)?.otherParentId ?? null }));
+  return [...saved, ...(o.pending ? [o.pending] : [])].filter((p) => careYear(p.draft) === year);
+}
+const typedPrevious = (p: Pending) => (p.draft.previousPayerDays && p.draft.payerChange !== 'unchanged' && p.draft.payerChange !== 'no' ? p.draft.previousPayerDays : null);
+const typedParent = (p: Pending) => (p.draft.parentDays && p.draft.parentReceived !== 'no' ? p.draft.parentDays : null);
+
+/** Podpowiedź na druk: historia albo to, co już raz wpisano na wniosku u tego samego płatnika. */
+export function previousPayerDays(s: State, year: number, until?: IsoDate): RowDays {
+  const o = until ? { until } : {};
+  return typedOn(s, year, o).filter((p) => samePayer(p.payer, s.payer)).reduce((m, p) => maxDays(m, typedPrevious(p) ?? m), daysAtOthers(s, year, s.payer, o));
+}
+/** Dni jednej osoby: wpisy w historii albo większa liczba podana na którymś wniosku. */
+function personUsed(s: State, year: number, who: 'parent' | 'other', key: string, o: UsageOptions): Used {
+  const d = new Days();
+  for (const m of s.manual) if (m.who === who && personKey(m) === key) addManual(d, m, year, o);
+  const known = d.used();
+  if (who === 'other') return known;
+  const typed = typedOn(s, year, o).filter((p) => (p.parentId ?? '') === key).reduce((m, p) => maxDays(m, typedParent(p) ?? m), zeroDays());
+  return withExtra(known, missing(typed, known.rows));
+}
+const personKey = (m: ManualEntry) => (m.who === 'other' ? norm(m.label) : (m.personId ?? ''));
+export const parentUsed = (s: State, year: number, parentId: string, o: UsageOptions = {}): Used => personUsed(s, year, 'parent', parentId, o);
+
+export const plus = (...u: Used[]): Used => ({
   rows: { a: u.reduce((n, x) => n + x.rows.a, 0), b: u.reduce((n, x) => n + x.rows.b, 0), c: u.reduce((n, x) => n + x.rows.c, 0) },
   total: u.reduce((n, x) => n + x.total, 0),
 });
 export function usage(s: State, year: number, o: UsageOptions = {}): Usage {
-  const c = collect(s, year, o);
-  const me = c.me.used(), parent = c.parent.used(), other = c.other.used();
+  const typed = typedOn(s, year, o);
+  const extra = typed.reduce((m, p) => { const t = typedPrevious(p); return t ? maxDays(m, missing(t, daysAtOthers(s, year, p.payer, o))) : m; }, zeroDays());
+  const me = withExtra(myDays(s, year, o).used(), extra);
+  const people = (who: 'parent' | 'other') => {
+    const keys = new Set([...s.manual.filter((m) => m.who === who).map(personKey), ...(who === 'parent' ? typed.filter(typedParent).map((p) => p.parentId ?? '') : [])]);
+    return plus(...[...keys].map((k) => personUsed(s, year, who, k, o)));
+  };
+  const parent = people('parent'), other = people('other');
   return { me, parent, other, all: plus(me, parent, other) };
-}
-
-/** Moje dni u poprzedniego płatnika znane z historii. */
-export function previousPayerDays(s: State, year: number, until?: IsoDate): RowDays {
-  const old = { ...s, applications: s.applications.filter((r) => r.payer.nip !== s.payer.nip), manual: s.manual.filter((m) => m.who === 'me' && m.atPreviousPayer) };
-  return usage(old, year, until ? { until } : {}).me.rows;
-}
-
-export interface YearLimit { year: number; usedBefore: number; accepted: number; over: number; ceiling: 30 | 60 }
-export function limitCheck(s: State, d: Draft, exceptId: string | null = null): YearLimit[] {
-  const child = s.children.find((c) => c.id === d.childId);
-  const days = draftDays(d, child ? birthDateOf(child.identity) : null);
-  const firstYear = days[0] ? yearOf(days[0].day) : 0;
-  return [...new Set(days.map((x) => yearOf(x.day)))].map((year) => {
-    const o = { exceptId };
-    const mine = collect(s, year, o).me;
-    // Dni u poprzedniego płatnika wpisane tylko na druku, nieobecne w historii.
-    const known = previousPayerDays(s, year), extra = zeroDays(), typed = zeroDays();
-    const drafts = [...active(s, o).map((r) => r.draft), d].filter((x) => x.previousPayerDays && x.payerChange === 'yes' && (x === d ? firstYear : yearOf(x.periods[0]?.from ?? '')) === year);
-    for (const x of drafts) for (const r of ROWS) extra[r] = Math.max(extra[r], x.previousPayerDays![r] - known[r]);
-    if (year === firstYear && d.parentReceived === 'yes' && d.parentDays) {
-      const parent = usage(s, year, o).parent.rows;
-      for (const r of ROWS) typed[r] = Math.max(0, d.parentDays[r] - parent[r]);
-    }
-    const before = plus(usage(s, year, o).all, { rows: extra, total: sumDays(extra) }, { rows: typed, total: sumDays(typed) });
-    const fresh = days.filter((x) => yearOf(x.day) === year && !(x.row && mine.has(x.day, x.row)));
-    const already = days.filter((x) => yearOf(x.day) === year && x.row && mine.has(x.day, x.row)).length;
-    const a = allocate(before, fresh.map((x) => x.row), fresh.map((x) => mine.has(x.day)));
-    return { year, usedBefore: before.total, accepted: a.accepted + already, over: a.over, ceiling: before.rows.a > 0 ? 60 : a.ceiling };
-  });
 }

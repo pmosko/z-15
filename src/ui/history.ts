@@ -1,15 +1,18 @@
 import { reuse } from '../domain/answers';
 import { formatPl, yearOf } from '../domain/dates';
-import { draftDays, usage, zeroDays } from '../domain/ledger';
-import type { ApplicationRecord, ManualEntry, Row } from '../domain/types';
+import { childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
+import { deleteRecord, firstDay } from '../domain/records';
+import type { ApplicationRecord, Draft, ManualEntry, Row } from '../domain/types';
 import { fileName } from '../pdf/fill-name';
-import { newId, today, type App } from './app';
+import { freshSession, newId, today, type App } from './app';
 import { button, choice, confirmButton, h, selectField, textField } from './dom';
 import { daysInputs, describePeriods } from './newApplication';
 import { download, makePdf } from './pdf';
 
 const WHO = { me: 'Ty', parent: 'drugi rodzic', other: 'inny członek rodziny' } as const;
-const start = (r: ApplicationRecord) => r.draft.periods[0]?.from ?? '';
+const start = (r: ApplicationRecord) => firstDay(r.draft);
+/** Poprawka zostaje przy odpowiedzi o płatniku, która poszła na druk; resztę liczymy od nowa z danych. */
+const toCorrect = (r: ApplicationRecord): Draft => ({ ...r.draft, date: today(), payerChange: r.draft.payerChange ?? (['unchanged', 'no', 'yes'] as const).find((v) => r.answers.checks.includes(`decl.payer.${v}`)) ?? null });
 const total = (d: { a: number; b: number; c: number }) => d.a + d.b + d.c;
 
 export function renderHistory(root: HTMLElement, app: App) {
@@ -23,12 +26,12 @@ export function renderHistory(root: HTMLElement, app: App) {
   const records = [...s.applications].sort((a, b) => start(b).localeCompare(start(a)));
   root.append(h('section', { className: 'card' }, h('h2', {}, 'Wnioski'),
     records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
-      h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? 'zastąpiony, nie liczy się' : `${draftDays(r.draft, r.childBirthDate).length} dni · z ${formatPl(r.draft.date)}`)),
+      h('div', {}, h('strong', {}, r.childName || 'dziecko'), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? 'zastąpiony, nie liczy się' : `${draftDays(r.draft, childBirth(s, r)).length} dni · z ${formatPl(r.draft.date)}`)),
       h('div', { className: 'actions' },
-        s.children.some((c) => c.id === r.draft.childId) && button('Użyj ponownie', () => { app.session = { draft: reuse(app.store.get(), r.id, today()), recordId: null, corrects: null }; app.go('new'); }, 'btn quiet'),
-        !r.replacedBy && s.children.some((c) => c.id === r.draft.childId) && button('Popraw', () => { app.session = { draft: { ...r.draft, date: today() }, recordId: null, corrects: r.id }; app.go('new'); }, 'btn quiet'),
-        button('PDF', () => void makePdf(r.answers).then(({ pdf }) => download(pdf as Uint8Array<ArrayBuffer>, fileName(start(r), r.childName.split(' ')[0] ?? ''), 'application/pdf'), () => app.notify('Nie udało się utworzyć PDF.')), 'btn quiet'),
-        confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => ({ ...x, applications: x.applications.filter((a) => a.id !== r.id).map((a) => (a.replacedBy === r.id ? { ...a, replacedBy: null } : a)) })); app.refresh(); })))))
+        s.children.some((c) => c.id === r.draft.childId) && button('Użyj ponownie', () => { app.session = freshSession(reuse(app.store.get(), r.id, today())); app.go('new'); }, 'btn quiet'),
+        !r.replacedBy && s.children.some((c) => c.id === r.draft.childId) && button('Popraw', () => { app.session = { ...freshSession(toCorrect(r)), corrects: r.id, payer: r.payer }; app.go('new'); }, 'btn quiet'),
+        button('PDF', () => void makePdf(r.answers).then(({ pdf, warnings }) => { download(pdf as Uint8Array<ArrayBuffer>, fileName(start(r), r.childName.split(' ')[0] ?? ''), 'application/pdf'); if (warnings.length) app.notify(warnings.map((w) => w.message).join(' ')); }, () => app.notify('Nie udało się utworzyć PDF.')), 'btn quiet'),
+        confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => deleteRecord(x, r.id)); app.refresh(); })))))
       : h('p', { className: 'muted' }, 'Tu pojawią się utworzone wnioski.')));
 
   root.append(h('section', { className: 'card' }, h('h2', {}, 'Dni spoza aplikacji'),

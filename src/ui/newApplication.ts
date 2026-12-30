@@ -1,11 +1,13 @@
 import { buildAnswers, careYear, childOf, newDraft, resolve } from '../domain/answers';
 import { formatPl, yearOf } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
-import { LIMITS, limitCheck, usage, zeroDays } from '../domain/ledger';
+import { LIMITS, usage, zeroDays } from '../domain/ledger';
+import { limitCheck, withoutRecord } from '../domain/limits';
+import { firstDay, saveRecord, sharesDay } from '../domain/records';
 import type { ApplicationRecord, Draft, Row, RowDays, State, Warning, YesNo } from '../domain/types';
 import { fileName } from '../pdf/fill-name';
 import { validate } from '../validators/index';
-import { ZUS_PAGE, newId, ready, today, type App } from './app';
+import { ZUS_PAGE, freshSession, newId, ready, today, type App } from './app';
 import { areaField, button, choice, h, textField } from './dom';
 import { download, makePdf } from './pdf';
 
@@ -34,21 +36,23 @@ export function renderNew(root: HTMLElement, app: App) {
       button('Uzupełnij dane', () => app.go('data'), 'btn primary')));
     return;
   }
-  app.session ??= { draft: newDraft(s0, s0.children[0]!.id, today()), recordId: null, corrects: null };
+  if (!app.session || !childOf(s0, app.session.draft)) app.session = freshSession(newDraft(s0, s0.children[0]!.id, today()));
   const ses = app.session;
-  if (!childOf(s0, ses.draft)) ses.draft = newDraft(s0, s0.children[0]!.id, today());
   if (ses.draft.periods.length === 0) ses.draft.periods = [{ from: '', to: '', zla: '' }];
 
-  const live: (() => void)[] = [];
+  const live: (() => void)[] = [], done = h('div', { 'aria-live': 'polite' });
+  const note = h('p', { className: 'note' }, `Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? ` Wniosek zostaje z płatnikiem ${ses.payer.name || 'z tamtego dnia'}.` : ''}`);
   const set = (o: Partial<Draft>) => { ses.draft = { ...ses.draft, ...o }; update(); };
-  const st = () => app.store.get();
+  /** Dane, na których liczymy: bez poprawianego wniosku i z jego płatnikiem. */
+  const st = (): State => { const s = withoutRecord(withoutRecord(app.store.get(), ses.recordId), ses.corrects); return ses.payer ? { ...s, payer: ses.payer } : s; };
   /** Do obliczeń nie bierzemy zupełnie pustych okresów. */
   const effective = (): Draft => ({ ...ses.draft, periods: ses.draft.periods.filter((p) => p.from || p.to) });
 
   // Dziecko
   const childPick = choice('Na które dziecko?', s0.children.map((c) => [c.id, c.firstName || 'bez imienia'] as [string, string]), ses.draft.childId, (id) => {
-    const fresh = newDraft(st(), id, ses.draft.date);
-    ses.draft = { ...fresh, periods: ses.draft.periods, household: ses.draft.household, householdDays: ses.draft.householdDays };
+    // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
+    const old = ses.draft;
+    app.session = freshSession({ ...newDraft(app.store.get(), id, old.date), periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household, householdDays: old.householdDays, notes: old.notes });
     app.refresh();
   });
 
@@ -76,7 +80,7 @@ export function renderNew(root: HTMLElement, app: App) {
   const household = choice('Czy jest domownik, który może zapewnić opiekę?', YES_NO, ses.draft.household, (v) => set({ household: v }),
     h('details', {}, h('summary', {}, 'Kto się nie liczy jako domownik?'), h('p', {}, 'Osoba chora, całkowicie niezdolna do pracy, niesprawna ze względu na wiek, odpoczywająca po nocnej zmianie, prowadząca działalność albo niezobowiązana prawnie do opieki, która jej odmawia. Wtedy zaznacz Nie.')));
   const shared = choice('Czy mieszkasz we wspólnym gospodarstwie z dzieckiem powyżej 14 lat, na które składasz wniosek?', YES_NO, null, (v) => set({ shared: v }), h('small', {}, 'Dla młodszego dziecka zostaw Nie.'));
-  const payer = choice('Czy w tym roku zmieniłeś płatnika składek (pracodawcę)?', [['unchanged', 'Nie zmieniałem'], ['no', 'Zmieniłem, zasiłku nie brałem'], ['yes', 'Zmieniłem i brałem zasiłek']], null, (v) => set({ payerChange: v }),
+  const payer = choice('Czy w tym roku zmieniłeś płatnika składek (pracodawcę)?', [['unchanged', 'Nie zmieniałem'], ['no', 'Zmieniłem, zasiłku nie brałem'], ['yes', 'Zmieniłem i brałem zasiłek']], null, (v) => set({ payerChange: v, previousPayerDays: null }),
     h('small', {}, 'NIE na druku znaczy: zmieniłem płatnika, ale u poprzedniego nie brałem zasiłku.'));
   const payerDays = h('div'), parentBox = h('div'), parentDays = h('div');
   const parent = choice('', YES_NO, null, (v) => { set({ parentReceived: v, parentDays: v === 'no' ? zeroDays() : null }); });
@@ -88,7 +92,7 @@ export function renderNew(root: HTMLElement, app: App) {
     const p = child && !child.otherParentUnknown ? s.parents.find((x) => x.id === child.otherParentId) : undefined;
     parentBox.hidden = !p;
     if (p) parent.el.querySelector('legend')!.textContent = `Czy w ${year} r. zasiłek opiekuńczy był wypłacony drugiemu rodzicowi${p.firstName ? ` (${p.firstName})` : ''}?`;
-    toggleDays(payerDays, d.payerChange === 'yes', () => daysInputs(d.previousPayerDays ?? zeroDays(), (v) => set({ previousPayerDays: v }), 'Poprzedni płatnik'));
+    toggleDays(payerDays, d.payerChange === 'yes', () => daysInputs(d.previousPayerDays ?? zeroDays(), (v) => set({ previousPayerDays: v }), 'Poprzedni płatnik'), JSON.stringify(ses.draft.previousPayerDays === null ? d.previousPayerDays : 'własne'));
     toggleDays(parentDays, !!p && d.parentReceived === 'yes', () => daysInputs(d.parentDays ?? zeroDays(), (v) => set({ parentReceived: 'yes', parentDays: v }), 'Drugi rodzic'), JSON.stringify(ses.draft.parentDays === null ? d.parentDays : 'własne'));
   });
   parentBox.append(parent.el, parentDays);
@@ -100,14 +104,14 @@ export function renderNew(root: HTMLElement, app: App) {
   const create = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   let fitWarnings: Warning[] = [], timer = 0, run = 0;
   live.push(() => {
-    const s = st(), d = effective(), exceptId = ses.recordId ?? ses.corrects;
+    const s = st(), d = effective();
     const answers = buildAnswers(s, d);
-    const found = [...validate({ state: s, draft: d, answers, today: today(), replacesId: exceptId }), ...fitWarnings];
-    counter.replaceChildren(...drawCounter(s, d, exceptId));
+    const found = [...validate({ state: s, draft: d, answers, today: today(), replacesId: null }), ...fitWarnings];
+    counter.replaceChildren(...drawCounter(s, d));
     list.replaceChildren(...found.map((w) => h('li', { className: w.level, 'data-code': w.code }, w.message,
       ['spouse-not-parent', 'other-relative'].includes(w.code) && h('a', { href: ZUS_PAGE, target: '_blank', rel: 'noopener noreferrer' }, ' Druk na stronie ZUS'))));
     const n = found.filter((w) => w.level === 'warning').length;
-    create.textContent = n ? `Utwórz mimo ostrzeżeń: ${n}` : ses.recordId ? 'Utwórz PDF ponownie' : 'Utwórz PDF';
+    create.textContent = n ? `Utwórz mimo ostrzeżeń: ${n}` : repeats() ? 'Utwórz PDF ponownie' : 'Utwórz PDF';
     // Długość tekstów zna dopiero sam druk, więc sprawdzamy go w tle.
     clearTimeout(timer); const mine = ++run;
     timer = window.setTimeout(async () => {
@@ -115,40 +119,44 @@ export function renderNew(root: HTMLElement, app: App) {
       if (mine === run && JSON.stringify(w) !== JSON.stringify(fitWarnings)) { fitWarnings = w; update(); }
     }, 500);
   });
-  const update = () => live.forEach((f) => f());
+  /** Po utworzeniu PDF zmiana na zupełnie inne dni to nowy wniosek, a nie poprawka tego samego. */
+  const repeats = () => { const r = app.store.get().applications.find((x) => x.id === ses.recordId); return !!r && sharesDay(r.draft, effective()); };
+  const update = () => {
+    if (ses.recordId && firstDay(ses.draft) && !repeats()) { if (ses.payer) ses.draft.payerChange = null; Object.assign(ses, { recordId: null, corrects: null, payer: null }); done.replaceChildren(); }
+    note.hidden = !ses.corrects || !!ses.recordId;
+    live.forEach((f) => f());
+  };
 
   async function submit() {
     create.disabled = true; status.textContent = 'Tworzę PDF…';
     try {
-      const s = st(), d = effective(), answers = buildAnswers(s, d), child = childOf(s, d)!, full = resolve(s, d);
-      const { pdf } = await makePdf(answers);
-      const first = d.periods.map((p) => p.from).filter(Boolean).sort()[0] ?? '';
-      download(pdf as Uint8Array<ArrayBuffer>, fileName(first, child.firstName), 'application/pdf');
+      const s = st(), d = effective(), answers = buildAnswers(s, d), child = childOf(s, d)!;
+      const { pdf, warnings: late } = await makePdf(answers);
+      if (late.length && JSON.stringify(late) !== JSON.stringify(fitWarnings)) {
+        fitWarnings = late; update();
+        status.textContent = 'Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.';
+        return;
+      }
+      download(pdf as Uint8Array<ArrayBuffer>, fileName(firstDay(d), child.firstName), 'application/pdf');
       const id = ses.recordId ?? newId();
-      const rec: ApplicationRecord = { id, draft: full, payer: { ...s.payer }, childBirthDate: birthDateOf(child.identity), childName: `${child.firstName} ${child.lastName}`.trim(), answers, createdAt: new Date().toISOString(), replacedBy: null };
-      const explicit = d.payerChange, year = careYear(d);
-      const ok = app.save((x) => ({
-        ...x,
-        children: x.children.map((c) => (c.id === child.id && d.disability ? { ...c, lastDisabilityAnswer: d.disability } : c)),
-        payerChange: explicit === 'yes' || explicit === 'no' ? { year, answer: explicit } : explicit === 'unchanged' && x.payerChange?.year === year ? null : x.payerChange,
-        applications: [...x.applications.filter((r) => r.id !== id).map((r) => (r.id === ses.corrects ? { ...r, replacedBy: id } : r)), rec],
-      }));
-      if (ok) ses.recordId = id;
+      const rec: ApplicationRecord = { id, draft: d, payer: { ...s.payer }, parentId: child.otherParentUnknown ? null : child.otherParentId, childBirthDate: birthDateOf(child.identity), childName: `${child.firstName} ${child.lastName}`.trim(), answers, createdAt: new Date().toISOString(), replacedBy: null };
+      const ok = app.save((x) => ({ ...saveRecord(x, rec, ses.corrects), ...remembered(x, d, !!ses.payer) }));
+      if (!ok) { app.notify('PDF się pobrał, ale wniosek nie trafił do historii, bo dane zmieniły się w innej karcie. Utwórz PDF jeszcze raz.'); return; }
+      ses.recordId = id;
       void navigator.storage?.persist?.();
       status.replaceChildren(); done.replaceChildren(drawDone(app, !!ses.corrects)); update();
       done.scrollIntoView({ block: 'nearest' });
     } catch (e) {
-      console.error(e); status.textContent = 'Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Twoje dane są zapisane.';
+      console.error(e); status.textContent = 'Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.';
     } finally { create.disabled = false; }
   }
-  const done = h('div', { 'aria-live': 'polite' });
 
   root.append(
-    ses.corrects ? h('p', { className: 'note' }, 'Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.') : '',
+    note,
     h('section', { className: 'card' }, h('h2', {}, 'Dziecko i dni opieki'), childPick.el, periods),
     h('section', { className: 'card' }, h('h2', {}, 'Odpowiedzi na druk'), h('p', { className: 'lead' }, 'Podpowiedziane z Twoich danych. Sprawdź je, bo podpisujesz je jako swoje oświadczenie.'),
       disability.el, household.el, householdDays, shared.el, payer.el, payerDays, parentBox,
-      h('details', { className: 'more' }, h('summary', {}, 'Więcej: zdrowe dziecko, uwagi'), kind.el, areaField('Uwagi na druku', ses.draft.notes, (v) => set({ notes: v })))),
+      h('details', { className: 'more', open: !!ses.draft.notes || ses.draft.kind === 'healthy' }, h('summary', {}, 'Więcej: zdrowe dziecko, uwagi'), kind.el, areaField('Uwagi na druku', ses.draft.notes, (v) => set({ notes: v })))),
     h('section', { className: 'card finish' }, h('h2', {}, 'Sprawdź i utwórz'), counter, list,
       h('div', { className: 'finish-row' }, textField('Data wniosku', ses.draft.date, (v) => set({ date: v }), { type: 'date' }), create), status, done),
     h('div', { className: 'after' }, button('Zacznij od nowa', () => { app.session = null; app.refresh(); }, 'btn quiet')),
@@ -161,10 +169,20 @@ function toggleDays(box: HTMLElement, on: boolean, make: () => HTMLElement, vers
   if (box.dataset.v !== version && !(box.dataset.v !== undefined && box.contains(document.activeElement))) box.replaceChildren(make());
   box.dataset.v = version;
 }
-function drawCounter(s: State, d: Draft, exceptId: string | null): HTMLElement[] {
-  const checks = limitCheck(s, d, exceptId), years = checks.length ? checks : [{ year: yearOf(today()), usedBefore: 0, accepted: 0, over: 0, ceiling: LIMITS.total as 60 }];
+/** Co zapamiętać na przyszłość. Poprawka starego wniosku nie zmienia ustawień dla nowych. */
+function remembered(s: State, d: Draft, correcting: boolean): Partial<State> {
+  if (correcting) return {};
+  const year = careYear(d), v = d.payerChange;
+  return {
+    children: s.children.map((c) => (c.id === d.childId && d.disability ? { ...c, lastDisabilityAnswer: d.disability } : c)),
+    payerChange: v === 'yes' || v === 'no' ? { year, answer: v } : v === 'unchanged' && s.payerChange?.year === year ? null : s.payerChange,
+  };
+}
+function drawCounter(s: State, d: Draft): HTMLElement[] {
+  const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
+  const years = checks.length ? checks : [{ year, usedBefore: used, after: used, accepted: 0, over: 0, ceiling: LIMITS.total as 60 }];
   return years.map((y) => {
-    const u = usage(s, y.year, { exceptId }), after = (checks.length ? y.usedBefore : u.all.total) + y.accepted + y.over;
+    const u = usage(s, y.year), after = y.after;
     const who = [`Ty ${u.me.total}`, `drugi rodzic ${u.parent.total}`, ...(u.other.total ? [`inni ${u.other.total}`] : [])].join(' + ');
     return h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, String(y.year)), h('span', {}, `Dotąd: ${who}`), h('span', { className: 'total' }, `Z tym wnioskiem: ${after} z ${y.ceiling} dni`),
       h('progress', { max: y.ceiling, value: Math.min(after, y.ceiling), 'aria-label': `Wykorzystane dni w ${y.year} r.` }));

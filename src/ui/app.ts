@@ -1,10 +1,12 @@
-import type { Draft, State } from '../domain/types';
+import type { Draft, Payer, State } from '../domain/types';
 import { todayLocal } from '../domain/dates';
 import type { Store } from '../store/store';
 
 export const ZUS_PAGE = 'https://www.zus.pl/-/oswiadczenie-zus-z-15';
 export type Tab = 'new' | 'history' | 'data';
-export interface Session { draft: Draft; recordId: string | null; corrects: string | null }
+/** `payer` jest ustawiony tylko przy poprawianiu: wniosek zostaje u płatnika, u którego był złożony. */
+export interface Session { draft: Draft; recordId: string | null; corrects: string | null; payer: Payer | null }
+export const freshSession = (draft: Draft): Session => ({ draft, recordId: null, corrects: null, payer: null });
 /** Wspólny kontekst ekranów. */
 export interface App {
   store: Store; session: Session | null;

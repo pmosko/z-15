@@ -1,18 +1,15 @@
 import { AGE } from './care';
-import { ageOn, eachDay, formatPl, yearOf } from './dates';
+import { ageOn, eachDay, formatPl } from './dates';
 import { birthDateOf, digits } from './identifiers';
-import { ROWS, previousPayerDays, sumDays, usage, zeroDays } from './ledger';
+import { ROWS, activeRecords, careYear, parentUsed, previousPayerDays, samePayer, sumDays, zeroDays } from './ledger';
+
+export { careYear, previousPayerDays };
 import type { Child, Draft, FormAnswers, Identity, IsoDate, Period, RowDays, State, YesNo } from './types';
 
-const upper = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleUpperCase('pl');
+const upper = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('pl');
 const boxDate = (d: string) => digits(formatPl(d));
 
 export const childOf = (s: State, d: Draft): Child | undefined => s.children.find((c) => c.id === d.childId);
-/** Rok, którego dotyczą pytania „w danym roku kalendarzowym”: rok pierwszego dnia opieki. */
-export function careYear(d: Draft): number {
-  const first = d.periods.map((p) => p.from).filter(Boolean).sort()[0];
-  return yearOf(first || d.date);
-}
 
 export function newDraft(s: State, childId: string, today: IsoDate): Draft {
   const child = s.children.find((c) => c.id === childId);
@@ -29,8 +26,7 @@ export function reuse(s: State, recordId: string, today: IsoDate): Draft {
 
 export function suggestedParentDays(s: State, d: Draft): RowDays {
   const parentId = childOf(s, d)?.otherParentId;
-  const manual = s.manual.filter((m) => m.who === 'parent' && m.personId === parentId);
-  return usage({ ...s, manual }, careYear(d), { until: d.date }).parent.rows;
+  return parentId ? parentUsed(s, careYear(d), parentId, { until: d.date }).rows : zeroDays();
 }
 function autoShared(s: State, d: Draft): YesNo | null {
   const child = childOf(s, d), birth = child && birthDateOf(child.identity);
@@ -42,11 +38,13 @@ function autoShared(s: State, d: Draft): YesNo | null {
 export function resolve(s: State, d: Draft): Draft {
   const child = childOf(s, d), year = careYear(d);
   const hasParent = !!child && !child.otherParentUnknown && s.parents.some((p) => p.id === child.otherParentId);
+  // Wcześniejszy wniosek z tego roku ma innego płatnika: nie wiadomo, czy był tam zasiłek, więc pytamy.
+  const otherPayer = activeRecords(s).some((r) => careYear(r.draft) === year && !samePayer(r.payer, s.payer));
   const parentDays = d.parentDays ?? (hasParent ? suggestedParentDays(s, d) : zeroDays());
   return {
     ...d,
     shared: d.shared ?? autoShared(s, d),
-    payerChange: d.payerChange ?? (s.payerChange?.year === year ? s.payerChange.answer : 'unchanged'),
+    payerChange: d.payerChange ?? (s.payerChange?.year === year ? s.payerChange.answer : otherPayer ? null : 'unchanged'),
     previousPayerDays: d.previousPayerDays ?? previousPayerDays(s, year, d.date),
     parentDays,
     parentReceived: d.parentReceived ?? (hasParent ? (sumDays(parentDays) > 0 ? 'yes' : 'no') : null),
@@ -93,7 +91,8 @@ export function buildAnswers(s: State, draft: Draft): FormAnswers {
   else if (digits(payer.pesel)) put('payer.pesel', digits(payer.pesel));
   else put('payer.document', upper(payer.document));
   put('payer.name', upper(payer.name));
-  put('account', digits(me.account));
+  // Zagraniczny numer bez liter byłby innym, nieistniejącym kontem.
+  if (!/^\s*(?!pl)[a-z]/i.test(me.account)) put('account', digits(me.account));
   put('period', d.periods.map(periodText).filter(Boolean).join('; '));
 
   if (child) {

@@ -34,8 +34,10 @@ export interface Draft {
   parentReceived: YesNo | null; parentDays: RowDays | null;
   notes: string;
 }
+/** `draft` zostaje taki, jak go wypełniono: null nadal znaczy „wylicz”. To, co poszło na druk, jest w `answers`. */
 export interface ApplicationRecord {
   id: string; draft: Draft; payer: Payer; childBirthDate: IsoDate | null; childName: string;
+  parentId?: string | null; // drugi rodzic w chwili składania
   answers: FormAnswers; createdAt: string; replacedBy: string | null;
 }
 export interface ManualEntry {

@@ -100,7 +100,7 @@ describe('oświadczenia', () => {
     expect([a.text['decl.payer.days.a'], a.text['decl.payer.days.b'], a.text['decl.payer.days.c']]).toEqual(['1', '2', '3']);
   });
   test('E-14 dni u poprzedniego płatnika podpowiadane z historii (interpretacja)', () => {
-    const s = { payerChange: { year: 2027, answer: 'yes' as const }, applications: [record({ periods: [period('2027-01-02', '2027-01-05')] }, { payer: { ...baseState().payer, nip: NIP2 } })] };
+    const s = { payerChange: { year: 2027, answer: 'yes' as const }, applications: [record({ periods: [period('2027-01-02', '2027-01-05')] }, { payer: { ...baseState().payer, nip: NIP2, name: 'Inna Firma' } })] };
     expect(run(s).text['decl.payer.days.a']).toBe('4');
   });
   test('E-18 orzeczenie puste: oba pola puste', () => differs(run({}, { disability: null }), {}, { 'child.disability.no': [] }));

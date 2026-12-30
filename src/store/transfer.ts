@@ -20,10 +20,15 @@ function union<T extends { id: string }>(mine: T[], theirs: T[], newer: (a: T, b
 export function merge(mine: State, theirs: State): State {
   const empty = !mine.applicant.lastName && !mine.applicant.identity.pesel;
   const keep = () => false;
+  const applications = union(mine.applications, theirs.applications, (a, b) => a.createdAt > b.createdAt).map((r) => {
+    // Informacja o zastąpieniu nie może zginąć, inaczej te same dni policzą się dwa razy.
+    const by = r.replacedBy ?? [...mine.applications, ...theirs.applications].find((x) => x.id === r.id && x.replacedBy)?.replacedBy ?? null;
+    return by === r.replacedBy ? r : { ...r, replacedBy: by };
+  });
   return {
     version: 1, applicant: empty ? theirs.applicant : mine.applicant, payer: empty ? theirs.payer : mine.payer,
     parents: union(mine.parents, theirs.parents, keep), children: union(mine.children, theirs.children, keep),
-    applications: union(mine.applications, theirs.applications, (a, b) => a.createdAt > b.createdAt),
+    applications,
     manual: union(mine.manual, theirs.manual, keep), payerChange: mine.payerChange ?? theirs.payerChange,
   };
 }

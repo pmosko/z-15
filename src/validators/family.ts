@@ -1,6 +1,7 @@
 import { careYear, printableDays, suggestedParentDays } from '../domain/answers';
 import { eachDay, yearOf } from '../domain/dates';
-import { ROWS, limitCheck, sumDays, usage } from '../domain/ledger';
+import { ROWS, samePayer, sumDays, usage } from '../domain/ledger';
+import { limitCheck } from '../domain/limits';
 import { info, plural, warn, type Validator } from './context';
 
 const previousPayer: Validator = ({ full }) =>
@@ -10,7 +11,7 @@ const january: Validator = ({ state, draft, others, full }) => {
   const year = careYear(full), starts = (r: (typeof others)[number]) => r.draft.periods[0]?.from ?? '';
   if (others.some((r) => yearOf(starts(r)) === year)) return [];
   const last = others.filter((r) => yearOf(starts(r)) === year - 1).sort((a, b) => starts(a).localeCompare(starts(b))).at(-1);
-  return last && last.payer.nip !== state.payer.nip ? [info('payer-january', 'decl.payer.unchanged', `Masz innego płatnika niż w ${year - 1} r. Jeśli zmiana nastąpiła już w ${year} r., zmień odpowiedź w pytaniu o płatnika.`)] : [];
+  return last && !samePayer(last.payer, state.payer) ? [info('payer-january', 'decl.payer.unchanged', `Masz innego płatnika niż w ${year - 1} r. Jeśli zmiana nastąpiła już w ${year} r., zmień odpowiedź w pytaniu o płatnika.`)] : [];
 };
 const parent: Validator = ({ state, draft, full, child }) => {
   if (!child || child.otherParentUnknown) return [];
@@ -31,11 +32,15 @@ const together: Validator = ({ state, draft, days }) => {
 };
 const relatives: Validator = ({ state, draft }) =>
   usage(state, careYear(draft)).other.total > 0 ? [warn('other-relative', 'rel1.days', 'Zasiłek brał też inny członek rodziny. Druk wymaga wtedy jego danych na stronie 4 lub 5. Aplikacja jeszcze ich nie wypełnia: dopisz je ręcznie.')] : [];
+const orphans: Validator = ({ state, draft }) => {
+  const year = careYear(draft), lost = state.manual.filter((m) => m.who === 'parent' && (m.period ? yearOf(m.period.from) : m.year) === year && !state.parents.some((p) => p.id === m.personId));
+  return lost.length ? [warn('parent-orphan', 'parent.received.yes', 'W historii są dni drugiego rodzica, którego nie ma już w danych. Liczą się do limitu, ale nie trafią na druk. Usuń je w historii i dopisz do właściwej osoby.')] : [];
+};
 const range: Validator = ({ full }) => {
   const sets: [string, boolean, typeof full.parentDays][] = [['parent', full.parentReceived === 'yes', full.parentDays], ['decl.payer', full.payerChange === 'yes', full.previousPayerDays]];
   return sets.flatMap(([k, on, d]) => (on && d ? ROWS.filter((r) => d[r] !== 0 && !printableDays(d[r])).map((r) => warn('days-range', `${k}.days.${r}`, 'Liczba dni musi być całkowita, od 1 do 99. Pole na druku zostanie puste.')) : []));
 };
-const limit: Validator = ({ state, draft, replacesId }) =>
-  limitCheck(state, draft, replacesId).filter((y) => y.over > 0).map((y) => warn('limit', 'period',
+const limit: Validator = ({ state, draft }) =>
+  limitCheck(state, draft).filter((y) => y.over > 0).map((y) => warn('limit', 'period',
     `Limit ${y.year}: ${plural(y.accepted)} mieści się w limicie, ${y.over} ponad. Wcześniej wykorzystano ${plural(y.usedBefore)}, łączny limit rodziny to ${y.ceiling}.`));
-export const familyRules: Validator[] = [previousPayer, january, parent, together, relatives, range, limit];
+export const familyRules: Validator[] = [previousPayer, january, parent, orphans, together, relatives, range, limit];

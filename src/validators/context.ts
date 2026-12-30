@@ -1,6 +1,8 @@
 import { childOf, resolve } from '../domain/answers';
 import { eachDay } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
+import { activeRecords } from '../domain/ledger';
+import { withoutRecord } from '../domain/limits';
 import type { Child, Draft, FormAnswers, IsoDate, State, Warning } from '../domain/types';
 
 export interface Context { state: State; draft: Draft; answers: FormAnswers; today: IsoDate; replacesId: string | null }
@@ -9,11 +11,11 @@ export interface Facts extends Context { full: Draft; child: Child | undefined; 
 export type Validator = (f: Facts) => Warning[];
 
 export function facts(c: Context): Facts {
-  const child = childOf(c.state, c.draft);
+  const state = withoutRecord(c.state, c.replacesId), child = childOf(state, c.draft);
   return {
-    ...c, child, full: resolve(c.state, c.draft), birth: child ? birthDateOf(child.identity) : null,
+    ...c, state, child, full: resolve(state, c.draft), birth: child ? birthDateOf(child.identity) : null,
     days: [...new Set(c.draft.periods.flatMap(eachDay))].sort(),
-    others: c.state.applications.filter((r) => !r.replacedBy && r.id !== c.replacesId),
+    others: activeRecords(state),
   };
 }
 export const warn = (code: string, field: string | null, message: string): Warning => ({ code, level: 'warning', field, message });
