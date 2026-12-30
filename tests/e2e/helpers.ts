@@ -36,3 +36,5 @@ export const openPart = async (page: Page, id: string) => { await page.locator(`
 export const warnings = (page: Page) => page.locator('.warnings li').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.code));
 export const gaps = (page: Page) => page.locator('.todo button').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.group));
 export const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+/** Numer zwolnienia jest nieobowiązkowy, więc pole trzeba najpierw rozwinąć. */
+export const zla = (page: Page) => ({ fill: async (v: string) => { await page.getByRole('button', { name: /numer zwolnienia/ }).first().click(); await page.getByLabel('Seria i numer zwolnienia').first().fill(v); } });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { NIP, NIP2, PESEL, baseState, child, manual, period, record } from '../helpers/state';
-import { at, create, dialog, done, field, first, gaps, last, menu, next, open, openPart, setPeriod, stored, toForm } from './helpers';
+import { at, create, dialog, done, field, first, gaps, last, menu, next, open, openPart, setPeriod, stored, toForm, zla } from './helpers';
 
 const back = async (page: Page) => { await page.getByRole('link', { name: 'Wróć do druku' }).click(); await page.getByRole('link', { name: 'Wstecz' }).click(); };
 const active = async (page: Page) => (await stored(page)).applications.filter((r) => !r.replacedBy);
@@ -21,7 +21,7 @@ test('R1 poprawka zostaje u dawnego pracodawcy', async ({ page }) => {
   await back(page); await expect(page.getByText(/Poprawiasz wcześniejszy wniosek/)).toBeVisible(); await through(page, '2027-01-01', '2027-01-12'); await next(page); expect((await create(page)).text).toContain('FIRMA TESTOWA'); expect(await active(page)).toHaveLength(1); expect((await active(page))[0]!.payer.nip).toBe(NIP);
 });
 test('R3 zupełnie inne dni: nowy wniosek mówi o tym i nie bierze starych odpowiedzi', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2026-12-28'); await page.getByRole('link', { name: 'Wstecz' }).click(); await page.getByLabel('Seria i numer zwolnienia').fill('AB1'); await next(page);
+  await open(page, baseState()); await toForm(page, '2026-12-28'); await page.getByRole('link', { name: 'Wstecz' }).click(); await zla(page).fill('AB1'); await next(page);
   await openPart(page, 'parentCare'); await dialog(page).getByRole('radio', { name: 'Tak' }).check(); await dialog(page).getByLabel(/^Drugi rodzic: dni na dzieci/).fill('5'); await done(page); await create(page);
   await back(page); await setPeriod(page, '2027-01-04'); await next(page); await expect(page.getByText(/to nowy wniosek/)).toBeVisible(); await expect(page.locator('.said [data-group=parentCare]')).toContainText('NIE'); await create(page);
   const a = await active(page); expect(a).toHaveLength(2); expect(a[1]!.answers.text.period).toBe('04.01.2027'); expect(a[1]!.answers.checks).toContain('parent.received.no');

@@ -49,3 +49,10 @@ test('okienko nie zasłania części, której dotyczy, a ona jest zaznaczona', a
     expect(lefts.size, 'zawsze w tym samym miejscu').toBe(1);
   }
 });
+test('okresy są osobnymi kartami, daty obok siebie, usuwanie dotyczy właściwego', async ({ page }) => {
+  await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await expect(page.getByRole('button', { name: /Usuń okres/ })).toHaveCount(0); await first(page).fill('2027-01-04'); const add = page.getByRole('button', { name: '+ Dodaj kolejny okres' });
+  for (const [n, d] of [[2, '2027-01-11'], [3, '2027-01-18']] as const) { await add.click(); await page.getByRole('group', { name: `Okres ${n}` }).getByLabel('Pierwszy dzień').fill(d); }
+  const g = page.getByRole('group', { name: 'Okres 2' }), a = (await g.getByLabel('Pierwszy dzień').boundingBox())!, b = (await g.getByLabel('Ostatni dzień').boundingBox())!; expect(Math.abs(a.y - b.y)).toBeLessThan(2); expect((await g.boundingBox())!.height).toBeLessThan(230);
+  await page.getByRole('button', { name: 'Usuń okres 2' }).click(); await expect(page.getByRole('group', { name: /^Okres/ })).toHaveCount(2); await expect(page.getByRole('group', { name: 'Okres 2' }).getByLabel('Pierwszy dzień')).toHaveValue('2027-01-18'); await expect(page.locator('.year .total')).toHaveText('2 z 60');
+  await page.getByRole('button', { name: 'Usuń okres 1' }).click(); await expect(page.getByRole('group', { name: /^Okres/ })).toHaveCount(0); await expect(first(page)).toHaveValue('2027-01-18');
+});

@@ -28,7 +28,7 @@ const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
-const theme = h('select', { className: 'theme', 'aria-label': 'Motyw', onchange: () => { setTheme(theme.value as Theme); if (route.page === 'data') app.refresh(); } }, ...([['system', '◐ System'], ['light', '☀ Jasny'], ['dark', '☾ Ciemny']] as const).map(([value, label]) => h('option', { value }, label)));
+const theme = h('select', { className: 'theme', 'aria-label': 'Motyw', onchange: () => { setTheme(theme.value as Theme); if (route.page === 'data') app.refresh(); } }, ...([['system', 'Motyw: system'], ['light', 'Motyw: jasny'], ['dark', 'Motyw: ciemny']] as const).map(([value, label]) => h('option', { value }, label)));
 const labelTheme = () => { theme.value = readTheme(); };
 
 const LEAVE = ['Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.'] as const;

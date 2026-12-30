@@ -29,8 +29,8 @@ a { color: var(--link); }
 .sections { display: grid; gap: .15rem; } .sections a[aria-current] { background: var(--card); font-weight: 700; } .part { margin-top: 1rem; }
 .two .card { align-content: start; } .split .btn { justify-self: start; }
 .two { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-.start { display: grid; gap: 2rem 3.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: center; }
-.pitch { display: grid; gap: 1.1rem; } .pitch h1 { font-size: clamp(2rem, 5.5vw, 3.1rem); line-height: 1.08; } .pitch .big { font-size: 1.15rem; color: var(--muted); }
+.start { display: grid; gap: 2rem 3.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: start; }
+.pitch { display: grid; gap: 1.1rem; padding-top: clamp(0rem, 4vw, 3rem); } .pitch h1 { font-size: clamp(2rem, 5.5vw, 3.1rem); line-height: 1.08; } .pitch .big { font-size: 1.15rem; color: var(--muted); }
 .band { border-top: 1px solid var(--line); padding-top: 1.5rem; display: grid; gap: 1rem; }
 .how { list-style: none; counter-reset: k; margin: 0; padding: 0; display: grid; gap: 1.25rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .how h3::before { counter-increment: k; content: counter(k) ". "; } .how p { color: var(--muted); }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNT, NIP, PESEL, baseState, child } from '../helpers/state';
 import { makePesel } from '../helpers/ids';
-import { answer, create, createButton, dialog, field, first, fits, gaps, last, menu, next, open, openPart, setPeriod, stored } from './helpers';
+import { answer, zla, create, createButton, dialog, field, first, fits, gaps, last, menu, next, open, openPart, setPeriod, stored } from './helpers';
 
 const DISABILITY = /orzeczenie o znacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
@@ -50,7 +50,7 @@ test('H-02 E-16 kolejny wniosek: wystarczą dni', async ({ page }) => {
 });
 test('ostatni dzień idzie za pierwszym, drugi okres osobno', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await expect(last(page)).toHaveValue('2027-01-07');
-  await page.getByRole('button', { name: '+ Kolejny okres' }).click(); await page.getByLabel('Pierwszy dzień (2)').fill('2027-01-11'); await page.getByLabel('Ostatni dzień (2)').fill('2027-01-12'); await expect(page.locator('.year .total')).toHaveText('3 z 60');
+  await page.getByRole('button', { name: '+ Dodaj kolejny okres' }).click(); const two = page.getByRole('group', { name: 'Okres 2' }); await expect(two.getByLabel('Pierwszy dzień')).toBeFocused(); await two.getByLabel('Pierwszy dzień').fill('2027-01-11'); await two.getByLabel('Ostatni dzień').fill('2027-01-12'); await expect(page.locator('.year .total')).toHaveText('3 z 60');
   await next(page); await page.getByRole('button', { name: 'Strona 2' }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027; 11.01.2027–12.01.2027');
 });
 test('pytanie o wspólne gospodarstwo tylko przy dziecku od 14 lat', async ({ page }) => {
@@ -62,8 +62,8 @@ test('nieznany drugi rodzic chowa pytanie o jego zasiłek', async ({ page }) => 
 });
 test('C1 I10 zmiana dziecka: nowy wniosek bez numeru zwolnienia', async ({ page }) => {
   await open(page, baseState({ children: [child(), child({ id: 'jan', firstName: 'Jan', relationship: 'syn', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })] }));
-  await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07'); await page.getByLabel('Seria i numer zwolnienia').fill('AB1'); await next(page); await create(page);
-  await page.getByRole('link', { name: 'Wróć do druku' }).click(); await page.getByRole('link', { name: 'Wstecz' }).click(); await page.getByRole('radio', { name: 'Jan' }).check(); await expect(page.getByLabel('Seria i numer zwolnienia')).toHaveValue(''); await expect(first(page)).toHaveValue('2027-01-07'); await next(page); await create(page);
+  await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07'); await zla(page).fill('AB1'); await next(page); await create(page);
+  await page.getByRole('link', { name: 'Wróć do druku' }).click(); await page.getByRole('link', { name: 'Wstecz' }).click(); await page.getByRole('radio', { name: 'Jan' }).check(); await expect(page.getByRole('button', { name: /numer zwolnienia/ })).toBeVisible(); await expect(first(page)).toHaveValue('2027-01-07'); await next(page); await create(page);
   expect((await stored(page)).applications.map((a) => a.childName)).toEqual(['Ola Kowalska', 'Jan Kowalska']);
 });
 test('nazwisko z kodem HTML jest zwykłym tekstem', async ({ page }) => {
