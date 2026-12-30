@@ -6,7 +6,7 @@ Strona to zwykłe pliki statyczne. Domyślnie stoi na GitHub Pages i nic nie kos
 
 1. Wejdź na stronę repozytorium i kliknij **Fork** (albo wyślij kod do własnego **publicznego** repozytorium).
 2. **Settings → Pages → Build and deployment → Source:** wybierz **GitHub Actions**.
-3. W zakładce **Actions** włącz przepływy, jeśli GitHub o to zapyta. W forku włącz osobno **Sprawdzenie druku ZUS i listy banków**.
+3. W zakładce **Actions** włącz przepływy, jeśli GitHub o to zapyta. W forku włącz osobno **Sprawdzenie druku ZUS, listy banków i rejestrów**.
 4. **Settings → General → Features:** zaznacz **Issues**. Forki mają je zwykle wyłączone, a tam trafia alarm o zmianie druku.
 5. **Actions → Testy i publikacja → Run workflow**, gałąź `main`. Trwa kilka minut.
 6. Strona jest pod `https://<konto>.github.io/<repozytorium>/`.
@@ -20,7 +20,7 @@ Każda zmiana na `main` publikuje się sama, ale tylko po przejściu testów.
 
 ## 2. Pilnowanie druku ZUS
 
-Przepływ **Sprawdzenie druku ZUS i listy banków** działa w każdy poniedziałek rano. Sprawdzono 30.12.2026: ZUS pozwala pobierać druk z serwerów GitHuba.
+Przepływ **Sprawdzenie druku ZUS, listy banków i rejestrów** działa w każdy poniedziałek rano. Sprawdzono 30.12.2026: ZUS pozwala pobierać druk z serwerów GitHuba.
 
 - **Bez zmian:** raz w miesiącu zapisuje datę sprawdzenia. Widać ją na dole strony. Ten commit chroni też harmonogram, bo GitHub wyłącza go w publicznych repozytoriach po 60 dniach bez aktywności.
 - **Druk zmieniony albo niedostępny:** zakłada zgłoszenie w zakładce **Issues** z listą różnic. GitHub wysyła o tym mail, jeśli obserwujesz repozytorium (**Watch → All activity**).
@@ -32,6 +32,10 @@ To samo zadanie pobiera z NBP wykaz numerów rozliczeniowych, z którego strona 
 - **Zmiana w wykazie:** aktualizuje `src/domain/banks.json`, opisuje zmiany w commicie i publikuje stronę, ale dopiero po przejściu testów.
 - **Coś się nie zgadza** (urwany plik, brak znanych banków, zmiana ponad 10% numerów): niczego nie podmienia i zakłada zgłoszenie w **Issues**.
 - Ręcznie: `node scripts/check-banks.mjs`.
+
+### Rejestry firm i adresów
+
+To samo zadanie pyta GUGiK, GLEIF, KRS i wykaz VAT o znane przykłady. Gdy któryś odpowiada inaczej albo przestaje wpuszczać zapytania ze stron, zakłada zgłoszenie. Ręcznie: `node scripts/check-registers.mjs`.
 
 ### Gdy ZUS zmieni druk
 

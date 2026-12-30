@@ -9,7 +9,7 @@ const fill = async (page: Page, name: string, values: [string, string][]) => { f
 
 test('H-19 na starcie nie ma pytania o dane osobowe', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dziecko chore? Wniosek Z-15 zrobisz tutaj'); await expect(page.getByText('Nic nie wysyłamy.')).toBeVisible(); await expect(page.getByRole('link', { name: 'Mam już dane, wczytaj plik' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dziecko chore? Wniosek Z-15 zrobisz tutaj'); await expect(page.getByText('Dane zostają w tej przeglądarce.')).toBeVisible(); await expect(page.getByRole('link', { name: 'Mam już dane, wczytaj plik' })).toBeVisible();
   await expect(first(page)).toBeVisible(); await expect(last(page)).toBeVisible();
   for (const l of ['Imię', 'Nazwisko', 'PESEL', 'NIP pracodawcy', 'Nazwa pracodawcy']) await expect(page.getByLabel(l, { exact: true })).toHaveCount(0);
 });
@@ -51,7 +51,7 @@ test('H-02 E-16 kolejny wniosek: wystarczą dni', async ({ page }) => {
 test('ostatni dzień idzie za pierwszym, drugi okres osobno', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await expect(last(page)).toHaveValue('2027-01-07');
   await page.getByRole('button', { name: '+ Dodaj kolejny okres' }).click(); const two = page.getByRole('group', { name: 'Okres 2' }); await expect(two.getByLabel('Pierwszy dzień')).toBeFocused(); await two.getByLabel('Pierwszy dzień').fill('2027-01-11'); await two.getByLabel('Ostatni dzień').fill('2027-01-12'); await expect(page.locator('.year .total')).toHaveText('3 z 60');
-  await next(page); await page.getByRole('button', { name: 'Strona 2' }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027; 11.01.2027–12.01.2027');
+  await next(page); await page.getByRole('button', { name: 'Strona 2', exact: true }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027; 11.01.2027–12.01.2027');
 });
 test('pytanie o wspólne gospodarstwo tylko przy dziecku od 14 lat', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); await expect(page.getByRole('group', { name: SHARED })).toBeHidden();

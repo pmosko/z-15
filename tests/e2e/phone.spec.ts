@@ -11,7 +11,7 @@ test('H-26 pod stroną jest lista wszystkich części z dużymi przyciskami', as
   await dialog(page).getByLabel('Telefon', { exact: true }).fill('600700800'); await done(page); expect((await stored(page)).applicant.phone).toBe('600700800');
 });
 test('dotknięcie obok pola otwiera najbliższą część', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.getByRole('button', { name: 'Strona 1' }).click(); const f = (await field(page, 'me.city').boundingBox())!;
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.getByRole('button', { name: 'Strona 1', exact: true }).click(); const f = (await field(page, 'me.city').boundingBox())!;
   await page.locator('.sheet').scrollIntoViewIfNeeded(); const now = (await field(page, 'me.city').boundingBox())!; expect(f.width).toBeGreaterThan(0); await page.touchscreen.tap(now.x - 25, now.y + now.height / 2); await expect(dialog(page).getByRole('heading', { name: 'Adres i telefon' })).toBeVisible(); await expect(dialog(page).getByLabel('Miejscowość')).toBeFocused();
 });
 test('Powiększ: strona dwa razy szersza, przewija się tylko ramka', async ({ page }) => {

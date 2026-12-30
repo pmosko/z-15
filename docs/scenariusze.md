@@ -230,6 +230,9 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-24 | Motyw jasny, ciemny, jak w systemie | zapamiętany, bez mignięcia | E | M |
 | H-25 | Sama klawiatura | od pulpitu do PDF | E | M |
 | H-26 | Telefon: podgląd druku | lista części, powiększenie, nic nie wystaje | E | M |
+| H-27 | Szukanie firmy po nazwie albo NIP | wpisuje nazwę i NIP, dopiero po „Szukaj” | E | M |
+| H-28 | Podpowiedzi adresów | tylko po włączeniu; ulica od 3 liter, kod pocztowy z rejestru | E | M |
+| H-29 | Rejestr nie odpowiada | komunikat, wpisane dane zostają | E | M |
 
 ## Przypomnienia po utworzeniu PDF
 

@@ -6,7 +6,7 @@ const slot = (p: Parameters<typeof stored>[0]) => p.evaluate(() => sessionStorag
 test('H-22 odświeżenie w trakcie wniosku zachowuje dni i odpowiedzi', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07', '2027-01-08'); await openPart(page, 'household'); await dialog(page).getByRole('radio', { name: 'Tak' }).check();
   await page.reload(); await expect(field(page, 'decl.household.yes').or(field(page, 'period')).first()).toBeAttached();
-  await page.getByRole('button', { name: 'Strona 2' }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027–08.01.2027'); await page.getByRole('button', { name: 'Strona 3' }).click(); await expect(field(page, 'decl.household.yes')).toHaveText('✕');
+  await page.getByRole('button', { name: 'Strona 2', exact: true }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027–08.01.2027'); await page.getByRole('button', { name: 'Strona 3', exact: true }).click(); await expect(field(page, 'decl.household.yes')).toHaveText('✕');
 });
 test('Popraw, odświeżenie, PDF: jeden obowiązujący wniosek z dawnym pracodawcą', async ({ page }) => {
   const old = baseState().payer;

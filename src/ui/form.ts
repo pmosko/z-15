@@ -68,7 +68,10 @@ export function renderForm(root: HTMLElement, app: App) {
   const aside = h('div', { className: 'stack' }), list = h('ul', { className: 'warnings' }), days = h('div', { className: 'counter' }), said = h('ul', { className: 'said' });
   const title = h('h2', { 'aria-live': 'polite' }), todo = h('ul', { className: 'todo' }), status = h('p', { role: 'status', className: 'status' });
   const image = h('img', { alt: '' }), layer = h('div', { className: 'layer' }), sheet = h('div', { className: 'sheet' }, image, layer), frame = h('div', { className: 'frame' }, sheet);
-  const count = h('span', { className: 'muted' });
+  const count = h('span', { className: 'muted' }), where = h('span', { className: 'muted' });
+  // Z dołu strony druku na początek następnej, bez przewijania w górę.
+  const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); tabs[n - 1]!.focus({ preventScroll: true }); };
+  const before = button('', () => turn(page - 1)), after = button('', () => { if (page < 5) turn(page + 1); else { save.scrollIntoView({ block: 'center' }); save.focus({ preventScroll: true }); } }, 'btn primary');
   const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
   sheet.style.aspectRatio = `${size.width} / ${size.height}`;
 
@@ -117,7 +120,7 @@ export function renderForm(root: HTMLElement, app: App) {
   function show(n: number) {
     page = n; image.src = PAGES[n - 1]!;
     tabs.forEach((t, i) => { t.setAttribute('aria-label', `Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-    count.textContent = `Strona ${n} z 5`; drawPage();
+    count.textContent = where.textContent = `Strona ${n} z 5`; before.hidden = n === 1; after.textContent = n === 5 ? 'Przejdź do pobrania' : `Strona ${n + 1} →`; before.textContent = `← Strona ${n - 1}`; drawPage();
   }
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   async function submit() {
@@ -151,7 +154,8 @@ export function renderForm(root: HTMLElement, app: App) {
       days, date, save, status,
       h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), tip(button('Zacznij od nowa', () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper));
-  paper.append(h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom), frame,
+  const pages = h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs, count, zoom);
+  paper.append(pages, frame, h('div', { className: 'turn' }, before, where, after),
       h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))));
   aside.append(title, todo, list);
   app.live(() => { if (!app.session) return; if (document.activeElement !== dateInput) dateInput.value = app.session.draft.date; update(); });

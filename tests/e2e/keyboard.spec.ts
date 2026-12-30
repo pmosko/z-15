@@ -20,7 +20,7 @@ test('H-25 od pulpitu do PDF samą klawiaturą', async ({ page }) => {
 });
 test('na druku Tab idzie w kolejności pól', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07');
-  for (const n of [1, 2, 3, 4, 5]) { await page.getByRole('button', { name: `Strona ${n}` }).click(); expect(await page.locator('.layer .f').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.key))).toEqual(GROUPS.filter((g) => g.page === n).flatMap((g) => g.keys)); }
+  for (const n of [1, 2, 3, 4, 5]) { await page.getByRole('button', { name: `Strona ${n}`, exact: true }).click(); expect(await page.locator('.layer .f').evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.key))).toEqual(GROUPS.filter((g) => g.page === n).flatMap((g) => g.keys)); }
 });
 test('okienko trzyma fokus w środku', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await page.locator('.said [data-group=shared]').click();

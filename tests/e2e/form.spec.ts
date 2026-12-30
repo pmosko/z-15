@@ -6,7 +6,7 @@ import { NIP, PESEL, baseState, child, period, record } from '../helpers/state';
 import { create, dialog, done, field, gaps, open, openPart, stored, toForm, warnings } from './helpers';
 
 const stranger = () => baseState({ applicant: { ...baseState().applicant, spouseId: null } });
-const show = (page: Page, n: number) => page.getByRole('button', { name: `Strona ${n}` }).click();
+const show = (page: Page, n: number) => page.getByRole('button', { name: `Strona ${n}`, exact: true }).click();
 const openField = async (page: Page, key: string) => { await show(page, FIELDS.find((f) => f.key === key)!.page); await field(page, key).click(); await expect(dialog(page)).toBeVisible(); };
 const radio = (page: Page, group: RegExp | string, name: string) => dialog(page).getByRole('group', { name: group }).getByRole('radio', { name, exact: true });
 const DAYS = { a: /do 14 lat/, b: /od 14 lat lub inną/, c: /z orzeczeniem/ };

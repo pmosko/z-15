@@ -24,12 +24,6 @@ export const meView: FieldView = ({ app }) => {
   const edit = (o: Partial<Applicant>) => app.save((s) => ({ ...s, applicant: { ...s.applicant, ...o } }));
   return [h('div', { className: 'grid' }, ...personFields('me', app.store.get().applicant, edit, true))];
 };
-export const addressView: FieldView = ({ app }) => {
-  const a = app.store.get().applicant, edit = (o: Partial<Applicant['address']>) => app.save((s) => ({ ...s, applicant: { ...s.applicant, address: { ...s.applicant.address, ...o } } }));
-  const field = (label: string, k: keyof Applicant['address'], hint?: string) => textField(label, a.address[k], (v) => edit({ [k]: v }), { key: `me.${k}`, hint });
-  return [h('div', { className: 'grid' }, field('Ulica', 'street'), field('Numer domu', 'house'), field('Numer lokalu', 'flat'), field('Kod pocztowy', 'postcode'), field('Miejscowość', 'city'), field('Państwo', 'country', 'Tylko gdy inne niż Polska'),
-    textField('Telefon', a.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: 'Dobrowolny', key: 'me.phone' }))];
-};
 export const accountView: FieldView = ({ app }) => [
   numberField('Numer konta', app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { judge: judgeAccount, refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? 'Druk mieści tylko polski numer konta (26 cyfr), więc zagranicznego nie wpisałem. Ustal z pracodawcą, jak go podać.' : null), hint: 'Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.', wide: true, key: 'account' })];
 

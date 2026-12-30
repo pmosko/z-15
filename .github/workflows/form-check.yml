@@ -1,4 +1,4 @@
-name: Sprawdzenie druku ZUS i listy banków
+name: Sprawdzenie druku ZUS, listy banków i rejestrów
 on:
   workflow_dispatch:
   schedule:
@@ -57,3 +57,16 @@ jobs:
         run: |
           open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
           if [ -n "$open" ]; then gh issue comment "$open" --body-file banks-report.md; else gh issue create --title "$TITLE" --body-file banks-report.md; fi
+  registers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - id: registers
+        run: node scripts/check-registers.mjs
+      - if: steps.registers.outputs.status == 'error'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Rejestr firm lub adresów odpowiada inaczej' }
+        run: |
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file registers-report.md; else gh issue create --title "$TITLE" --body-file registers-report.md; fi

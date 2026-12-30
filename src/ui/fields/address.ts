@@ -1,0 +1,78 @@
+import type { Applicant } from '../../domain/types';
+import { findCities, findPostcode, findStreets, type City } from '../../lookup/address';
+import { wasAborted } from '../../lookup/http';
+import { combo } from '../combo';
+import { HINTS_EVENT, hintsOn, hintsSwitch } from '../consent';
+import { button, h, selectField, textField } from '../dom';
+import type { FieldView } from './context';
+
+type Address = Applicant['address'];
+const PAUSE = 600;
+const abroad = (country: string) => !['', 'polska', 'pl'].includes(country.trim().toLocaleLowerCase('pl'));
+/** Zapytanie po przerwie w pisaniu; każde nowe przerywa poprzednie. */
+function patient(run: (signal: AbortSignal) => Promise<void>, fail: () => void) {
+  let timer = 0, now: AbortController | null = null;
+  const stop = () => { clearTimeout(timer); now?.abort(); now = null; };
+  return { stop, soon(wait = PAUSE) {
+    stop();
+    timer = window.setTimeout(() => { const c = new AbortController(); now = c; run(c.signal).catch((e) => { if (!wasAborted(e) && now === c) fail(); }); }, wait);
+  } };
+}
+
+export const addressView: FieldView = ({ app }) => {
+  const now = () => app.store.get().applicant.address, edit = (o: Partial<Address>) => app.save((s) => ({ ...s, applicant: { ...s.applicant, address: { ...s.applicant.address, ...o } } }));
+  const on = () => hintsOn() && !abroad(now().country);
+  let city: City | null = null, cityFor = '', written = '';
+  const note = h('p', { className: 'muted', role: 'status' }), which = h('div'), proposal = h('div', { className: 'proposal' });
+  const say = (t: string) => { note.textContent = t; note.hidden = !t; };
+  const down = () => say('Rejestr adresów teraz nie odpowiada. Wpisz adres ręcznie.');
+  const field = (label: string, k: keyof Address, typed: () => void, hint?: string) => textField(label, now()[k], (v) => { edit({ [k]: v }); typed(); }, { key: `me.${k}`, hint });
+
+  /** Która miejscowość: jedna o tej nazwie albo wybór z listy. */
+  async function resolveCity(signal: AbortSignal): Promise<City | null> {
+    const name = now().city.trim();
+    if (name.length < 2) return null;
+    if (cityFor === name) return city;
+    const found = await findCities(name, signal);
+    if (!hintsOn() || now().city.trim() !== name) return null;
+    cityFor = name; city = found.length === 1 ? found[0]! : null; say(found.length ? '' : 'Nie ma takiej miejscowości w rejestrze. Sprawdź pisownię albo wpisz adres ręcznie.');
+    which.replaceChildren(...(found.length > 1 ? [selectField('Która to miejscowość?', '', [['', 'wybierz'], ...found.map((c) => [c.simc, `${c.name}, ${c.where}`] as [string, string])], (v) => { city = found.find((c) => c.simc === v) ?? null; streetAsk.soon(0); codeAsk.soon(0); })] : []));
+    return city;
+  }
+  const cityAsk = patient(async (signal) => { await resolveCity(signal); }, down);
+  const streetAsk = patient(async (signal) => {
+    const part = now().street.trim();
+    if (!on() || part.length < 3 || part === written) return streets.hide();
+    const c = await resolveCity(signal);
+    if (!c) return;
+    const found = await findStreets(c.simc, part, signal);
+    if (street.isConnected && now().street.trim() === part && document.activeElement === street.querySelector('input')) streets.show(found.filter((x) => x !== part));
+  }, down);
+  const codeAsk = patient(async (signal) => {
+    const a = now();
+    proposal.replaceChildren();
+    if (!on() || !a.house.trim()) return;
+    const c = await resolveCity(signal);
+    if (!c) return;
+    const code = await findPostcode({ city: c.name, simc: c.simc, street: a.street, house: a.house }, signal), b = now();
+    if (!code || !post.isConnected || b.house !== a.house || b.street !== a.street || b.city !== a.city || b.postcode === code) return;
+    const put = () => { edit({ postcode: code }); fromRegister = code; post.querySelector('input')!.value = code; proposal.replaceChildren(h('small', {}, `Kod z rejestru: ${code}`)); };
+    // Kod wpisany ręcznie jest ważniejszy; podmieniamy tylko pusty albo swój własny.
+    if (!b.postcode.trim() || b.postcode === fromRegister) put();
+    else proposal.replaceChildren(h('small', {}, `W rejestrze: ${code}`), button(`Wstaw ${code}`, put, 'btn quiet'));
+  }, down);
+  let fromRegister = '';
+
+  const town = field('Miejscowość', 'city', () => { city = null; cityFor = ''; which.replaceChildren(); streets.hide(); proposal.replaceChildren(); say(''); if (on()) codeAsk.soon(1200); });
+  town.querySelector('input')!.addEventListener('blur', () => { if (on()) cityAsk.soon(0); });
+  const street = field('Ulica', 'street', () => { written = ''; if (on()) { streetAsk.soon(); codeAsk.soon(1200); } else streets.hide(); });
+  const streets = combo(street, (v) => { written = v; edit({ street: v }); street.querySelector('input')!.value = v; streetAsk.stop(); codeAsk.soon(0); });
+  const house = field('Numer domu', 'house', () => { if (on()) codeAsk.soon(); }), post = field('Kod pocztowy', 'postcode', () => { fromRegister = ''; proposal.replaceChildren(); });
+  post.append(proposal);
+  const consent = hintsSwitch(), country = field('Państwo', 'country', () => refresh(), 'Tylko gdy inne niż Polska');
+  const refresh = () => { consent.hidden = abroad(now().country); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
+  const changed = () => { if (!town.isConnected) return removeEventListener(HINTS_EVENT, changed); refresh(); if (on()) codeAsk.soon(0); };
+  addEventListener(HINTS_EVENT, changed); refresh();
+  return [consent, h('div', { className: 'grid' }, h('div', {}, town, which), street, house, field('Numer lokalu', 'flat', () => { /* zostaje w przeglądarce */ }), post, country,
+    textField('Telefon', app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: 'Dobrowolny', key: 'me.phone' })), note];
+};

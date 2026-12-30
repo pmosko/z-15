@@ -1,9 +1,10 @@
 import type { GroupId } from '../groups';
+import { addressView } from './address';
 import { dateView, disabilityView, householdView, notesView, parentCareView, payerChangeView, sharedView } from './answers';
 import type { FieldView } from './context';
 import { rel1View, rel2View, spouseView } from './extra';
 import { payerView } from './payer';
-import { accountView, addressView, childView, meView, parentView } from './people';
+import { accountView, childView, meView, parentView } from './people';
 import { periodView } from './period';
 
 export type { FieldContext, FieldView } from './context';

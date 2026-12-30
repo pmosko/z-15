@@ -41,7 +41,7 @@ test('okienko nie zasłania części, której dotyczy, a ona jest zaznaczona', a
   for (const [w, h] of [[1280, 800], [1920, 1080], [900, 700]] as const) {
     await page.setViewportSize({ width: w, height: h }); await at(page, '#/'); await page.getByRole('button', { name: /^Ola/ }).click(); if (await dialog(page).count()) await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await first(page).fill('2027-01-07'); await next(page); const lefts = new Set<number>();
     for (const [n, key] of [[1, 'me.lastName'], [2, 'child.lastName'], [3, 'parent.received.no'], [3, 'decl.payer.yes'], [5, 'notes']] as const) {
-      await page.getByRole('button', { name: `Strona ${n}` }).click(); await field(page, key).click(); await expect(page.locator('.spot')).toBeVisible();
+      await page.getByRole('button', { name: `Strona ${n}`, exact: true }).click(); await field(page, key).click(); await expect(page.locator('.spot')).toBeVisible();
       const d = (await dialog(page).boundingBox())!, s = (await page.locator('.spot').boundingBox())!, f = (await field(page, key).boundingBox())!; lefts.add(Math.round(d.x));
       expect(d.x + d.width, `${w} ${key}`).toBeLessThanOrEqual(s.x + 1); expect(d.y).toBeGreaterThanOrEqual(0); expect(d.y + d.height).toBeLessThanOrEqual(h); expect(f.x).toBeGreaterThanOrEqual(s.x - 1); expect(f.x + f.width).toBeLessThanOrEqual(s.x + s.width + 1);
       await page.keyboard.press('Escape'); await expect(page.locator('.spot')).toHaveCount(0);
@@ -68,7 +68,7 @@ test('konto: suma kontrolna i nazwa banku', async ({ page }) => {
   await at(page, '#/dane/pracodawca'); await expect(page.locator('.judge')).toHaveText('✓ Numer poprawny'); await page.getByLabel('NIP pracodawcy').fill('1234567855'); await expect(page.locator('.judge')).toHaveText(/NIP: suma kontrolna/);
 });
 test('błędny PESEL jest na czerwono na druku, a „Pokaż” do niego prowadzi', async ({ page }) => {
-  await open(page, baseState({ children: [child({ identity: { pesel: '23333333333', birthDate: '', document: '' } })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2' }).click();
+  await open(page, baseState({ children: [child({ identity: { pesel: '23333333333', birthDate: '', document: '' } })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2', exact: true }).click();
   await expect(field(page, 'child.pesel')).toHaveClass(/wrong/); await expect(field(page, 'child.pesel')).toHaveAttribute('aria-label', /do poprawy/); await expect(page.locator('.said [data-group=shared]')).toContainText('czeka na PESEL dziecka');
   await page.locator('.said [data-group=shared]').click(); await expect(dialog(page).getByText(/wyliczymy sami, gdy PESEL/)).toBeVisible(); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Pokaż na druku: PESEL dziecka' }).click(); await dialog(page).getByLabel('PESEL', { exact: true }).fill(baseState().children[0]!.identity.pesel); await page.keyboard.press('Escape'); await expect(field(page, 'child.pesel')).not.toHaveClass(/wrong/); await expect(page.locator('.said [data-group=shared]')).toContainText('NIE'); expect(await gaps(page)).toEqual([]);
@@ -84,6 +84,6 @@ test('dymek przy przycisku: mysz i klawiatura, a w okienku nie jest ucięty', as
 });
 const last5 = async (page: import('@playwright/test').Page) => { await page.getByRole('button', { name: '+ Dodaj numer zwolnienia' }).focus(); await page.keyboard.press('Tab'); };
 test('przewijane okienko: nagłówek i „Gotowe” zawsze widać, pasek nie dotyka ramki', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 520 }); await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2' }).click(); await field(page, 'child.relationship').click(); const d = dialog(page), box = (await d.boundingBox())!, s = (await d.locator('.scroll').boundingBox())!;
+  await page.setViewportSize({ width: 1280, height: 520 }); await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2', exact: true }).click(); await field(page, 'child.relationship').click(); const d = dialog(page), box = (await d.boundingBox())!, s = (await d.locator('.scroll').boundingBox())!;
   expect(await d.locator('.scroll').evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true); expect(s.y - box.y).toBeGreaterThan(30); expect(box.y + box.height - (s.y + s.height)).toBeGreaterThan(40); await expect(d.getByRole('heading', { name: 'Dziecko' })).toBeInViewport(); await expect(d.getByRole('button', { name: 'Gotowe' })).toBeInViewport();
 });

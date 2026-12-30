@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { baseState, record } from '../helpers/state';
 import { at, dialog, first, menu, next, open, toForm } from './helpers';
 
-const ROUTES = ['#/', '#/wniosek/1', '#/dni', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/kopia', '#/dane/wyglad', '#/pomoc'];
+const ROUTES = ['#/', '#/wniosek/1', '#/dni', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/kopia', '#/ustawienia', '#/pomoc'];
 test('Wstecz wraca do poprzedniego ekranu, a fokus idzie na nagłówek', async ({ page }) => {
   await open(page, baseState()); await menu(page, 'Dane'); await expect(page.getByRole('heading', { level: 1, name: 'Ty' })).toBeFocused(); await expect(page).toHaveTitle('Ty · Z-15 w minutę');
   await menu(page, 'Jak to działa'); await page.goBack(); await expect(page.getByRole('heading', { level: 1, name: 'Ty' })).toBeVisible();
@@ -18,7 +18,7 @@ test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ 
   await page.reload(); await expect(now).toHaveAttribute('aria-label', 'Ciemny');
   expect(await page.evaluate(() => (window as unknown as { early: string }).early)).toBe('dark');
   await expect(page.locator('head > script[src$="motyw.js"]')).toHaveCount(1);
-  await at(page, '#/dane/wyglad'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme'); await expect(now).toHaveAttribute('aria-label', 'Jak w systemie');
+  await at(page, '#/ustawienia'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme'); await expect(now).toHaveAttribute('aria-label', 'Jak w systemie');
   expect(await page.evaluate(() => localStorage.getItem('z15.theme'))).toBeNull();
 });
 test('font jest z naszej strony', async ({ page }) => { await open(page, baseState()); expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.includes('Figtree') && f.status === 'loaded'); })).toBe(true); });

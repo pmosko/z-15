@@ -5,8 +5,8 @@ import { at, create, open, stored, toForm } from './helpers';
 test('H-11 żadne zapytanie nie wychodzi poza własny adres i nie niesie danych', async ({ page, context }) => {
   const seen: string[] = [];
   context.on('request', (r) => { seen.push(`${r.method()} ${r.url()} ${r.postData() ?? ''}`); });
-  await open(page, baseState()); await toForm(page, '2027-01-07'); for (const n of [1, 3, 4, 5]) await page.getByRole('button', { name: `Strona ${n}` }).click(); await create(page);
-  for (const h of ['#/dni', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/kopia', '#/dane/wyglad', '#/pomoc', '#/']) await at(page, h);
+  await open(page, baseState()); await toForm(page, '2027-01-07'); for (const n of [1, 3, 4, 5]) await page.getByRole('button', { name: `Strona ${n}`, exact: true }).click(); await create(page);
+  for (const h of ['#/dni', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/kopia', '#/ustawienia', '#/pomoc', '#/']) await at(page, h);
   expect(seen.length).toBeGreaterThan(3);
   for (const r of seen) expect(r).toMatch(/^GET (http:\/\/localhost:4173\/z-15\/[\w./-]*|blob:\S+|data:\S+)(\?\S*)? $/);
   expect(await context.cookies()).toEqual([]);

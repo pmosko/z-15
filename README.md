@@ -4,7 +4,7 @@ Strona, która wypełnia druk ZUS Z-15 (wniosek o zasiłek opiekuńczy) na dziec
 
 **Strona: <https://pmosko.github.io/z-15/>**
 
-- **Prywatnie:** dane zostają w przeglądarce. Strona nie łączy się z żadnym obcym adresem i nie ma analityki.
+- **Prywatnie:** dane zostają w przeglądarce. Nie ma analityki ani konta. Wyjątek: szukanie firmy (po kliknięciu) i podpowiedzi adresów (po włączeniu) pytają publiczne rejestry, wysyłając tylko wpisany tekst.
 - **Klikany druk:** widzisz gotowy wniosek i zmieniasz każde pole wprost na nim.
 - **Licznik dni:** pilnuje rocznego limitu rodziny i podpowiada, czy drugi rodzic brał zasiłek w tym roku.
 - **Ostrzeżenia zamiast blokad:** podpowiada, co może być nie tak, ale PDF zawsze powstaje.

@@ -12,7 +12,9 @@ import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
 import { hashOf, parseRoute, type Route } from './ui/router';
 import { STEPS, freshDate, loadSession, ready, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
+import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
+import { VERSION, commitUrl } from './ui/version';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
 import { themeSwitch } from './ui/themeSwitch';
@@ -26,9 +28,9 @@ let route: Route = parseRoute(location.hash), toastTimer = 0;
 const keep = (s: Session | null) => { app.session = s && sync(store.get(), s); saveSession(tabStorage, app.session); };
 const emit = () => [...listeners].forEach((f) => f());
 
-const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']]];
+const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']], ['Ustawienia', { page: 'settings' }, ['settings']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
-const theme = themeSwitch(() => { if (route.page === 'data') app.refresh(); });
+const theme = themeSwitch(() => { if (route.page === 'settings') app.refresh(); });
 
 const LEAVE = ['Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.'] as const;
 const KEEP: [string, boolean][] = [['Wróć do niedokończonego', false], ['Porzuć i zacznij nowy', true]];
@@ -72,7 +74,7 @@ const app: App = {
 function title(r: Route): string {
   if (r.page === 'data') return SECTION_NAMES[r.section];
   if (r.page === 'step') return r.step === 4 ? 'Druk' : `Krok ${r.step}`;
-  return { home: '', sign: 'Podpis', care: 'Dni opieki', help: 'Jak to działa' }[r.page];
+  return { home: '', sign: 'Podpis', care: 'Dni opieki', help: 'Jak to działa', settings: 'Ustawienia' }[r.page];
 }
 function render(moved: boolean) {
   listeners.clear(); closeDialogs();
@@ -93,6 +95,7 @@ function render(moved: boolean) {
   else if (route.page === 'sign') renderSign(box, app);
   else if (route.page === 'care') renderCare(box, app);
   else if (route.page === 'data') renderData(box, app, route.section);
+  else if (route.page === 'settings') renderSettings(box);
   else renderHelp(box);
   document.title = [title(route), 'Z-15 w minutę'].filter(Boolean).join(' · ');
   backup(); trouble();
@@ -130,8 +133,8 @@ const form = h('span', {}, 'Druk Z-15');
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link('Z-15 w minutę', '#/', 'brand'), h('nav', { 'aria-label': 'Główna' }, ...menu), theme)),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside('strona druku w ZUS', ZUS_PAGE)),
-    h('p', {}, 'Nieoficjalne narzędzie, niezwiązane z ZUS. Nic nie wysyła: dane zostają w Twojej przeglądarce. Ostrzeżenia pomagają, ale nie są poradą prawną.')),
+  h('footer', {}, h('p', {}, form, ' · ', outside('strona druku w ZUS', ZUS_PAGE), ' · Wersja ', VERSION.date, ' ', outside(VERSION.hash, commitUrl)),
+    h('p', {}, 'Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów, jeśli ich użyjesz. Ostrzeżenia pomagają, ale nie są poradą prawną.')),
   toast);
 try { render(false); } catch (e) {
   // Sesji, z którą strona nie umie się otworzyć, nie ma co ratować. Dane i historia są osobno.

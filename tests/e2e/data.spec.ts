@@ -16,7 +16,7 @@ test('zmiana rodzaju numeru czyści poprzedni', async ({ page }) => {
 test('F-02 bez małżonka i F-03 nieznany rodzic', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/ty'); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await at(page, '#/dane/dzieci'); await page.getByLabel('Drugi rodzic dziecka').selectOption('unknown');
   await menu(page, 'Start'); await toForm(page, '2027-01-07'); expect(await gaps(page)).toEqual([]); await expect(page.locator('.side [data-group=parentCare]')).toContainText('nie dotyczy');
-  await page.getByRole('button', { name: 'Strona 4' }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect((await create(page)).text).not.toContain('EWA');
+  await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect((await create(page)).text).not.toContain('EWA');
   expect((await stored(page)).applications[0]!.answers.checks).toEqual(expect.arrayContaining(['spouse.none', 'parent.unknown']));
 });
 test('H-05 H-06 eksport, pusta przeglądarka, import', async ({ page, browser }, info) => {

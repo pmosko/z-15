@@ -1,6 +1,7 @@
 import type { Payer } from '../../domain/types';
 import { choice, h, numberField, textField } from '../dom';
 import { judgeNip, judgePesel, judgeRegon } from '../judge';
+import { companySearch } from './companySearch';
 import { payerNow, type FieldView } from './context';
 
 const KINDS = [['nip', 'NIP'], ['regon', 'REGON'], ['pesel', 'PESEL'], ['document', 'Dokument']] as const;
@@ -22,6 +23,11 @@ export const payerView: FieldView = (c) => {
       : numberField(`${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, value, { nip: [3, 3, 2, 2], regon: [14], pesel: [11] }[kind], commit, { key, judge: { nip: judgeNip, regon: judgeRegon, pesel: judgePesel }[kind], hint: kind === 'nip' ? 'Jest na umowie i na pasku wypłaty' : undefined }));
   };
   draw();
+  const name = textField('Nazwa pracodawcy', p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: 'Pełna nazwa firmy albo imię i nazwisko' });
   const pick = choice<Kind>('Numer pracodawcy', [...KINDS] as [Kind, string][], kind, (v) => { kind = v; edit({ nip: '', regon: '', pesel: '', document: '', [v]: payerNow(c)[v] }); draw(); }, h('small', {}, 'Inny niż NIP tylko wtedy, gdy pracodawca go nie ma.'));
-  return [h('p', { className: 'lead' }, PAYER_NOTE), textField('Nazwa pracodawcy', p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: 'Pełna nazwa firmy albo imię i nazwisko' }), pick.el, box];
+  const found = companySearch((x) => {
+    kind = 'nip'; pick.set('nip'); edit({ name: x.name, nip: x.nip, regon: '', pesel: '', document: '' }); name.querySelector('input')!.value = x.name; draw();
+    if (!x.nip) box.querySelector('input')!.focus();
+  });
+  return [h('p', { className: 'lead' }, PAYER_NOTE), found, name, pick.el, box];
 };

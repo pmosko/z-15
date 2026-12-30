@@ -4,6 +4,7 @@ import { merge } from '../../store/transfer';
 import { today, type App } from '../app';
 import { button, confirmButton, h, textField } from '../dom';
 import { download } from '../pdf';
+import { setHints } from '../consent';
 import { THEME_KEY, setTheme } from '../theme';
 
 export const LAST_EXPORT = 'z15.lastExport';
@@ -11,12 +12,12 @@ export const wipeCard = (app: App) => h('section', { className: 'card' }, h('h2'
   confirmButton('Usuń wszystko', 'Tak, usuń wszystko', () => {
     app.store.clear();
     try { localStorage.removeItem(LAST_EXPORT); localStorage.removeItem(THEME_KEY); } catch { /* pamięć zablokowana */ }
-    setTheme('system'); app.setSession(null); app.refresh(); app.notify('Dane usunięte.');
+    setTheme('system'); setHints(false); app.setSession(null); app.refresh(); app.notify('Dane usunięte.');
   }));
 
 export function transferCard(app: App): HTMLElement {
   let out = '', inn = '';
-  const picker = h('input', { id: 'import', type: 'file', accept: '.z15,application/json' });
+  const chosen = h('small', {}, 'nie wybrano'), picker = h('input', { id: 'import', className: 'sr', type: 'file', accept: '.z15,application/json', onchange: () => { chosen.textContent = picker.files?.[0]?.name ?? 'nie wybrano'; } });
   const msg = h('p', { role: 'status', className: 'status' }), preview = h('div');
   const pass = (label: string, commit: (v: string) => void) => textField(label, '', commit, { type: 'password', autocomplete: 'new-password' });
   const importFile = async () => {
@@ -41,6 +42,6 @@ export function transferCard(app: App): HTMLElement {
         try { localStorage.setItem(LAST_EXPORT, today()); } catch { /* pamięć zablokowana */ }
         msg.textContent = 'Plik zapisany.';
       })()))),
-    h('div', { className: 'grid' }, h('div', { className: 'field' }, h('label', { htmlFor: 'import' }, 'Plik eksportu'), picker),
+    h('div', { className: 'grid' }, h('div', { className: 'field file' }, h('label', { htmlFor: 'import' }, 'Plik eksportu'), picker, h('label', { htmlFor: 'import', className: 'btn', 'aria-hidden': 'true' }, 'Wybierz plik'), chosen),
       pass('Hasło do pliku', (v) => { inn = v; }), h('div', { className: 'field end' }, button('Wczytaj plik', () => void importFile()))), msg, preview);
 }
