@@ -1,0 +1,17 @@
+name: Sprawdzenie druku ZUS (próba)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/form-check.yml']
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set +e
+          curl -sSL -m 60 -A "Mozilla/5.0" -o p.html -w "strona: %{http_code} %{size_download}\n" https://www.zus.pl/-/oswiadczenie-zus-z-15
+          link=$(grep -o '/documents/[^"]*Z-15_do[^"]*' p.html | head -1 | sed 's/&amp;/\&/g')
+          echo "link: $link"
+          curl -sSL -m 60 -A "Mozilla/5.0" -o f.pdf -w "plik: %{http_code} %{size_download}\n" "https://www.zus.pl$link"
+          sha256sum f.pdf; head -c 8 f.pdf
