@@ -85,10 +85,14 @@ export function limitCheck(s: State, d: Draft, exceptId: string | null = null): 
     const o = { exceptId };
     const mine = collect(s, year, o).me;
     // Dni u poprzedniego płatnika wpisane tylko na druku, nieobecne w historii.
-    const known = previousPayerDays(s, year), extra = zeroDays();
+    const known = previousPayerDays(s, year), extra = zeroDays(), typed = zeroDays();
     const drafts = [...active(s, o).map((r) => r.draft), d].filter((x) => x.previousPayerDays && x.payerChange === 'yes' && (x === d ? firstYear : yearOf(x.periods[0]?.from ?? '')) === year);
     for (const x of drafts) for (const r of ROWS) extra[r] = Math.max(extra[r], x.previousPayerDays![r] - known[r]);
-    const before = plus(usage(s, year, o).all, { rows: extra, total: sumDays(extra) });
+    if (year === firstYear && d.parentReceived === 'yes' && d.parentDays) {
+      const parent = usage(s, year, o).parent.rows;
+      for (const r of ROWS) typed[r] = Math.max(0, d.parentDays[r] - parent[r]);
+    }
+    const before = plus(usage(s, year, o).all, { rows: extra, total: sumDays(extra) }, { rows: typed, total: sumDays(typed) });
     const fresh = days.filter((x) => yearOf(x.day) === year && !(x.row && mine.has(x.day, x.row)));
     const already = days.filter((x) => yearOf(x.day) === year && x.row && mine.has(x.day, x.row)).length;
     const a = allocate(before, fresh.map((x) => x.row), fresh.map((x) => mine.has(x.day)));

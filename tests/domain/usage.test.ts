@@ -66,3 +66,8 @@ test('nowy wniosek na drugie dziecko w te same dni nie zużywa sumy drugi raz (i
   const s = baseState({ applications: [record({ childId: 'jan', periods: p })], manual: [manual({ days: { a: 55, b: 0, c: 0 } })] });
   expect(limitCheck(s, draft({ periods: p }))[0]).toEqual({ year: 2027, usedBefore: 60, accepted: 5, over: 0, ceiling: 60 });
 });
+test('dni drugiego rodzica wpisane tylko w tym wniosku też zużywają limit', () => {
+  const d = draft({ periods: [period('2027-03-01', '2027-03-05')], date: '2027-03-05', parentReceived: 'yes', parentDays: { a: 58, b: 0, c: 0 } });
+  expect(limitCheck(baseState(), d)[0]).toMatchObject({ usedBefore: 58, accepted: 2, over: 3 });
+  expect(limitCheck(baseState({ manual: [manual({ days: { a: 50, b: 0, c: 0 } })] }), d)[0]).toMatchObject({ usedBefore: 58 });
+});

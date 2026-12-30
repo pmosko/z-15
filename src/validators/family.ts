@@ -17,7 +17,7 @@ const parent: Validator = ({ state, draft, full, child }) => {
   const p = state.parents.find((x) => x.id === child.otherParentId);
   if (!p || !p.firstName.trim() || !p.lastName.trim()) return [warn('parent-incomplete', 'parent.firstName', 'Brakuje danych drugiego rodzica. Wpisz to, co znasz. „Nieznany” zaznacz tylko wtedy, gdy to prawda.')];
   const out = [], known = suggestedParentDays(state, draft), days = full.parentDays!;
-  const changed = full.parentReceived === 'yes' ? ROWS.some((r) => days[r] !== known[r]) && sumDays(days) > 0 && sumDays(known) > 0 : sumDays(known) > 0;
+  const changed = full.parentReceived === 'yes' ? ROWS.some((r) => days[r] !== known[r]) && sumDays(days) > 0 : sumDays(known) > 0;
   if (changed) out.push(warn('parent-mismatch', 'parent.received.yes', `Odpowiedź o drugim rodzicu różni się od wpisów w historii (${plural(sumDays(known))}).`));
   if (full.parentReceived === 'yes' && sumDays(days) === 0) out.push(warn('parent-days', 'parent.received.yes', 'Zaznaczono, że drugi rodzic brał zasiłek, ale nie podano liczby dni.'));
   const year = usage({ ...state, applications: [], manual: state.manual.filter((m) => m.who === 'parent' && m.personId === p.id) }, careYear(draft)).parent.total;

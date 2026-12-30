@@ -73,6 +73,7 @@ const pairs: [string, string, Args, Args][] = [
   ['E-13 zmiana płatnika bez dni', 'previous-payer-days', [{}, { payerChange: 'yes' }], [{}, { payerChange: 'yes', previousPayerDays: { a: 1, b: 0, c: 0 } }]],
   ['E-17 inne orzeczenie niż poprzednio', 'disability-changed', [{}, { disability: 'yes' }], [{ children: [child({ lastDisabilityAnswer: null })] }, { disability: 'yes' }]],
   ['F-12 odpowiedź wbrew wpisom', 'parent-mismatch', [{ manual: [manual({ days: { a: 3, b: 0, c: 0 } })] }, { parentReceived: 'no' }], [{ manual: [manual({ days: { a: 3, b: 0, c: 0 } })] }]],
+  ['F-12 dni, których nie ma w historii', 'parent-mismatch', [{}, { parentReceived: 'yes', parentDays: { a: 2, b: 0, c: 0 } }], [{}, { parentReceived: 'yes' }]],
   ['F-13 TAK bez dni', 'parent-days', [{}, { parentReceived: 'yes' }], [{}, { parentReceived: 'yes', parentDays: { a: 1, b: 0, c: 0 } }]],
   ['F-16 dni po dacie wniosku', 'parent-pending', [{ manual: [manual({ period: period('2027-01-20') })] }], [{ manual: [manual({ period: period('2027-01-04') })] }]],
   ['F-20 brak rodzica', 'parent-incomplete', [{ children: [child({ otherParentId: null })] }], [{ children: [child({ otherParentUnknown: true, otherParentId: null })] }]],
