@@ -11,15 +11,18 @@ const CHECKS = [
 ];
 const bad = [];
 for (const [name, url, ok] of CHECKS) {
-  let why = '';
+  let why = '', offline = false;
   for (let i = 0; i < 3; i++) {
     try {
+      offline = false;
       const r = await fetch(url, { headers: { origin: 'https://pmosko.github.io', accept: 'application/json' }, signal: AbortSignal.timeout(30_000) }), cors = r.headers.get('access-control-allow-origin');
       why = !r.ok ? `HTTP ${r.status}` : !['*', 'https://pmosko.github.io'].includes(cors) ? `rejestr nie wpuszcza zapytań ze strony (CORS: ${cors})` : ok(await r.json()) ? '' : 'inny kształt odpowiedzi';
-    } catch (e) { why = e.message; }
+    } catch (e) { why = e.message; offline = e.message === 'fetch failed' || e.name === 'TimeoutError'; }
     if (!why) break;
     await new Promise((d) => setTimeout(d, 4000 * (i + 1)));
   }
+  // GUGiK nie odpowiada serwerom GitHuba (sprawdzone 31.12.2026), a z przeglądarki w Polsce działa, więc sam brak połączenia to nie awaria.
+  if (offline && name.startsWith('GUGiK')) { console.log(`– ${name}: niedostępne z tego serwera, pomijam`); continue; }
   console.log(why ? `✗ ${name}: ${why}` : `✓ ${name}`);
   if (why) bad.push(`- ${name}: ${why}`);
 }

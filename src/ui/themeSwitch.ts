@@ -8,10 +8,13 @@ const ICONS: Record<Theme, [tag: string, attrs: Record<string, string>][]> = {
   system: [['circle', { cx: '12', cy: '12', r: '8.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }], ['path', { d: 'M12 3.5a8.5 8.5 0 0 1 0 17z', fill: 'currentColor' }]],
   dark: [['path', { d: 'M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7z', fill: 'currentColor' }]],
 };
-function icon(t: Theme): SVGElement {
+function icon(t: Theme): SVGElement { return draw(ICONS[t]); }
+const TEETH = Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, p = (r: number) => `${(12 + r * Math.cos(a)).toFixed(1)} ${(12 + r * Math.sin(a)).toFixed(1)}`; return `M${p(7)}L${p(10)}`; }).join('');
+export const gear = () => draw([['circle', { cx: '12', cy: '12', r: '5.6', fill: 'none', stroke: 'currentColor', 'stroke-width': '3' }], ['path', { d: TEETH, stroke: 'currentColor', 'stroke-width': '3.2', 'stroke-linecap': 'butt' }]]);
+function draw(parts: [tag: string, attrs: Record<string, string>][]): SVGElement {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-  for (const [tag, attrs] of ICONS[t]) { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); svg.append(el); }
+  for (const [tag, attrs] of parts) { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); svg.append(el); }
   return svg;
 }
 export function themeSwitch(changed: () => void): HTMLElement {

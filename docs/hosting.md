@@ -35,7 +35,7 @@ To samo zadanie pobiera z NBP wykaz numerów rozliczeniowych, z którego strona 
 
 ### Rejestry firm i adresów
 
-To samo zadanie pyta GUGiK, GLEIF, KRS i wykaz VAT o znane przykłady. Gdy któryś odpowiada inaczej albo przestaje wpuszczać zapytania ze stron, zakłada zgłoszenie. Ręcznie: `node scripts/check-registers.mjs`.
+To samo zadanie pyta GUGiK, GLEIF, KRS i wykaz VAT o znane przykłady. Gdy któryś odpowiada inaczej albo przestaje wpuszczać zapytania ze stron, zakłada zgłoszenie. GUGiK nie odpowiada serwerom GitHuba, więc jego trzeba sprawdzić samemu, z komputera w Polsce: `node scripts/check-registers.mjs`.
 
 ### Gdy ZUS zmieni druk
 

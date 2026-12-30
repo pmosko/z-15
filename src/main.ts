@@ -17,7 +17,7 @@ import { renderSign } from './ui/sign';
 import { VERSION, commitUrl } from './ui/version';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
-import { themeSwitch } from './ui/themeSwitch';
+import { gear, themeSwitch } from './ui/themeSwitch';
 
 const reach = (get: () => Storage) => { try { return get(); } catch { return null; } };
 const storage = reach(() => window.localStorage), tabStorage = reach(() => window.sessionStorage);
@@ -30,6 +30,8 @@ const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']], ['Ustawienia', { page: 'settings' }, ['settings']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
+// Na telefonie pięć napisów nie mieści się w jednej linii, więc ustawienia mają tam samą ikonę.
+menu.at(-1)!.replaceChildren(h('span', {}, 'Ustawienia'), gear()); menu.at(-1)!.setAttribute('aria-label', 'Ustawienia'); menu.at(-1)!.className = 'gear';
 const theme = themeSwitch(() => { if (route.page === 'settings') app.refresh(); });
 
 const LEAVE = ['Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.'] as const;
