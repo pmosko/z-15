@@ -19,3 +19,34 @@ export interface Child extends Person {
   lastDisabilityAnswer: YesNo | null;
 }
 export interface Payer { nip: string; regon: string; pesel: string; document: string; name: string }
+
+/** Gotowe wpisy na druk; klucze z pola-z15.json. */
+export type FieldKey = string;
+export interface FormAnswers { text: Record<FieldKey, string>; checks: FieldKey[] }
+
+export interface Draft {
+  childId: string; periods: Period[]; kind: CareKind; date: IsoDate;
+  household: YesNo | null; householdDays: string;
+  shared: YesNo | null;
+  payerChange: 'unchanged' | 'no' | 'yes' | null; previousPayerDays: RowDays;
+  disability: YesNo | null;
+  parentReceived: YesNo | null; parentDays: RowDays | null; // null = weź z wpisów
+  notes: string;
+}
+export interface ApplicationRecord {
+  id: string; draft: Draft; payer: Payer; childBirthDate: IsoDate | null; childName: string;
+  answers: FormAnswers; createdAt: string; replacedBy: string | null;
+}
+export interface ManualEntry {
+  id: string; who: 'me' | 'parent' | 'other'; personId: string | null; label: string; year: number;
+  days: RowDays;                      // używane, gdy nie ma okresu
+  period: Period | null; row: Row;    // okres w całości w jednym wierszu
+  lastDay: IsoDate | null; atPreviousPayer: boolean;
+}
+export interface State {
+  version: 1; applicant: Applicant; payer: Payer; parents: Person[]; children: Child[];
+  applications: ApplicationRecord[]; manual: ManualEntry[];
+  payerChange: { year: number; answer: 'no' | 'yes' } | null;
+}
+export interface Used { rows: RowDays; total: number } // total = różne dni, może być < sumy wierszy
+export interface Usage { me: Used; parent: Used; other: Used; all: Used }
