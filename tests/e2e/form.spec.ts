@@ -40,7 +40,7 @@ async function change(page: Page, key: string): Promise<string> {
   const label = { firstName: 'Imię', lastName: 'Nazwisko', relationship: 'Stopień pokrewieństwa', street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon', caregiverRelation: 'Kto się opiekował?', caredRelation: 'Kim się opiekował?' }[name]!;
   return put(label, name === 'postcode' ? '11-111' : 'zmiana');
 }
-for (const n of [1, 2, 3, 4, 5]) test(`każde pole ze strony ${n} da się zmienić w okienku`, async ({ page }) => {
+for (const n of [1, 2, 3, 4, 5]) test(`H-20 każde pole ze strony ${n} da się zmienić w okienku`, async ({ page }) => {
   test.setTimeout(120_000); await open(page, stranger()); await toForm(page, '2027-01-07');
   for (const f of FIELDS.filter((x) => x.page === n)) {
     await openField(page, f.key); const want = await change(page, f.key); await done(page);
@@ -48,7 +48,7 @@ for (const n of [1, 2, 3, 4, 5]) test(`każde pole ze strony ${n} da się zmieni
   }
 });
 
-test('podgląd równa się PDF, także przy za długim tekście i dziwnym znaku', async ({ page }) => {
+test('H-21 podgląd równa się PDF, także przy za długim tekście i dziwnym znaku', async ({ page }) => {
   await open(page, baseState({ payer: { ...baseState().payer, name: 'BARDZO DŁUGA NAZWA '.repeat(12) }, applicant: { ...baseState().applicant, lastName: 'Kowalski語' } })); await toForm(page, '2027-01-07', '2027-01-08');
   await expect(page.locator('[data-code=text-too-long]')).toBeVisible(); await expect(page.locator('[data-code=glyph-missing]')).toBeVisible();
   const seen: string[] = [];

@@ -26,6 +26,7 @@ a { color: var(--link); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .between { justify-content: space-between; }
 .split { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: 14rem minmax(0, 1fr); align-items: start; }
 .sections { display: grid; gap: .15rem; } .sections a[aria-current] { background: var(--card); font-weight: 700; } .part { margin-top: 1rem; }
+.two .card { align-content: start; } .split .btn { justify-self: start; }
 .two { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
 .start { display: grid; gap: 2rem 3.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: center; }
 .pitch { display: grid; gap: 1.1rem; } .pitch h1 { font-size: clamp(2rem, 5.5vw, 3.1rem); line-height: 1.08; } .pitch .big { font-size: 1.15rem; color: var(--muted); }

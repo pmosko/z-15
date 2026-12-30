@@ -222,6 +222,14 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-13 | Telefon | ta sama ścieżka co H-01 | E Rę | M |
 | H-14 | PDF w Adobe Readerze, wydruk, podpis elektroniczny | czytelny, 5 stron, podpis się udaje | Rę | M |
 | H-15 | ZUS zmienił druk | automat zgłasza różnicę pól | R | M |
+| H-19 | Pierwsza wizyta | bez pytania o dane osobowe, od razu dni | E | M |
+| H-20 | Każde pole druku kliknięte na ekranie | otwiera się okienko i zmienia właśnie to pole | E | M |
+| H-21 | Podgląd a PDF | ten sam tekst, także ucięty lub ze znakiem zapytania | E | M |
+| H-22 | Odświeżenie w trakcie wniosku albo poprawki | nic nie ginie, dni liczą się raz | E | M |
+| H-23 | Nowy wniosek przy niedokończonym | pytanie, czy go porzucić | E | M |
+| H-24 | Motyw jasny, ciemny, jak w systemie | zapamiętany, bez mignięcia | E | M |
+| H-25 | Sama klawiatura | od pulpitu do PDF | E | M |
+| H-26 | Telefon: podgląd druku | lista części, powiększenie, nic nie wystaje | E | M |
 
 ## Przypomnienia po utworzeniu PDF
 

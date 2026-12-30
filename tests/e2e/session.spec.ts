@@ -3,7 +3,7 @@ import { NIP, NIP2, PESEL, baseState, child, period, record } from '../helpers/s
 import { at, create, createButton, dialog, field, first, last, menu, open, openPart, setPeriod, stored, toForm, next } from './helpers';
 
 const slot = (p: Parameters<typeof stored>[0]) => p.evaluate(() => sessionStorage.getItem('z15.session'));
-test('odświeżenie w trakcie wniosku zachowuje dni i odpowiedzi', async ({ page }) => {
+test('H-22 odświeżenie w trakcie wniosku zachowuje dni i odpowiedzi', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07', '2027-01-08'); await openPart(page, 'household'); await dialog(page).getByRole('radio', { name: 'Tak' }).check();
   await page.reload(); await expect(field(page, 'decl.household.yes').or(field(page, 'period')).first()).toBeAttached();
   await page.getByRole('button', { name: 'Strona 2' }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027–08.01.2027'); await page.getByRole('button', { name: 'Strona 3' }).click(); await expect(field(page, 'decl.household.yes')).toHaveText('✕');
@@ -26,7 +26,7 @@ test('PDF, start, nowy wniosek: drugi wpis', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-04'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click(); expect(await slot(page)).toBeNull();
   await toForm(page, '2027-01-05'); await create(page); expect((await stored(page)).applications).toHaveLength(2);
 });
-test('nowy wniosek przy niedokończonym pyta, czy go porzucić', async ({ page }) => {
+test('H-23 nowy wniosek przy niedokończonym pyta, czy go porzucić', async ({ page }) => {
   await open(page, baseState({ applications: [record({ periods: [period('2027-01-04')] })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07');
   await menu(page, 'Start'); await expect(page.getByText('Niedokończony wniosek')).toBeVisible();
   for (const start of [() => page.getByRole('button', { name: /^Ola/ }).click(), () => page.getByRole('button', { name: 'Popraw' }).click(), async () => { await menu(page, 'Dni opieki'); await page.getByRole('button', { name: 'Użyj ponownie' }).click(); }]) {

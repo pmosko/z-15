@@ -11,7 +11,7 @@ test('nieznany adres i kroki bez wniosku otwierają start', async ({ page }) => 
   await open(page, baseState());
   for (const h of ['#/wniosek/2', '#/wniosek/4', '#/podpis', '#/cokolwiek']) { await page.evaluate((x) => { location.hash = x; }, h); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); }
 });
-test('motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ page }) => {
+test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' }); await open(page, baseState());
   await page.getByRole('button', { name: 'Włącz ciemny motyw' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.addInitScript(() => { new MutationObserver((_m, o) => { if (document.querySelector('#app > *')) { (window as unknown as { early: string }).early = document.documentElement.dataset.theme ?? 'brak'; o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
