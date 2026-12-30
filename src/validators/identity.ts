@@ -16,16 +16,16 @@ const people: Validator = ({ state, child }) => {
 };
 const payer: Validator = ({ state: { payer: p } }) => {
   const [nip, regon, pesel] = [digits(p.nip), digits(p.regon), digits(p.pesel)];
-  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, `${n} płatnika: suma kontrolna się nie zgadza.`)];
+  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, `${n} pracodawcy: suma kontrolna się nie zgadza.`)];
   if (nip) return isValidNip(nip) ? [] : bad('nip', 'NIP');
   if (regon) return isValidRegon(regon) ? [] : bad('regon', 'REGON');
   if (pesel) return isValidPesel(pesel) ? [] : bad('pesel', 'PESEL');
-  return p.document.trim() ? [] : [warn('identity-missing', 'payer.nip', 'Brakuje NIP-u płatnika (albo REGON-u, numeru PESEL lub dokumentu).')];
+  return p.document.trim() ? [] : [warn('identity-missing', 'payer.nip', 'Brakuje NIP-u pracodawcy (albo REGON-u, numeru PESEL lub dokumentu).')];
 };
 const account: Validator = ({ state: { applicant } }) => {
   const raw = applicant.account.replace(/[\s\u00A0]/g, ''), d = digits(raw);
   if (!raw) return [info('no-account', 'account', 'Nie podano konta. Jeśli zasiłek wypłaca ZUS, przyjdzie przekazem pocztowym.')];
-  if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', 'Druk mieści tylko polski numer konta (26 cyfr). Ustal z płatnikiem, jak podać konto zagraniczne.')];
+  if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', 'Druk mieści tylko polski numer konta (26 cyfr). Ustal z pracodawcą, jak podać konto zagraniczne.')];
   if (isZusContributionAccount(d)) return [warn('zus-account', 'account', 'To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.')];
   return isValidNrb(d) ? [] : [warn('checksum', 'account', 'Numer konta: suma kontrolna się nie zgadza.')];
 };
@@ -33,7 +33,7 @@ const address: Validator = ({ state: { applicant }, answers }) =>
   !answers.text['me.country'] && applicant.address.postcode.trim() && !/^\d{2}-\d{3}$/.test(applicant.address.postcode.trim())
     ? [warn('postcode', 'me.postcode', 'Kod pocztowy powinien mieć postać 00-000.')] : [];
 
-const REQUIRED: [string, string][] = [['me.firstName', 'Twoje imię'], ['me.lastName', 'Twoje nazwisko'], ['me.house', 'numer domu'], ['me.postcode', 'kod pocztowy'], ['me.city', 'miejscowość'], ['payer.name', 'nazwa płatnika'], ['child.firstName', 'imię dziecka'], ['child.lastName', 'nazwisko dziecka']];
+const REQUIRED: [string, string][] = [['me.firstName', 'Twoje imię'], ['me.lastName', 'Twoje nazwisko'], ['me.house', 'numer domu'], ['me.postcode', 'kod pocztowy'], ['me.city', 'miejscowość'], ['payer.name', 'nazwa pracodawcy'], ['child.firstName', 'imię dziecka'], ['child.lastName', 'nazwisko dziecka']];
 const missing: Validator = ({ answers, child }) => [
   ...(child ? [] : [warn('child-missing', null, 'Nie wybrano dziecka.')]),
   ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, `Puste pole: ${n}.`)),

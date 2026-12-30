@@ -33,13 +33,20 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, near: 
   const marks = () => markFields(body, check(app), false);
   off.push(app.live(marks)); marks();
   show(d, () => { off.forEach((f) => f()); if (d.returnValue !== 'route') back(); });
-  const own = focusKey && [...body.querySelectorAll<HTMLElement>('[data-key]')].find((x) => x.dataset.key === focusKey || focusKey.startsWith(`${x.dataset.key}.`));
+  const own = focusKey && [...body.querySelectorAll<HTMLElement>('[data-key]')].reduce<HTMLElement | null>((best, x) => (x.dataset.key === focusKey ? x : best ?? (focusKey.startsWith(`${x.dataset.key}.`) ? x : null)), null);
   ((own || body).querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? body.querySelector<HTMLElement>('input, textarea'))?.focus();
-  if (near && matchMedia('(min-width: 720px)').matches) {
-    // Pod klikniętym polem, nad nim albo obok, żeby było widać, co się zmienia.
-    const box = d.getBoundingClientRect(), below = near.bottom + 8, above = near.top - box.height - 8;
-    const fits = below + box.height < innerHeight - 8 || above > 8, beside = near.left - box.width - 12 > 8 ? near.left - box.width - 12 : near.right + box.width + 20 < innerWidth ? near.right + 12 : null;
-    d.style.margin = '0'; d.style.left = `${!fits && beside !== null ? beside : Math.max(16, Math.min(near.left, innerWidth - box.width - 16))}px`;
-    d.style.top = `${below + box.height < innerHeight - 8 ? below : above > 8 ? above : Math.max(8, Math.min(near.top - 80, innerHeight - box.height - 8))}px`;
+  if (near) {
+    // Okienko rośnie po odpowiedzi „Tak”, więc ustawiamy je po każdej zmianie wysokości.
+    const watch = new ResizeObserver(() => place(d, near));
+    watch.observe(d); off.push(() => watch.disconnect()); place(d, near);
   }
+}
+/** Pod klikniętym polem, nad nim albo obok, żeby było widać, co się zmienia. Na telefonie okienko leży na dole. */
+function place(d: HTMLDialogElement, near: DOMRect) {
+  if (!matchMedia('(min-width: 720px)').matches) { d.style.margin = d.style.left = d.style.top = ''; return; }
+  const { width, height } = d.getBoundingClientRect(), below = near.bottom + 8, above = near.top - height - 8, right = innerWidth - width - 16, lowest = innerHeight - height - 8;
+  const fits = below <= lowest || above >= 8, left = near.left - width - 12, after = near.right + 12;
+  const x = fits ? near.left : left >= 8 ? left : after <= right ? after : near.left;
+  d.style.margin = '0'; d.style.left = `${Math.max(16, Math.min(x, right))}px`;
+  d.style.top = `${Math.max(8, below <= lowest ? below : above >= 8 ? above : Math.min(near.top - 80, lowest))}px`;
 }

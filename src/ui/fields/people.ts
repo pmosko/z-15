@@ -46,7 +46,7 @@ export const parentView: FieldView = (c) => {
   const box = h('div', { className: 'stack' });
   let adding = false;
   const draw = () => {
-    const s = state(c), child = childNow(c), known = s.parents.filter((p) => p.firstName || p.lastName || p.id === child?.otherParentId), one = parentNow(c);
+    const s = state(c), child = childNow(c), known = s.parents.filter((p) => p.firstName || p.lastName || p.id === child?.otherParentId), one = parentNow(c) ?? (!child && s.parents.length === 1 ? s.parents[0] : undefined); // nowe dziecko dostanie jedynego znanego rodzica
     const value = child?.otherParentUnknown ? 'unknown' : adding ? 'new' : one?.id ?? (known.length ? null : 'new');
     const options: [string, string][] = [...known.map((p) => [p.id, p.firstName || 'osoba bez imienia'] as [string, string]), ['new', known.length ? 'Inna osoba' : 'Podam dane'], ['unknown', 'Nieznany']];
     const pick = choice('Drugi rodzic dziecka', options, value, (v) => {

@@ -6,7 +6,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 Figtr
 .bar-in, main, #app > .note, footer { width: 100%; max-width: 70rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
 main.wide, main.wide ~ footer, #app:has(main.wide) .bar-in { max-width: 84rem; } .nowrap { white-space: nowrap; }
 .bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 2rem; padding-block: .6rem; }
-.brand { font-size: 1.25rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.25rem; font-weight: 700; color: var(--ink); text-decoration: none; }
 nav[aria-label="Główna"] { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1; }
 nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .85rem; border-radius: .5rem; color: var(--ink); text-decoration: none; font-weight: 500; }
 nav a:hover { background: var(--soft); }

@@ -38,7 +38,7 @@ const household: Validator = ({ full, birth, days }) => {
 const answers: Validator = ({ full, state, child }) => {
   const q: [string, boolean, string][] = [
     ['child.disability.yes', full.disability === null, 'orzeczenie o niepełnosprawności dziecka'], ['decl.household.yes', full.household === null, 'czy domownik może zapewnić opiekę'],
-    ['decl.shared.yes', full.shared === null && !!child, 'wspólne gospodarstwo'], ['decl.payer.yes', full.payerChange === null, 'zmiana płatnika'],
+    ['decl.shared.yes', full.shared === null && !!child, 'wspólne gospodarstwo'], ['decl.payer.yes', full.payerChange === null, 'zmiana pracodawcy'],
     ['parent.received.yes', full.parentReceived === null && !!child && !child.otherParentUnknown && state.parents.some((p) => p.id === child.otherParentId), 'zasiłek drugiego rodzica'],
   ];
   return q.filter(([, empty]) => empty).map(([k, , n]) => warn('answer-missing', k, `Brak odpowiedzi: ${n}.`));

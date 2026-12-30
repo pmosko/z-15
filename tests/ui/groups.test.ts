@@ -8,6 +8,7 @@ test('każde z 90 pól należy do dokładnie jednej grupy na swojej stronie', ()
   for (const f of FIELDS) expect(groupOf(f.key).page, f.key).toBe(f.page);
 });
 test('grupy idą w kolejności druku', () => expect(GROUPS.map((g) => g.page)).toEqual([...GROUPS.map((g) => g.page)].sort()));
+test('pola w grupie idą tak, jak czyta się druk', () => { expect(groupOf('me.street').keys).toEqual(['me.street', 'me.house', 'me.flat', 'me.postcode', 'me.city', 'me.country', 'me.phone']); expect(groupOf('child.pesel').keys.slice(2, 5)).toEqual(['child.firstName', 'child.lastName', 'child.birthDate']); });
 test('gdzie zapisuje się zmiana', () => {
   const data = 'Zmieni się też w Twoich danych', draft = 'Tylko w tym wniosku';
   for (const f of FIELDS) {

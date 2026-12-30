@@ -50,11 +50,12 @@ export const payerChangeView: FieldView = (c) => {
   return [q.el, days];
 };
 export const parentCareView: FieldView = (c) => {
-  const days = h('div'), none = h('p', { className: 'muted' }, 'To pytanie dotyczy drugiego rodzica. Najpierw podaj, kto nim jest.');
+  const days = h('div'), none = h('p', { className: 'muted' });
   const q = choice('Czy zasiłek opiekuńczy był wypłacony drugiemu rodzicowi?', YES_NO, null, (v) => c.app.setDraft({ parentReceived: v, parentDays: v === 'no' ? zeroDays() : null }), null, 'parent.received');
   c.live(() => {
     const { s, d } = resolved(c), child = childOf(s, d), p = parentNow(c), own = draftOf(c).parentDays;
-    q.el.hidden = !p; none.hidden = !!p || !!child?.otherParentUnknown;
+    q.el.hidden = !p; none.hidden = !!p;
+    none.textContent = child?.otherParentUnknown ? 'Drugi rodzic jest nieznany, więc druk nie pyta o jego zasiłek.' : 'To pytanie dotyczy drugiego rodzica. Najpierw podaj, kto nim jest.';
     if (p) q.el.querySelector('legend')!.textContent = `Czy w ${careYear(d)} r. zasiłek opiekuńczy był wypłacony drugiemu rodzicowi${p.firstName ? ` (${p.firstName})` : ''}?`;
     q.set(d.parentReceived);
     toggleDays(days, !!p && d.parentReceived === 'yes', () => daysInputs(d.parentDays ?? zeroDays(), (v) => c.app.setDraft({ parentReceived: 'yes', parentDays: v }), 'Drugi rodzic', 'parent'), JSON.stringify(own === null ? d.parentDays : 'własne'));

@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test';
+import { ACCOUNT, NIP, PESEL, baseState, child } from '../helpers/state';
+import { makePesel } from '../helpers/ids';
+import { answer, create, createButton, dialog, field, first, fits, gaps, last, menu, next, open, openPart, setPeriod, stored } from './helpers';
+
+const DISABILITY = /orzeczenie o znacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
+const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const fill = async (page: Page, name: string, values: [string, string][]) => { for (const [l, v] of values) await card(page, name).getByLabel(l, { exact: true }).fill(v); };
+
+test('na starcie nie ma pytania o dane osobowe', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dziecko chore? Wniosek Z-15 zrobisz tutaj'); await expect(page.getByText('Nic nie wysyłamy.')).toBeVisible(); await expect(page.getByRole('link', { name: 'Mam już dane, wczytaj plik' })).toBeVisible();
+  await expect(first(page)).toBeVisible(); await expect(last(page)).toBeVisible();
+  for (const l of ['Imię', 'Nazwisko', 'PESEL', 'NIP pracodawcy', 'Nazwa pracodawcy']) await expect(page.getByLabel(l, { exact: true })).toHaveCount(0);
+});
+test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
+  await open(page); await first(page).fill('2027-01-07'); await expect(page.getByText('Wybrane dni: 1')).toBeVisible(); await next(page);
+  await expect(page.getByText('Krok 2 z 4')).toBeVisible();
+  await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola], ['Stopień pokrewieństwa', 'córka']]);
+  await answer(page, DISABILITY, 'Nie').check(); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]);
+  await expect(answer(page, PARENT, 'Nie')).toBeChecked(); expect(await fits(page)).toBe(true); await next(page);
+  await expect(page.getByText('Krok 3 z 4')).toBeVisible();
+  await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]);
+  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await page.getByRole('radio', { name: 'Tak: Ewa' }).check(); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page);
+  await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await expect(createButton(page)).toHaveText('Pobierz PDF');
+  const pdf = await create(page);
+  expect(pdf.name).toBe('20270107_Z-15_OLA.pdf'); expect(pdf.pages).toBe(5);
+  for (const t of ['KOWALSKI', 'EWA', 'OLA', 'CÓRKA', '07.01.2027', 'FIRMA TESTOWA']) expect(pdf.text).toContain(t);
+  const s = await stored(page); expect(s.children).toHaveLength(1); expect(s.parents).toHaveLength(1); expect(s.applicant.spouseId).toBe(s.parents[0]!.id);
+});
+test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
+  await open(page); await next(page); expect((await page.evaluate(() => localStorage.getItem('z15.state')))).toBeNull();
+  await expect(page.locator('.need')).toHaveCount(0); await next(page); await next(page);
+  expect(await gaps(page)).toEqual(['me', 'address', 'payer', 'period', 'child', 'disability']);
+  await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(card(page, 'Twoje dane').getByText('Uzupełnij albo zostaw do sprawdzenia na druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
+  await next(page); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
+});
+test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
+  await open(page); await first(page).fill('2027-01-07'); await next(page); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
+  await expect(box.locator('.need')).toHaveCount(0); await box.getByLabel('Stopień pokrewieństwa').fill('syn'); await expect(box.locator('.need')).toHaveText([/suma kontrolna/]);
+});
+test('nowe dziecko: dni, dziecko, druk', async ({ page }) => {
+  await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Krok 1 z 3')).toBeVisible(); await setPeriod(page, '2027-01-07'); await next(page);
+  await fill(page, 'Dziecko', [['Imię', 'Jan'], ['PESEL', PESEL.jan], ['Stopień pokrewieństwa', 'syn']]); await expect(page.getByRole('radio', { name: 'Ewa', exact: true })).toBeChecked(); await answer(page, DISABILITY, 'Nie').check(); await next(page);
+  const pdf = await create(page); expect(pdf.name).toContain('JAN'); const s = await stored(page); expect(s.children.map((c) => [c.firstName, c.lastName, c.otherParentId])).toEqual([['Ola', 'Kowalska', 'ewa'], ['Jan', 'Kowalski', 'ewa']]);
+});
+test('H-02 E-16 kolejny wniosek: wystarczą dni', async ({ page }) => {
+  await open(page, baseState({ children: [child({ lastDisabilityAnswer: 'yes' })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await expect(page.getByText('Krok 1 z 2')).toBeVisible(); await setPeriod(page, '2027-01-07', '2027-01-08'); await next(page);
+  expect(await gaps(page)).toEqual([]); await expect(page.locator('.side [data-group=disability]')).toContainText('TAK'); await create(page); expect((await stored(page)).applications).toHaveLength(1);
+});
+test('ostatni dzień idzie za pierwszym, drugi okres osobno', async ({ page }) => {
+  await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await expect(last(page)).toHaveValue('2027-01-07');
+  await page.getByRole('button', { name: '+ Kolejny okres' }).click(); await page.getByLabel('Pierwszy dzień (2)').fill('2027-01-11'); await page.getByLabel('Ostatni dzień (2)').fill('2027-01-12'); await expect(page.locator('.year .total')).toHaveText('3 z 60');
+  await next(page); await page.getByRole('button', { name: 'Strona 2' }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027; 11.01.2027–12.01.2027');
+});
+test('pytanie o wspólne gospodarstwo tylko przy dziecku od 14 lat', async ({ page }) => {
+  await open(page); await first(page).fill('2027-01-07'); await next(page); await expect(page.getByRole('group', { name: SHARED })).toBeHidden();
+  await fill(page, 'Dziecko', [['PESEL', makePesel('2010-01-05')]]); await expect(page.getByRole('group', { name: SHARED })).toBeVisible(); await expect(answer(page, SHARED, 'Tak')).toBeChecked();
+});
+test('nieznany drugi rodzic chowa pytanie o jego zasiłek', async ({ page }) => {
+  await open(page); await next(page); await page.getByRole('radio', { name: 'Nieznany' }).check(); await expect(page.getByRole('group', { name: PARENT })).toBeHidden(); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
+});
+test('C1 I10 zmiana dziecka: nowy wniosek bez numeru zwolnienia', async ({ page }) => {
+  await open(page, baseState({ children: [child(), child({ id: 'jan', firstName: 'Jan', relationship: 'syn', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })] }));
+  await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07'); await page.getByLabel('Seria i numer zwolnienia').fill('AB1'); await next(page); await create(page);
+  await page.getByRole('link', { name: 'Wróć do druku' }).click(); await page.getByRole('link', { name: 'Wstecz' }).click(); await page.getByRole('radio', { name: 'Jan' }).check(); await expect(page.getByLabel('Seria i numer zwolnienia')).toHaveValue(''); await expect(first(page)).toHaveValue('2027-01-07'); await next(page); await create(page);
+  expect((await stored(page)).applications.map((a) => a.childName)).toEqual(['Ola Kowalska', 'Jan Kowalska']);
+});
+test('nazwisko z kodem HTML jest zwykłym tekstem', async ({ page }) => {
+  await open(page, baseState({ children: [child({ firstName: '<img src=x onerror=alert(1)>' })] })); await expect(page.getByRole('button', { name: /^<img src=x/ })).toBeVisible(); await menu(page, 'Dane'); expect(await page.locator('main img').count()).toBe(0);
+});
+test('limit widać już przy dniach', async ({ page }) => {
+  await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07', '2027-03-20'); await expect(page.locator('.warnings [data-code=limit]')).toBeVisible(); await next(page); await expect(page.locator('.warnings [data-code=limit]')).toBeVisible(); await openPart(page, 'shared'); await expect(dialog(page)).toBeVisible();
+});

@@ -24,7 +24,7 @@ export const maritalView: FieldView = (c) => {
   return [choice('Czy masz małżonka?', [['single', 'Nie mam małżonka'], ...s.parents.filter((p) => p.firstName || p.lastName).map((p) => [p.id, `Tak: ${p.firstName || 'drugi rodzic'}`] as [string, string]), ['else', 'Tak, ktoś inny niż rodzic dziecka']], value, (v) => {
     c.app.save((x) => ({ ...x, applicant: { ...x.applicant, marital: v === 'single' ? 'single' : 'married', spouseId: v === 'single' || v === 'else' ? null : v } }));
     if (v === 'single' && !c.data && draftOf(c).extra) change(c, (d) => clearExtra(d, 'spouse'));
-  }, null, 'spouse').el];
+  }, null, 'spouse.none').el];
 };
 export const spouseView: FieldView = (c) => {
   const box = h('div', { className: 'stack' });

@@ -31,7 +31,8 @@ const idOf = (key: FieldKey): GroupId => {
   return def[0];
 };
 export const GROUPS: readonly Group[] = DEFS.map(([id, title, saves]) => {
-  const own = FIELDS.filter((f) => idOf(f.key) === id);
+  // Tak, jak czyta się druk: z góry na dół, a w wierszu od lewej.
+  const own = FIELDS.filter((f) => idOf(f.key) === id).sort((a, b) => (Math.abs(a.rect[3]! - b.rect[3]!) < 6 ? a.rect[0]! - b.rect[0]! : b.rect[3]! - a.rect[3]!));
   return { id, title, saves, page: own[0]!.page, keys: own.map((f) => f.key) };
 });
 export const GROUP = new Map(GROUPS.map((g) => [g.id, g]));
@@ -50,7 +51,7 @@ const NAMES: Record<string, string> = {
   'received.yes': 'Zasiłek w tym roku, TAK,', 'received.no': 'Zasiłek w tym roku, NIE,', unknown: 'Drugi rodzic nieznany', days: 'Dni zasiłku',
   'days.a': 'Dni na dzieci do 14 lat', 'days.b': 'Dni na chorych od 14 lat', 'days.c': 'Dni na dziecko z orzeczeniem', 'row.a': 'Krzyżyk: dzieci do 14 lat', 'row.b': 'Krzyżyk: chorzy od 14 lat', 'row.c': 'Krzyżyk: dziecko z orzeczeniem',
 };
-const OWNER: Record<string, string> = { me: 'Twoje', payer: 'pracodawcy', child: 'dziecka', parent: 'drugiego rodzica', spouse: 'małżonka', rel1: 'krewnego (część 1)', rel2: 'krewnego (część 2)', 'decl.payer': 'u poprzedniego pracodawcy' };
+const OWNER: Record<string, string> = { payer: 'pracodawcy', child: 'dziecka', parent: 'drugiego rodzica', spouse: 'małżonka', rel1: 'krewnego (część 1)', rel2: 'krewnego (część 2)', 'decl.payer': 'u poprzedniego pracodawcy' };
 const WHOLE: Record<string, string> = {
   account: 'Numer konta', period: 'Okres opieki', notes: 'Uwagi', date: 'Data wniosku', 'spouse.none': 'Nie mam małżonka', 'parent.unknown': 'Drugi rodzic nieznany',
   'child.disability.yes': 'Orzeczenie dziecka, TAK', 'child.disability.no': 'Orzeczenie dziecka, NIE', 'decl.household.yes': 'Domownik może zapewnić opiekę, TAK', 'decl.household.no': 'Domownik może zapewnić opiekę, NIE', 'decl.household.days': 'Dni domownika',

@@ -6,13 +6,13 @@ import { limitCheck } from '../domain/limits';
 import { info, plural, warn, type Validator } from './context';
 
 const previousPayer: Validator = ({ full }) =>
-  full.payerChange === 'yes' && sumDays(full.previousPayerDays!) === 0 ? [warn('previous-payer-days', 'decl.payer.yes', 'Zaznaczono zasiłek u poprzedniego płatnika, ale nie podano liczby dni.')] : [];
+  full.payerChange === 'yes' && sumDays(full.previousPayerDays!) === 0 ? [warn('previous-payer-days', 'decl.payer.yes', 'Zaznaczono zasiłek u poprzedniego pracodawcy, ale nie podano liczby dni.')] : [];
 const january: Validator = ({ state, draft, others, full }) => {
   if (draft.payerChange !== null || state.payerChange?.year === careYear(full)) return [];
   const year = careYear(full), starts = (r: (typeof others)[number]) => r.draft.periods[0]?.from ?? '';
   if (others.some((r) => yearOf(starts(r)) === year)) return [];
   const last = others.filter((r) => yearOf(starts(r)) === year - 1).sort((a, b) => starts(a).localeCompare(starts(b))).at(-1);
-  return last && !samePayer(last.payer, state.payer) ? [info('payer-january', 'decl.payer.unchanged', `Masz innego płatnika niż w ${year - 1} r. Jeśli zmiana nastąpiła już w ${year} r., zmień odpowiedź w pytaniu o płatnika.`)] : [];
+  return last && !samePayer(last.payer, state.payer) ? [info('payer-january', 'decl.payer.unchanged', `Masz innego pracodawcę niż w ${year - 1} r. Jeśli zmiana nastąpiła już w ${year} r., zmień odpowiedź w pytaniu o pracodawcę.`)] : [];
 };
 const parent: Validator = ({ state, draft, full, child }) => {
   if (!child || child.otherParentUnknown) return [];

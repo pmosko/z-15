@@ -1,4 +1,4 @@
-import map from './pola-z15.json';
+import map from './pola-z15.json' with { type: 'json' };
 export interface FormField {
   key: string; page: number; pdfName: string; kind: 'text' | 'check'; maxLength: number | null; readOnly: boolean;
   rect: number[]; labelLeft: string; labelRight: string;
