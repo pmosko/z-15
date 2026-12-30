@@ -40,6 +40,14 @@ function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean,
   return b;
 }
 
+/** Przerysowuje tylko przy zmianie. Podmiana przycisku w trakcie kliknięcia gubi to kliknięcie. */
+const drawn = new WeakMap<Element, string>();
+function redraw(box: Element, content: unknown, make: () => Node[]) {
+  const sign = JSON.stringify(content);
+  if (drawn.get(box) === sign) return;
+  drawn.set(box, sign); box.replaceChildren(...make());
+}
+
 const SAID: Record<YesNo, string> = { yes: 'TAK', no: 'NIE' };
 /** Oświadczenia, które aplikacja zaznaczyła za użytkownika. Podpisuje je on, więc musi je zobaczyć. */
 function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
@@ -73,9 +81,12 @@ export function renderForm(root: HTMLElement, app: App) {
   function drawPage() {
     const empty = new Set(now.warnings.filter((w) => isMissing(w, now.answers)).map((w) => question(w.field ?? 'child.firstName')));
     const held = layer.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
-    layer.replaceChildren(...GROUPS.filter((g) => g.page === page).flatMap((g) => g.keys).map((k) => FIELDS.find((f) => f.key === k)!).map((f) => {
+    const all = GROUPS.filter((g) => g.page === page).flatMap((g) => g.keys).map((k) => FIELDS.find((f) => f.key === k)!).map((f) => {
       const raw = now.answers.text[f.key], text = raw === undefined ? undefined : placed?.get(f.key) ?? { key: f.key, text: raw, size: isMultiline(f.key) ? 9 : 10 };
-      const b = fieldButton(f, text, now.answers.checks.includes(f.key), empty.has(question(f.key)));
+      return { f, text, on: now.answers.checks.includes(f.key), missing: empty.has(question(f.key)) };
+    });
+    redraw(layer, all, () => all.map(({ f, text, on, missing }) => {
+      const b = fieldButton(f, text, on, missing);
       b.addEventListener('click', () => edit(groupOf(f.key).id, f.key));
       return b;
     }));
@@ -84,9 +95,10 @@ export function renderForm(root: HTMLElement, app: App) {
   function drawAside() {
     const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = [...now.warnings, ...fitted].filter((w) => w.level === 'warning').length;
     title.textContent = missing.length ? `Do uzupełnienia: ${missing.length}` : 'Wszystko wypełnione';
-    todo.replaceChildren(...missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, `str. ${m.group.page}`)))));
-    list.replaceChildren(...other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn quiet', onclick: () => goTo(w.field!) }, 'Pokaż') : null)));
-    said.replaceChildren(...declarations(now).map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
+    redraw(todo, missing.map((m) => m.key), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, `str. ${m.group.page}`)))));
+    redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn quiet', onclick: () => goTo(w.field!) }, 'Pokaż') : null)));
+    const answers = declarations(now);
+    redraw(said, answers, () => answers.map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
     days.replaceChildren(...counter(now));
     save.textContent = n ? `Pobierz mimo ostrzeżeń: ${n}` : 'Pobierz PDF';
   }

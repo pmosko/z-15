@@ -105,6 +105,11 @@ test('Esc i kliknięcie obok zostawiają wpis, fokus wraca na pole', async ({ pa
   await open(page, baseState()); await toForm(page, '2027-01-07'); await openField(page, 'child.firstName'); await dialog(page).getByLabel('Imię').fill('Ala'); await page.keyboard.press('Escape'); await expect(field(page, 'child.firstName')).toHaveText('ALA'); await expect(field(page, 'child.firstName')).toBeFocused();
   await field(page, 'child.firstName').click(); await dialog(page).getByLabel('Imię').fill('Ela'); await page.mouse.click(4, 4); await expect(dialog(page)).toHaveCount(0); await expect(field(page, 'child.firstName')).toHaveText('ELA');
 });
+test('odświeżenie podglądu nie podmienia przycisków pod palcem', async ({ page }) => {
+  let go = () => {}; const gate = new Promise<void>((f) => { go = f; }); await page.route('**/*.ttf', async (r) => { await gate; await r.continue(); });
+  await open(page, baseState()); await toForm(page, '2027-01-07'); const b = page.locator('.said [data-group=household]'), h = await b.elementHandle();
+  await b.hover(); await page.mouse.down(); const font = page.waitForResponse(/\.ttf/); go(); await font; await page.waitForTimeout(400); await page.mouse.up(); await expect(dialog(page)).toBeVisible(); expect(await h!.evaluate((x) => x.isConnected)).toBe(true);
+});
 test('nazwa przycisku pola mówi, co w nim jest', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await show(page, 2); await expect(page.getByRole('button', { name: 'Nazwisko dziecka: KOWALSKA, zmień' })).toBeVisible(); await expect(page.getByRole('button', { name: 'REGON pracodawcy: puste, zmień' })).toBeVisible();
   for (const g of GROUPS) for (const k of g.keys) expect(groupOf(k).id).toBe(g.id);

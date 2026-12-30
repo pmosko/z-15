@@ -23,7 +23,7 @@ test('B-16 PDF, odświeżenie, poprawka, PDF: jeden wpis', async ({ page }) => {
   const s = await stored(page); expect(s.applications).toHaveLength(1); expect(s.applications[0]!.draft.periods[0]!.to).toBe('2027-01-05');
 });
 test('PDF, start, nowy wniosek: drugi wpis', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-04'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click(); expect(await slot(page)).toBeNull();
+  await open(page, baseState()); await toForm(page, '2027-01-04'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click(); await expect.poll(() => slot(page)).toBeNull();
   await toForm(page, '2027-01-05'); await create(page); expect((await stored(page)).applications).toHaveLength(2);
 });
 test('H-23 nowy wniosek przy niedokończonym pyta, czy go porzucić', async ({ page }) => {
