@@ -1,0 +1,244 @@
+# Z-15 – katalog scenariuszy
+
+Stan na 30.12.2026, wersja 3 (po sprawdzeniu w pełnym tekście ustawy: `badania/weryfikacja-tekstu.md`, i po niezależnej recenzji: `badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
+Źródła szczegółowe: `badania/druk.md` (D-…), `badania/przepisy.md` (P-…), `badania/praktyka.md` (S-…, V-…).
+
+## Jak czytać
+
+**Wzór bazowy (WB).** Rodzice są małżeństwem, chore dziecko 5 lat bez orzeczenia, wszyscy mają PESEL, płatnik ma NIP, w tym roku nikt nie brał zasiłku, użytkownik wybrał orzeczenie NIE. Na druku:
+- str. 1: PESEL, imię, nazwisko, adres; data urodzenia, dokument i państwo puste
+- str. 2: NIP i nazwa płatnika; REGON, PESEL i dokument płatnika puste; konto; okres; dane dziecka; orzeczenie NIE
+- str. 3: pkt 1 NIE, pkt 2 NIE, pkt 3 „nie zmieniałem”; drugi rodzic z danymi i odpowiedzią NIE
+- str. 4: cała pusta; str. 5: tylko data
+
+Tabele podają **różnice** względem WB. Wiersze dni: **a** (do 8 lat / chore do 14), **b** (chore od 14 lat, inny członek rodziny), **c** (niepełnosprawne: zdrowe 8–18, chore 14–18).
+
+**Test:** R reguła · V walidator · P zawartość PDF · E cała ścieżka w przeglądarce · Rę ręcznie
+**Pewność:** ✔ potwierdzone w źródle · ● decyzja projektowa · ◐ przyjęta interpretacja, test ma to w opisie · ? nierozstrzygnięte: aplikacja najwyżej ostrzega, bez twardego testu wyniku
+**Zakres:** M – MVP · L – później (w MVP komunikat i odesłanie do druku ZUS)
+
+## Reguły wspólne dla wszystkich scenariuszy
+
+1. **Limit** liczy cały rok kalendarzowy opieki, niezależnie od kolejności wpisywania.
+2. **Dni na druku** (drugi rodzic, poprzedni płatnik) to dni z roku opieki przypadające do daty wniosku włącznie (◐).
+3. **Ten sam dzień jednego opiekuna** liczy się raz w każdym wierszu i raz w sumie. Dzieci w różnych wierszach w tym samym dniu: 1 w a, 1 w b, 1 w sumie (◐).
+4. **Dni bez podstawy** (np. zdrowe 9 lat bez orzeczenia) nie wchodzą do żadnego wiersza; aplikacja ostrzega.
+5. **Pkt 2** wynika z danych dziecka, jeśli choć jeden dzień opieki przypada od 14. urodzin. Wcześniej NIE.
+6. **Przełącznik chore / zdrowe** jest przy wniosku, domyślnie „chore”, schowany pod „więcej”. Aplikacja nie pyta o powód opieki, a listę załączników pokazuje w całości.
+7. **Zapis:** jeden dzień `07.01.2027`, okres `07.01.2027–13.01.2027`, kilka po średniku. Liczba dni bez zera z przodu, wyśrodkowana w ramce.
+8. **Zbyt długi tekst:** ostrzeżenie, a na druku mniejsza czcionka, najmniej 6 pt. Jeśli nadal się nie mieści, zostaje tyle całych słów, ile wejdzie, a ostrzeżenie mówi, co wypadło.
+
+## A. Dane osób i płatnika
+
+| ID | Sytuacja | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|
+| A-01 | Wzór bazowy | dokładnie WB, 5 stron | P E | ✔, pkt 2 ◐ | M | D-01, D-06, D-49 |
+| A-02 | Imię, nazwisko i ulica z ĄĆĘŁŃÓŚŹŻ | litery widoczne i czytelne w tekście PDF | P Rę | ✔ | M | projekt |
+| A-03 | **Nazwisko i stopień pokrewieństwa** dziecka: KOWALSKA, CÓRKA | KOWALSKA przy napisie „Nazwisko”, CÓRKA przy „Stopień pokrewieństwa” (nazwy pól ZUS są zamienione) | P | ✔ | M | druk.md 4.1 |
+| A-04 | Wnioskodawca bez PESEL | data urodzenia i dokument, PESEL pusty | P V | ✔ | M | D-02 |
+| A-05 | Dziecko bez PESEL | jw. dla dziecka; wiek liczony z daty | P R | ✔ | M | D-19, S-51 |
+| A-06 | Drugi rodzic bez PESEL | jw. dla rodzica | P | ✔ | M | D-42 |
+| A-07 | Jest PESEL i zapisany stary dokument | na druku tylko PESEL | P | ✔ | M | V-06 |
+| A-08 | Brak PESEL i brak daty lub dokumentu | ostrzeżenie, PDF powstaje | V | ✔ | M | V-05 |
+| A-09 | Płatnik bez NIP, z REGON 9 albo 14 cyfr | REGON, NIP pusty | P V | ✔ | M | D-07 |
+| A-10 | Płatnik tylko z PESEL | PESEL płatnika | P | ✔ | M | D-08 |
+| A-11 | Płatnik tylko z dokumentem | dokument płatnika | P | ✔ | M | D-09 |
+| A-12 | Błędna suma PESEL, NIP, REGON lub konta | ostrzeżenie przy polu; wartość zostaje na druku | V | ✔ | M | V-01, V-02 |
+| A-13 | Konto z „PL” i spacjami | na druku 26 cyfr | R P | ✔ | M | druk.md 4.8 |
+| A-14 | Konto składkowe ZUS (`60000002` od 3. cyfry) | ostrzeżenie | V | ✔ | M | V-02 |
+| A-15 | Brak konta | pole puste; informacja o przekazie pocztowym | P V | ✔ | M | D-11 |
+| A-16 | Konto zagraniczne | ostrzeżenie: nie mieści się w polu | V | ✔ | M | D-12 |
+| A-17 | Adres za granicą | państwo wpisane; kod w innym formacie bez ostrzeżenia | P V | ✔ państwo, ◐ kod | M | D-04 |
+| A-18 | Adres polski, kod `43100` | ostrzeżenie o formacie | V | ✔ | M | V-03 |
+| A-19 | Bez numeru lokalu lub telefonu | pola puste, bez ostrzeżenia | P V | ✔ | M | D-03, D-05 |
+| A-20 | Tekst dłuższy niż pole (np. nazwa płatnika) | reguła 8 | V P | ● | M | V-28 |
+| A-21 | Z numerem lokalu i telefonem | oba wpisane | P | ✔ | M | D-05 |
+| A-22 | PESEL dziecka urodzonego po 1999 r. (miesiąc +20) | wiek policzony poprawnie | R | ✔ | M | recenzja |
+| A-23 | Pusty stopień pokrewieństwa | ostrzeżenie | V | ✔ | M | V-31 |
+| A-24 | Uwagi z treścią | tekst na str. 5 | P | ✔ | M | D-71 |
+| A-25 | **Każde z 90 pól** dostaje inną wartość | każda wartość leży przy właściwym napisie | P | ✔ | M | recenzja |
+| A-26 | Zmiana adresu, konta lub płatnika | nowy wniosek ma nowe dane, historia stare | R E | ● | M | recenzja |
+
+## B. Okres i data wniosku
+
+| ID | Sytuacja | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|
+| B-01 | Jeden dzień 07.01.2027 | `07.01.2027`; 1 dzień | R P | ✔ | M | S-01 |
+| B-02 | Okres 07–13.01.2027 | `07.01.2027–13.01.2027`; 7 dni | R P | ✔ | M | D-13 |
+| B-03 | Dwa okresy: 07.01 i 14–15.01 | oba w jednym polu, rozdzielone średnikiem; 3 dni | R P | ◐ zapis | M | S-02 |
+| B-04 | Z numerem zwolnienia / bez numeru | numer za okresem / sam okres, bez ostrzeżenia | P V | ✔ | M | D-15, P-77 |
+| B-05 | Piątek–poniedziałek 08–11.01.2027 | 4 dni | R | ✔ | M | P-50 |
+| B-06 | Osobno pt 08.01 i pn 11.01 | 2 dni | R | ◐ | M | P-51 |
+| B-07 | Koniec przed początkiem | ostrzeżenie; 0 dni | V | ● | M | projekt |
+| B-08 | Okres nachodzi na inny wniosek na to samo dziecko | ostrzeżenie; dni liczone raz | V R | ◐ | M | V-22 |
+| B-09 | Okres styka się z poprzednim na to samo dziecko | informacja: nowy wniosek może być zbędny | V | ✔ | M | S-04 |
+| B-10 | Więcej okresów, niż mieści pole | reguła 8 | V P | ● | M | V-28 |
+| B-11 | Podpis 08.01, opieka do 13.01 | data 08.01; bez ostrzeżenia | P V | ◐ | M | S-07 |
+| B-12 | Data wniosku przed początkiem opieki albo w przyszłości | ostrzeżenie | V | ◐ | M | V-24 |
+| B-13 | Opieka 01–08.07.2026, wniosek 05.01.2027 | odpowiedzi i licznik za 2026; ostrzeżenie, że zostało mniej niż 30 dni (termin 08.01.2027) | R V | ✔ termin, ◐ odpowiedzi | M | S-12, P-72 |
+| B-14 | Ta sama opieka, wniosek 08.01.2027 / 09.01.2027 | jeszcze w terminie / ostrzeżenie „po terminie” | V | ✔ art. 67 | M | S-13 |
+| B-15 | Poprawiony wniosek zastępuje wcześniejszy | dni liczone raz; stary oznaczony jako zastąpiony | R E | ◐ | M | S-09 |
+| B-16 | „Utwórz PDF” drugi raz po poprawce | jeden wpis w historii, dni raz | R E | ● | M | recenzja |
+| B-17 | Usunięcie wniosku z historii | licznik i odpowiedzi przeliczone | R E | ● | M | recenzja |
+| B-18 | Dziecko wyzdrowiało, okres skrócony z 5 do 3 dni | wpis poprawiony, licznik 3; przypomnienie o zgłoszeniu zmiany płatnikowi | R E | ✔ obowiązek, ◐ sposób | M | S-08 |
+| B-19 | Data domyślna o 00:30 czasu polskiego | dzień lokalny, nie UTC | R | ● | M | recenzja |
+
+## C. Przełom roku
+
+| ID | Sytuacja | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|
+| C-01 | Drugi rodzic brał 5 dni w grudniu, wniosek na styczeń | drugi rodzic NIE; licznik 0 | R P E | ✔ licznik, ◐ odpowiedź | M | S-67, P-41 |
+| C-02 | Jeden wniosek 28.12.2026–03.01.2027 | ostrzeżenie; 4 dni do 2026, 3 do 2027; odpowiedzi za 2026 | R V | ✔ dni, ◐ odpowiedzi | M | P-41, S-11 |
+| C-03 | To samo podzielone na dwa wnioski | każdy z odpowiedziami swojego roku | R E | ◐ | M | S-10 |
+| C-04 | W 2026 wykorzystano 58 dni, opieka 28.12–03.01 | w 2026 2 dni w limicie i 2 ponad; w 2027 3 dni bez ostrzeżenia | R V | ◐ | M | przepisy.md 3 |
+| C-05 | Zmiana pracodawcy w 2026, wniosek w 2027 | pkt 3 „nie zmieniałem” | R P | ✔ | M | S-59 |
+| C-06 | Zmiana pracodawcy w marcu 2027, kolejne wnioski w maju i lipcu | pkt 3 pamięta zmianę do 31.12.2027 | R E | ◐ | M | recenzja |
+| C-07 | Nowy pracodawca od 01.01.2027 | aplikacja pyta zamiast zgadywać | V | ? | M | recenzja |
+
+## W. Wiek i rodzaj opieki
+
+Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej grupy (✔ art. 112 KC). Nie wiadomo tylko, jak ZUS technicznie dzieli jedno zwolnienie.
+
+| ID | Sytuacja | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|
+| W-01 | Chore, dzień przed 14. urodzinami | wiersz a | R | ✔ | M | P-01 |
+| W-02 | Chore, dzień 14. urodzin | wiersz b; pkt 2 wg danych dziecka; ostrzeżenie | R V | ✔ | M | P-08, rp.pl 2013 |
+| W-03 | Urodzone 15.03.2013, opieka 12–18.03.2027 | 3 dni a i 4 dni b; pkt 2 wg danych; ostrzeżenie | R V | ✔ data, ◐ podział | M | przepisy.md 3 |
+| W-19 | Urodzone 22.07.1999, opieka 17.07–05.08.2013 | a: 5 dni; b: 15 dni, z tego 14 w limicie i 1 ponad | R | ◐ przykład z „Rzeczpospolitej” | M | recenzja |
+| W-04 | Chore 15 lat, wspólne gospodarstwo TAK | pkt 2 TAK; wiersz b, limit 14 | R P | ✔ | M | S-23 |
+| W-05 | Chore 15 lat bez orzeczenia, wspólne gospodarstwo NIE | pkt 2 NIE; ostrzeżenie o możliwym braku prawa | V P | ✔ | M | D-31, V-16 |
+| W-06 | Dziecko poniżej 14 lat, pkt 2 zmieniony na TAK | ostrzeżenie, wpis zostaje | V | ◐ | M | V-17 |
+| W-07 | Chore z orzeczeniem, 6 lat | orzeczenie TAK; wiersz a, limit 60 | R P | ✔ | M | S-34 |
+| W-08 | Chore z orzeczeniem, 15 lat | wiersz c, limit 30; pkt 2 wg danych | R P | ✔ | M | P-09 |
+| W-09 | Z orzeczeniem 10 lat, przełącznik „zdrowe” | wiersz c, limit 30 | R | ✔ | M | P-10 |
+| W-10 | Chore, z orzeczeniem, dzień 18. urodzin | wiersz b; pkt 2 wg danych; ostrzeżenie | R V | ✔ | M | P-13 |
+| W-11 | Zamknięte przedszkole, zdrowe 5 lat | wiersz a; okres bez numeru zwolnienia; przypomnienie o oświadczeniu | R P | ✔ | M | S-26 |
+| W-12 | Zdrowe 9 lat bez orzeczenia | ostrzeżenie o braku podstawy; reguła 4 | V R | ✔ | M | P-07 |
+| W-13 | Zdrowe bez orzeczenia, dzień 8. urodzin | ostrzeżenie; reguła 4 | V R | ✔ | M | przepisy.md 3 |
+| W-14 | Urodzone 29.02.2012, opieka 27.02–02.03.2026 | aplikacja działa i ostrzega o granicy wieku; podziału dni test nie sprawdza | V | ? | M | recenzja |
+| W-15 | Niania lub dzienny opiekun chory, szpital lub poród rodzica, izolacja | druk jak W-11, inne załączniki w przypomnieniu | R | ✔ | M | S-29, S-31, S-32 |
+| W-16 | Noworodek, matka w szpitalu (dodatkowe 56 dni) | dni poza limitem i poza liczbą dni na druku | R | ✔ | L | P-45, P-48 |
+| W-17 | Noworodek bez PESEL i imienia | komunikat: poza zakresem, link do druku ZUS | V | ? | L | S-40 |
+| W-18 | Pełnoletnie dziecko, rodzic, teść, małżonek, wnuk | jw. | V | ✔ prawo | L | P-13, S-25, S-49 |
+
+## E. Oświadczenia (str. 3)
+
+| ID | Sytuacja | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|
+| E-01 | Domownik nie może | pkt 1 NIE, pole dni puste | P | ✔ | M | D-25 |
+| E-02 | Domownik może 09.01 | TAK i data | P | ✔ | M | S-54 |
+| E-03 | TAK bez dat | ostrzeżenie | V | ✔ | M | V-08 |
+| E-04 | TAK, daty poza okresem opieki | ostrzeżenie | V | ◐ | M | V-08 |
+| E-05 | TAK, potem zmiana na NIE | daty znikają z druku | P E | ✔ | M | R10 druku |
+| E-06 | TAK, **chore** dziecko do 2 lat | informacja, że to nie odbiera prawa | V | ✔ | M | P-21 |
+| E-07 | TAK, dziecko od 2 lat | ostrzeżenie o ryzyku odmowy za te dni | V | ✔ warunek, ◐ „za te dni” | M | P-20, P-23 |
+| E-08 | 2. urodziny w trakcie opieki, domownik TAK | ostrzeżenie o części okresu | V | ◐ | M | S-19 |
+| E-09 | Nie zmieniałem płatnika | tylko to pole | P | ✔ | M | D-33 |
+| E-10 | Zmiana, bez zasiłku u poprzedniego | NIE; objaśnienie różnicy na ekranie | P E | ✔ | M | S-58 |
+| E-11 | Zmiana, 4 dni w wierszu a | TAK, wiersz a, 4 | P | ✔ | M | S-57 |
+| E-12 | Zmiana, dni w kilku wierszach (a 4, b 2) | oba wiersze z liczbami | P | ✔ | M | D-38 |
+| E-13 | Zmiana TAK bez dni | ostrzeżenie | V | ✔ | M | V-09 |
+| E-14 | Historia: u poprzedniego płatnika a 4; pkt 3 a 4; nowy wniosek a 5 | licznik 9, nie 13 | R | ◐ | M | przepisy.md 5.9 |
+| E-15 | Orzeczenie: pierwszy wniosek na dziecko | pole puste na ekranie i ostrzeżenie do czasu wyboru | V E | ● | M | projekt [U] |
+| E-16 | Orzeczenie: kolejny wniosek | podpowiedziana ostatnia odpowiedź | R E | ● | M | projekt [U] |
+| E-17 | Orzeczenie zmienione względem poprzedniego | ostrzeżenie; nowa odpowiedź zapamiętana | V R | ● | M | projekt [U] |
+| E-18 | Orzeczenie nadal puste przy tworzeniu PDF | PDF powstaje, oba pola puste | V P | ● | M | projekt [U] |
+| E-19 | Dwóch pracodawców jednocześnie | dwa wnioski różniące się płatnikiem; dni liczone raz | R E | ◐ | L | S-56 |
+| E-20 | TAK, **zdrowe** dziecko do 2 lat | ostrzeżenie jak w E-07 | V | ◐ | M | P-22 |
+| E-21 | Domownik może przez cały okres | TAK i daty; ostrzeżenie | V P | ✔ | M | D-27 |
+| E-22 | Kto nie liczy się jako domownik (chory, po nocnej zmianie, prowadzi firmę…) | objaśnienie przy pytaniu | E | ✔ | M | D-29 |
+| E-23 | Puste pkt 1, 2, 3 lub odpowiedź o drugim rodzicu | ostrzeżenie o każdym; PDF powstaje | V | ✔ | M | V-07 |
+| E-24 | Zmiana, dni w wierszu c (3) oraz a+b+c | właściwe wiersze i liczby | P | ✔ | M | D-37, D-38 |
+
+## F. Drugi rodzic i małżonek
+
+| ID | Sytuacja | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|
+| F-01 | Małżonek jest drugim rodzicem | str. 3 dane; sekcja małżonka cała pusta | P | ✔ | M | D-49 |
+| F-02 | Rodzice bez ślubu, wnioskodawca bez małżonka | str. 3 dane; str. 4 „nie mam małżonka” | P E | ✔ pole, ◐ kiedy | M | D-50 |
+| F-03 | Drugi rodzic nieznany, brak małżonka | str. 3 tylko „nieznany”; str. 4 „nie mam małżonka” | P E | ✔, małżonek ◐ | M | D-40 |
+| F-04 | „Nieznany” zaznaczony, a dane rodzica zapisane | dane i dni nie trafiają na druk | P | ✔ | M | V-12 |
+| F-05 | Małżonek nie jest rodzicem dziecka: pełny druk | obie sekcje z danymi | P | ✔ | L | D-51, S-47 |
+| F-06 | Wnioskuje ojczym lub macocha | komunikat i link do druku ZUS | V | ? | L | P-84 |
+| F-07 | Drugi rodzic nie żyje | aplikacja nie zaznacza sama „nieznany”; radzi zapytać płatnika | V | ? | L | P-87 |
+| F-08 | Drugi rodzic nie brał | NIE, wiersze puste | P | ✔ | M | D-43 |
+| F-09 | Brał 3 dni na to samo dziecko | TAK, a 3 | R P | ✔ | M | S-63 |
+| F-10 | Brał 3 dni na to i 5 innych dni na inne dziecko do 14 lat | TAK, a 8 | R P | ✔ rozp. zał. 7 pkt 6b | M | S-64 |
+| F-11 | Brał w wierszach a i b | oba wiersze z liczbami | R P | ✔ | M | S-65 |
+| F-12 | Odpowiedź zmieniona ręcznie wbrew wpisom | ostrzeżenie; na druku odpowiedź użytkownika | V P | ● | M | projekt |
+| F-13 | TAK bez wiersza lub liczby | ostrzeżenie | V | ✔ | M | V-11 |
+| F-14 | Brał tylko dodatkowy zasiłek na noworodka | nie wliczać; odpowiedź wybiera użytkownik | R | ✔ dni, ? odpowiedź | L | S-66 |
+| F-15 | Ten sam dzień na to samo dziecko u obojga rodziców | ostrzeżenie; licznik 2, bo nie wiadomo, który wpis jest błędny | V R | ◐ | M | P-38 |
+| F-16 | Drugi rodzic złożył wniosek, ale jeszcze nie dostał pieniędzy | wpis widoczny, użytkownik decyduje | V | ? | M | S-72 |
+| F-17 | Babcia brała na to dziecko / inny członek rodziny na inną osobę: pełny druk | sekcje „inny członek rodziny” | P | ✔ | L | D-60, D-62 |
+| F-18 | Małżonek nie jest rodzicem dziecka: MVP | ostrzeżenie, że str. 4 trzeba uzupełnić, i link do druku ZUS | V E | ✔ | M | D-51 |
+| F-19 | Dni innego członka rodziny dopisane do licznika: MVP | liczą się do limitu; ostrzeżenie o str. 4–5 jak w F-18 | R V | ✔ | M | P-36, P-86 |
+| F-20 | Drugi rodzic znany, brak części danych lub kontaktu | znane dane na druku; ostrzeżenie o brakach; „nieznany” nie zaznacza się samo | V P | ◐ | M | S-44, V-13 |
+| F-21 | Drugi rodzic brał w wierszu c (2) oraz a+c | właściwe wiersze i liczby | P | ✔ | M | D-46, D-47 |
+| F-22 | Rodzice opiekują się różnymi dziećmi w te same dni | informacja, bez rozstrzygania | V | ? | M | S-17 |
+| F-23 | Drugi rodzic wypełnia własny wniosek w tej samej aplikacji | osobny profil przeglądarki lub kopia; zamiana ról później | – | ● | L | recenzja |
+
+F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
+
+## G. Limity i licznik
+
+| ID | Wykorzystane w roku | Nowy wniosek | Oczekiwane | Test | Pewn. | Zakr. | Źródła |
+|---|---|---|---|---|---|---|---|
+| G-01 | a 55 | a 5 | 60, bez ostrzeżenia | R V | ✔ | M | S-69 |
+| G-02 | a 56 | a 5 | ostrzeżenie: 4 w limicie, 1 ponad | R V | ✔ limit, ◐ podział | M | S-69 |
+| G-03 | ja a 40, drugi rodzic a 20 | a 1 | ostrzeżenie: 0 zostało | R V | ✔ | M | P-36 |
+| G-04 | b 14 | b 1 | ostrzeżenie, choć suma to 15 | R V | ✔ | M | P-32 |
+| G-05 | a 50 | b 12 | 10 w limicie, bo suma 60 | R V | ✔ | M | P-33 |
+| G-06 | c 20 | b 12 | 10 w limicie, bo sufit 30 bez opieki z wiersza a | R V | ✔ art. 33 ust. 2 | M | P-34, P-35 |
+| G-07 | c 30 | a 5 | mieści się, sufit 60 | R | ✔ | M | przepisy.md 3 |
+| G-08 | dwoje dzieci (5 i 7 lat), ten sam opiekun, te same 5 dni | – | 5 dni, nie 10 | R | ◐ | M | P-37 |
+| G-09 | dwoje dzieci: 07–10 i 09–12 | – | 6 dni | R | ◐ | M | S-16 |
+| G-10 | najpierw wpisany marzec a 40, potem luty a 25 | – | 65: ostrzeżenie, 5 ponad limit | R V | ✔ | M | S-12 |
+| G-11 | wpis ręczny: 6 dni sprzed używania aplikacji | – | dolicza się do właściwej osoby i wiersza | R E | ● | M | projekt |
+| G-12 | więcej niż 99 dni albo wartość ujemna | – | ostrzeżenie; PDF powstaje, pole puste | V P | ✔ | M | V-29 |
+| G-13 | przekroczony limit | – | na druku pełny okres i prawdziwe liczby | P | ◐ | M | S-68 |
+| G-14 | b 14 | c 17 | 16 w limicie, sufit 30 | R V | ✔ | M | S-38 |
+| G-15 | dzieci 6 i 15 lat, te same 5 dni | – | a 5, b 5, suma 5 | R | ◐ | M | recenzja |
+
+## H. Aplikacja
+
+| ID | Sytuacja | Oczekiwane | Test | Zakr. |
+|---|---|---|---|---|
+| H-01 | Pusta przeglądarka → dane → wniosek → PDF | działa bez podpowiedzi z zewnątrz | E | M |
+| H-02 | Drugi wniosek na to samo dziecko | tylko daty do wpisania | E | M |
+| H-03 | „Użyj ponownie” | dziecko i odpowiedzi jak poprzednio; dane osobowe, konto i płatnik bieżące; dni drugiego rodzica przeliczone; okres pusty | E | M |
+| H-04 | Kilka ostrzeżeń → „Utwórz mimo ostrzeżeń” | PDF powstaje, bez śladu ostrzeżeń | E | M |
+| H-05 | Eksport → pusta przeglądarka → import | dane identyczne | E | M |
+| H-06 | Import: złe hasło | komunikat, dane bez zmian | R E | M |
+| H-16 | Import: uszkodzony plik | komunikat, dane bez zmian | R E | M |
+| H-17 | Import: starsza wersja formatu | wczytana po konwersji | R | M |
+| H-18 | Nazwa pliku dla „Łucja Żółć” | `20270107_Z-15_LUCJA.pdf` | R | M |
+| H-07 | Import „dołącz” przy tych samych wnioskach | bez duplikatów | R E | M |
+| H-08 | Przeglądarka blokuje pamięć lub pamięć pełna | komunikat; PDF nadal można utworzyć | E | M |
+| H-09 | Dwie karty jednocześnie | nic nie ginie po cichu | E | M |
+| H-10 | Bez internetu po pierwszym otwarciu | pełne działanie | E | M |
+| H-11 | Cała ścieżka z podglądem sieci | żadnego zapytania poza własny adres | E | M |
+| H-12 | „Usuń wszystko” | pamięć pusta | E | M |
+| H-13 | Telefon | ta sama ścieżka co H-01 | E Rę | M |
+| H-14 | PDF w Adobe Readerze, wydruk, podpis elektroniczny | czytelny, 5 stron, podpis się udaje | Rę | M |
+| H-15 | ZUS zmienił druk | automat zgłasza różnicę pól | R | M |
+
+## Przypomnienia po utworzeniu PDF
+
+1. Podpisz na str. 5 i dopisz odręcznie miejscowość (nie ma na nią pola).
+2. Załączniki według sytuacji: oświadczenie o zamknięciu placówki, zaświadczenie o rodzicu, orzeczenie itd.
+
+## Do ustalenia poza aplikacją
+
+Żadne z tych pytań nie blokuje prac. Do czasu odpowiedzi aplikacja stosuje wariant ◐ albo tylko ostrzega.
+
+| Pytanie | Kogo zapytać | Przyjęto |
+|---|---|---|
+| Czy można podpisać wniosek przed końcem opieki? | kadry | tak |
+| Jeden czy kilka wniosków przy kilku okresach? | kadry | jeden |
+| Pkt 2 dla dziecka poniżej 14 lat: NIE czy puste? | kadry / ZUS | NIE |
+| Dwoje dzieci w te same dni: czy dzień liczy się raz? | ZUS | raz |
+| Podział jednego zwolnienia w dniu 14. urodzin | ZUS | podział na dni |
+| Czy podawać nazwę i adres płatnika drugiego rodzica (wymaga ich rozporządzenie, a druk nie ma na nie pola) | kadry | nie; w razie prośby kadr wpisać w Uwagach |
+| Dni zgłoszone, jeszcze niewypłacone | kadry | użytkownik decyduje |
+| Zmarły drugi rodzic, ojczym lub macocha | ZUS | poza MVP |

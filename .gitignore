@@ -1,0 +1,8 @@
+node_modules
+dist
+dev-dist
+prywatne/
+test-results
+playwright-report
+.superpowers
+*.log

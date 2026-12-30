@@ -1,0 +1,1442 @@
+[
+ {
+  "key": "me.pesel",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].PESEL[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   239.0,
+   391.3,
+   434.8,
+   408.6
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "me.birthDate",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Dataurodzenia[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   239.2,
+   365.1,
+   381.8,
+   382.4
+  ],
+  "labelLeft": "Data urodzenia",
+  "labelRight": ""
+ },
+ {
+  "key": "me.document",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Rodzajseriainumerdokumentu[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.2,
+   317.1,
+   550.8,
+   334.4
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu",
+  "labelRight": ""
+ },
+ {
+  "key": "me.firstName",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Imie[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.2,
+   281.4,
+   550.8,
+   298.7
+  ],
+  "labelLeft": "Imię",
+  "labelRight": ""
+ },
+ {
+  "key": "me.lastName",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Nazwisko[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.2,
+   254.7,
+   550.8,
+   272.0
+  ],
+  "labelLeft": "Nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "me.street",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Ulica[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.3,
+   227.9,
+   550.9,
+   245.2
+  ],
+  "labelLeft": "Ulica",
+  "labelRight": ""
+ },
+ {
+  "key": "me.postcode",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Kodpocztowy[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.3,
+   174.1,
+   311.2,
+   191.3
+  ],
+  "labelLeft": "Kod pocztowy",
+  "labelRight": ""
+ },
+ {
+  "key": "me.flat",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Numerlokalu[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   402.2,
+   201.3,
+   472.1,
+   218.5
+  ],
+  "labelLeft": "Numer domu Numer lokalu",
+  "labelRight": ""
+ },
+ {
+  "key": "me.house",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Numerdomu[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.3,
+   201.3,
+   311.2,
+   218.5
+  ],
+  "labelLeft": "Numer domu",
+  "labelRight": "Numer lokalu"
+ },
+ {
+  "key": "me.country",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Nazwapanstwa[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.3,
+   120.5,
+   550.9,
+   137.8
+  ],
+  "labelLeft": "Nazwa państwa",
+  "labelRight": ""
+ },
+ {
+  "key": "me.phone",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Numertelefonu[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.3,
+   84.8,
+   550.9,
+   102.1
+  ],
+  "labelLeft": "Numer telefonu",
+  "labelRight": ""
+ },
+ {
+  "key": "me.city",
+  "page": 1,
+  "pdfName": "topmostSubform[0].Page1[0].Miejscowosc[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.3,
+   147.5,
+   550.9,
+   164.8
+  ],
+  "labelLeft": "Miejscowość",
+  "labelRight": ""
+ },
+ {
+  "key": "period",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Tekst1a[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   44.1,
+   390.5,
+   551.1,
+   420.3
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "child.pesel",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].PESEL[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   239.2,
+   296.0,
+   435.1,
+   313.3
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "child.document",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Rodzajseriainumerdokumentu[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.8,
+   269.0,
+   550.4,
+   286.3
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu",
+  "labelRight": ""
+ },
+ {
+  "key": "child.firstName",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Imie[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.0,
+   233.4,
+   549.6,
+   250.6
+  ],
+  "labelLeft": "Imię",
+  "labelRight": ""
+ },
+ {
+  "key": "child.relationship",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Nazwisko[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.3,
+   135.1,
+   549.9,
+   152.4
+  ],
+  "labelLeft": "Stopień pokrewieństwa",
+  "labelRight": ""
+ },
+ {
+  "key": "child.disability.yes",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].OrzeczenieTAK[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   434.0,
+   80.6,
+   453.0,
+   99.6
+  ],
+  "labelLeft": "stopniu niepełnosprawności albo orzeczenie o niepełnosprawności ze wskazaniem konieczności",
+  "labelRight": "TAK NIE"
+ },
+ {
+  "key": "child.disability.no",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].OrzeczenieNIE[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   505.6,
+   80.6,
+   524.6,
+   99.6
+  ],
+  "labelLeft": "stopniu niepełnosprawności albo orzeczenie o niepełnosprawności ze wskazaniem konieczności TAK",
+  "labelRight": "NIE"
+ },
+ {
+  "key": "child.birthDate",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Dataurodzenia[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   239.6,
+   179.5,
+   382.2,
+   196.8
+  ],
+  "labelLeft": "Data urodzenia",
+  "labelRight": ""
+ },
+ {
+  "key": "child.lastName",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].pokrewienstwo[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.3,
+   206.1,
+   549.9,
+   223.4
+  ],
+  "labelLeft": "Nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "payer.nip",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].NIP[0]",
+  "kind": "text",
+  "maxLength": 10,
+  "readOnly": false,
+  "rect": [
+   239.0,
+   709.6,
+   416.9,
+   726.9
+  ],
+  "labelLeft": "NIP",
+  "labelRight": ""
+ },
+ {
+  "key": "payer.regon",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].REGON[0]",
+  "kind": "text",
+  "maxLength": 14,
+  "readOnly": false,
+  "rect": [
+   238.9,
+   683.2,
+   488.7,
+   700.4
+  ],
+  "labelLeft": "REGON",
+  "labelRight": ""
+ },
+ {
+  "key": "payer.pesel",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].PESEL_1[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   238.7,
+   647.0,
+   434.8,
+   664.2
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "payer.document",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Rodzajseriainumerdokumentu_1[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.2,
+   611.3,
+   549.8,
+   628.6
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu potwierdzającego tożsamość",
+  "labelRight": ""
+ },
+ {
+  "key": "payer.name",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Nazwaplatnika[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.2,
+   576.0,
+   549.8,
+   593.2
+  ],
+  "labelLeft": "Nazwa albo imię i nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "account",
+  "page": 2,
+  "pdfName": "topmostSubform[0].Page2[0].Numerrachunku[0]",
+  "kind": "text",
+  "maxLength": 26,
+  "readOnly": false,
+  "rect": [
+   43.1,
+   497.9,
+   506.7,
+   515.2
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "decl.household.yes",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie1TAK[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   434.2,
+   704.3,
+   453.2,
+   723.3
+  ],
+  "labelLeft": "1. Jest domownik, który może zapewnić opiekę nad członkiem rodziny w okresie, za który",
+  "labelRight": "TAK NIE"
+ },
+ {
+  "key": "decl.household.no",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie1NIE[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   505.9,
+   704.3,
+   524.9,
+   723.3
+  ],
+  "labelLeft": "1. Jest domownik, który może zapewnić opiekę nad członkiem rodziny w okresie, za który TAK",
+  "labelRight": "NIE"
+ },
+ {
+  "key": "decl.household.days",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Tekst1[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   62.4,
+   667.0,
+   551.4,
+   694.7
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "decl.shared.yes",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie2TAK[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   434.5,
+   629.6,
+   453.5,
+   648.6
+  ],
+  "labelLeft": "2. Pozostaję we wspólnym gospodarstwie domowym z dzieckiem w wieku powyżej 14 lat",
+  "labelRight": "TAK NIE"
+ },
+ {
+  "key": "decl.shared.no",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie2NIE[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   505.4,
+   629.6,
+   524.4,
+   648.6
+  ],
+  "labelLeft": "2. Pozostaję we wspólnym gospodarstwie domowym z dzieckiem w wieku powyżej 14 lat TAK",
+  "labelRight": "NIE"
+ },
+ {
+  "key": "decl.payer.yes",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie3TAK[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   434.1,
+   602.6,
+   453.1,
+   621.6
+  ],
+  "labelLeft": "3. Jeżeli w danym roku kalendarzowym zmieniłeś płatnika składek, to podaj",
+  "labelRight": "TAK NIE"
+ },
+ {
+  "key": "decl.payer.no",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie3NIE[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   505.4,
+   602.6,
+   524.4,
+   621.6
+  ],
+  "labelLeft": "3. Jeżeli w danym roku kalendarzowym zmieniłeś płatnika składek, to podaj TAK",
+  "labelRight": "NIE"
+ },
+ {
+  "key": "decl.payer.unchanged",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Oswiadczenie3NIEZMIENILEM[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   434.2,
+   575.9,
+   453.2,
+   594.9
+  ],
+  "labelLeft": "",
+  "labelRight": "Nie zmieniałem"
+ },
+ {
+  "key": "decl.payer.days.a",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Liczbadni3a[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   198.0,
+   522.6,
+   209.6,
+   539.9
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "decl.payer.days.b",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Liczbadni3b[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   444.0,
+   497.3,
+   455.6,
+   514.6
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "decl.payer.days.c",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Liczbadni3c[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   118.6,
+   449.2,
+   130.2,
+   466.5
+  ],
+  "labelLeft": "za",
+  "labelRight": "dni."
+ },
+ {
+  "key": "decl.payer.row.a",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].ZaznaczX4a[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   59.0,
+   531.5,
+   78.0,
+   550.5
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi do lat 8, w"
+ },
+ {
+  "key": "decl.payer.row.b",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].ZaznaczX4b[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   59.3,
+   496.8,
+   78.3,
+   515.8
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "decl.payer.row.c",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].ZaznaczX4c[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   59.0,
+   470.3,
+   78.0,
+   489.3
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi niepełnospr"
+ },
+ {
+  "key": "parent.unknown",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Niemammalzonka[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   41.0,
+   372.8,
+   60.0,
+   391.8
+  ],
+  "labelLeft": "",
+  "labelRight": "drugi rodzic dziecka nieznany"
+ },
+ {
+  "key": "parent.pesel",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].PESEL[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   238.4,
+   346.7,
+   434.2,
+   364.0
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.document",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Rodzajseriainumerdokumentu[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.6,
+   319.7,
+   550.2,
+   336.9
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.firstName",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Imie[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.6,
+   239.5,
+   550.2,
+   256.8
+  ],
+  "labelLeft": "Imię",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.lastName",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Nazwisko[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.6,
+   212.3,
+   550.2,
+   229.6
+  ],
+  "labelLeft": "Nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.birthDate",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Dataurodzenia[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   239.2,
+   284.0,
+   381.8,
+   301.3
+  ],
+  "labelLeft": "Data urodzenia",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.received.yes",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Dane2TAK[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   326.4,
+   184.9,
+   345.4,
+   203.9
+  ],
+  "labelLeft": "Czy w danym roku kalendarzowym otrzymał zasiłek opiekuńczy",
+  "labelRight": "TAK NIE"
+ },
+ {
+  "key": "parent.received.no",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Dane2NIE[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   379.6,
+   184.9,
+   398.6,
+   203.9
+  ],
+  "labelLeft": "Czy w danym roku kalendarzowym otrzymał zasiłek opiekuńczy TAK",
+  "labelRight": "NIE"
+ },
+ {
+  "key": "parent.days.a",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Liczbadni2a[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   179.9,
+   131.0,
+   191.4,
+   148.3
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.days.b",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Liczbadni2b[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   426.8,
+   106.2,
+   438.4,
+   123.5
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.days.c",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].Liczbadni2c[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   100.4,
+   58.4,
+   111.9,
+   75.7
+  ],
+  "labelLeft": "za",
+  "labelRight": "dni."
+ },
+ {
+  "key": "parent.row.a",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].ZaznaczX2a[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   41.0,
+   140.4,
+   60.0,
+   159.4
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi do lat 8, w"
+ },
+ {
+  "key": "parent.row.b",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].ZaznaczX2b[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   40.7,
+   105.4,
+   59.7,
+   124.4
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "parent.row.c",
+  "page": 3,
+  "pdfName": "topmostSubform[0].Page3[0].ZaznaczX2c[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   41.0,
+   79.4,
+   60.0,
+   98.4
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi niepełnospr"
+ },
+ {
+  "key": "spouse.pesel",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].PESEL2[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   239.3,
+   673.8,
+   435.1,
+   691.1
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.document",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Rodzajseriainumerdokumentu2[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.5,
+   647.5,
+   551.1,
+   664.8
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.firstName",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Imie2[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.5,
+   566.9,
+   551.1,
+   584.2
+  ],
+  "labelLeft": "Imię",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.lastName",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Nazwisko2[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.5,
+   540.2,
+   551.1,
+   557.5
+  ],
+  "labelLeft": "Nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.birthDate",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Dataurodzenia[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   239.4,
+   612.1,
+   382.0,
+   629.4
+  ],
+  "labelLeft": "Data urodzenia",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.received.yes",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Dane2TAK[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   326.6,
+   512.1,
+   345.6,
+   531.1
+  ],
+  "labelLeft": "Czy w danym roku kalendarzowym otrzymał zasiłek opiekuńczy",
+  "labelRight": "TAK NIE"
+ },
+ {
+  "key": "spouse.received.no",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Dane2NIE[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   379.8,
+   512.1,
+   398.8,
+   531.1
+  ],
+  "labelLeft": "Czy w danym roku kalendarzowym otrzymał zasiłek opiekuńczy TAK",
+  "labelRight": "NIE"
+ },
+ {
+  "key": "spouse.days.a",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Liczbadni2a[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   180.1,
+   468.1,
+   191.6,
+   485.4
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.days.b",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Liczbadni2b[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   427.0,
+   442.6,
+   438.6,
+   459.8
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.days.c",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Liczbadni2c[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   100.6,
+   394.7,
+   112.1,
+   412.0
+  ],
+  "labelLeft": "za",
+  "labelRight": "dni."
+ },
+ {
+  "key": "spouse.row.a",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].ZaznaczX2a[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   41.2,
+   476.8,
+   60.2,
+   495.8
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi do lat 8, w"
+ },
+ {
+  "key": "spouse.row.b",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].ZaznaczX2b[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   40.9,
+   441.7,
+   59.9,
+   460.7
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "spouse.row.c",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].ZaznaczX2c[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   41.2,
+   415.8,
+   60.2,
+   434.8
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi niepełnospr"
+ },
+ {
+  "key": "spouse.none",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Niemammalzonka[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   41.4,
+   700.3,
+   60.4,
+   719.3
+  ],
+  "labelLeft": "",
+  "labelRight": "nie mam małżonka"
+ },
+ {
+  "key": "rel1.pesel",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].PESEL1[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   238.4,
+   285.2,
+   434.2,
+   302.5
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "rel1.document",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Rodzajseriainumerdokumentu1[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   240.6,
+   258.2,
+   550.2,
+   275.4
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu potwierdzającego tożsamość",
+  "labelRight": ""
+ },
+ {
+  "key": "rel1.firstName",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Imie1[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.4,
+   178.1,
+   551.0,
+   195.4
+  ],
+  "labelLeft": "Imię",
+  "labelRight": ""
+ },
+ {
+  "key": "rel1.lastName",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Nazwisko1[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.4,
+   151.7,
+   551.0,
+   169.0
+  ],
+  "labelLeft": "Nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "rel1.days",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Liczbadni1[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": false,
+  "rect": [
+   202.2,
+   125.3,
+   213.6,
+   142.6
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "rel1.birthDate",
+  "page": 4,
+  "pdfName": "topmostSubform[0].Page4[0].Dataurodzenia2[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   238.8,
+   222.8,
+   381.4,
+   240.1
+  ],
+  "labelLeft": "Data urodzenia",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.pesel",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].PESEL2[0]",
+  "kind": "text",
+  "maxLength": 11,
+  "readOnly": false,
+  "rect": [
+   238.7,
+   691.7,
+   434.6,
+   709.0
+  ],
+  "labelLeft": "PESEL",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.document",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Rodzajseriainumerdokumentu2[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.0,
+   665.3,
+   550.6,
+   682.6
+  ],
+  "labelLeft": "Rodzaj, seria i numer dokumentu",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.firstName",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Imie2[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.0,
+   584.8,
+   550.6,
+   602.1
+  ],
+  "labelLeft": "Imię",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.lastName",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Nazwisko2[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   241.0,
+   558.2,
+   550.6,
+   575.5
+  ],
+  "labelLeft": "Nazwisko",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.birthDate",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Dataurodzenia[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   238.9,
+   629.1,
+   381.5,
+   646.4
+  ],
+  "labelLeft": "Data urodzenia",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.days.a",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Liczbadni2a[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   201.5,
+   503.5,
+   213.1,
+   520.8
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.days.b",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Liczbadni2b[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   449.0,
+   478.5,
+   460.6,
+   495.8
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.caregiverRelation",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Stopiespokrewienstwa2a[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   191.9,
+   407.1,
+   356.9,
+   424.4
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.caredRelation",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Stopienpokrewienstwa2b[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   387.1,
+   407.1,
+   550.1,
+   424.4
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.days.c",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Liczbadni2c[0]",
+  "kind": "text",
+  "maxLength": 2,
+  "readOnly": true,
+  "rect": [
+   122.6,
+   430.5,
+   134.1,
+   447.8
+  ],
+  "labelLeft": "za",
+  "labelRight": "dni."
+ },
+ {
+  "key": "rel2.row.a",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].ZaznaczX2a[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   59.3,
+   512.8,
+   78.3,
+   531.8
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi do lat 8, w"
+ },
+ {
+  "key": "rel2.row.b",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].ZaznaczX2b[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   59.3,
+   477.7,
+   78.3,
+   496.7
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "rel2.row.c",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].ZaznaczX2c[0]",
+  "kind": "check",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   59.3,
+   451.0,
+   78.3,
+   470.0
+  ],
+  "labelLeft": "",
+  "labelRight": "opieki nad dziećmi niepełnospr"
+ },
+ {
+  "key": "notes",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Tekst1[0]",
+  "kind": "text",
+  "maxLength": null,
+  "readOnly": false,
+  "rect": [
+   45.1,
+   272.0,
+   549.1,
+   348.3
+  ],
+  "labelLeft": "",
+  "labelRight": ""
+ },
+ {
+  "key": "date",
+  "page": 5,
+  "pdfName": "topmostSubform[0].Page5[0].Data[0]",
+  "kind": "text",
+  "maxLength": 8,
+  "readOnly": false,
+  "rect": [
+   78.0,
+   145.1,
+   220.6,
+   162.4
+  ],
+  "labelLeft": "Data",
+  "labelRight": ""
+ }
+]
