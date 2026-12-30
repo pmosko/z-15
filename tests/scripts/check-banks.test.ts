@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-// @ts-expect-error skrypt bez typów
 import { ANCHORS, compare, decode, lookup, nameOf, parse, table, trouble } from '../../scripts/check-banks.mjs';
 const row = (bank: string, name: string, code: string) => [bank, name, '', bank, code, 'Oddział'].join('\t');
 const base = [row('102', 'Powszechna Kasa Oszczędności Bank Polski Spółka Akcyjna', '10201433'), row('269', 'PKO Bank Hipoteczny Spółka Akcyjna', '10205642'), row('114', 'mBank Spółka Akcyjna', '11402004'), row('8001', 'Bank Spółdzielczy w Otwocku', '80010005'), row('105', 'ING Bank Śląski Spółka Akcyjna', '10500002'), row('124', 'Bank Polska Kasa Opieki Spółka Akcyjna', '12401037')];
@@ -11,7 +10,7 @@ test('najkrótsze początki i wyjątki w środku numeru', () => {
   expect(t.find(([n]: [string]) => n === 'mBank')).toEqual(['mBank', '114']);
 });
 describe('zanim lista się podmieni', () => {
-  const many = Array.from({ length: 2500 }, (_, i) => ({ code: String(80000000 + i), name: `Bank ${i % 50}` })), good = [...parse(base.join('\n')), ...many];
+  const many = Array.from({ length: 2500 }, (_, i) => ({ code: String(80000000 + i), name: `Bank ${i % 500}` })), good = [...parse(base.join('\n')), ...many];
   test('dobra lista przechodzi', () => { expect(ANCHORS.length).toBeGreaterThan(3); expect(trouble(good, table(good))).toBeNull(); });
   test('urwany plik', () => expect(trouble(parse(base.join('\n')), [])).toMatch(/tylko 6/));
   test('strona błędu zamiast pliku', () => expect(trouble(parse('<html><body>Serwis niedostępny</body></html>'), [])).toMatch(/tylko 0/));

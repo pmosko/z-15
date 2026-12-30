@@ -37,8 +37,8 @@ export function trouble(rows, old) {
   for (const [code, name] of ANCHORS) { const got = lookup([], code, map); if (got !== name) return `Numer ${code} powinien wskazywać ${name}, a wskazuje ${got}.`; }
   const odd = rows.find((r) => r.name.length > 120 || !/^[\p{L}\p{N} .,&'’()/+–-]+$/u.test(r.name));
   if (odd) return `Niespodziewany znak w nazwie przy numerze ${odd.code}.`;
-  const before = prefixes(old), moved = rows.filter((r) => { const was = lookup([], r.code, before); return was && was !== r.name; }).length;
-  return old.length > 300 && moved > rows.length * 0.1 ? `Aż ${moved} z ${rows.length} numerów zmienia nazwę banku.` : null;
+  const before = prefixes(old), known = rows.filter((r) => lookup([], r.code, before)), moved = known.filter((r) => lookup([], r.code, before) !== r.name).length;
+  return moved > known.length * 0.1 ? `Aż ${moved} z ${known.length} numerów zmienia nazwę banku.` : null;
 }
 export function compare(old, fresh) {
   const a = prefixes(old), b = prefixes(fresh);

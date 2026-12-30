@@ -16,7 +16,8 @@ test('PESEL: co dokładnie się nie zgadza', () => {
 test('płeć z PESEL', () => { expect(sexFromPesel(makePesel('1990-05-17', '1113'))).toBe('male'); expect(sexFromPesel(makePesel('1990-05-17', '1112'))).toBe('female'); expect(sexFromPesel('23333333333')).toBeNull(); });
 test('bank z numeru konta', () => {
   const at = (p: string) => bankOf(`00${p}`.padEnd(26, '0'));
-  expect([at('11402004'), at('10201433'), at('10205642'), at('10300019'), at('12400109'), at('70650002'), at('70030000'), at('80010005'), at('55500000')]).toEqual(['mBank', 'PKO Bank Polski', 'PKO Bank Hipoteczny', 'VeloBank', 'Pekao Bank Hipoteczny', 'Kasa Stefczyka', 'SKOK', 'bank spółdzielczy', null]);
+  // Tylko pewniaki: listę co tydzień odświeża automat i nazwy mniejszych banków mogą się zmienić.
+  expect([at('11402004'), at('10201433'), at('10205642'), at('10500002'), at('55500000')]).toEqual(['mBank', 'PKO Bank Polski', 'PKO Bank Hipoteczny', 'ING Bank Śląski', null]);
 });
 const warns = (s: State, d: Draft = draft()) => validate({ state: s, draft: d, answers: buildAnswers(s, d), today: d.date, replacesId: null });
 const kid = (pesel: string, o = {}) => baseState({ children: [child({ identity: { pesel, birthDate: '', document: '' }, ...o })] });
