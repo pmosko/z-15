@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "TZ=Europe/Warsaw vitest run",
     "e2e": "playwright test",
+    "form-pages": "node scripts/form-pages.mjs",
     "guards": "node scripts/check-pii.mjs --history && node scripts/check-scenarios.mjs",
     "check": "tsc --noEmit && npm test && npm run guards && npm run build && npm run e2e"
   },
@@ -20,6 +21,7 @@
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "pdfjs-dist": "^6.5.438",
