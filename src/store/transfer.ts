@@ -78,7 +78,7 @@ function couldBe(a: Person, b: Person): boolean {
 function match(mine: State, theirs: State, owner?: string): Map<string, string> {
   const ids = new Map<string, string>(owner ? [[owner, mine.applicant.id]] : []), people = [mine.applicant, ...mine.parents], to = (id: string) => ids.get(id) ?? id;
   const pair = <T extends Person>(ours: T[], files: T[]) => { for (const f of files) { const hit = ours.find((o) => o.id === f.id) ?? ours.find((o) => samePerson(o, f)); if (hit && !files.some((x) => x.id === hit.id)) ids.set(f.id, hit.id); } };
-  pair<Person>(people, [theirs.applicant, ...theirs.parents]); pair<Person>(mine.children, theirs.children);
+  pair<Person>(people, [theirs.applicant, ...theirs.parents]); for (const kin of [true, false]) { const of = (all: State['children']) => all.filter((c) => !!c.relative === kin); pair<Person>(of(mine.children), of(theirs.children)); }
   // To samo dziecko wskazuje, kto jest kim, nawet gdy drugi rodzic ma tylko imię.
   const known = (id: string) => people.some((p) => p.id === to(id));
   for (const c of theirs.children) {

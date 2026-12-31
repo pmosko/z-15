@@ -16,6 +16,8 @@ export interface Session {
   id: string; /** Czyj to wniosek; brak = jeszcze nie zapisany. */ who?: string; path: Path; step: Step; tried: Step[];
   /** Są zmiany, których nie ma jeszcze w utworzonym PDF. */
   touched: boolean;
+  /** Osoba wpisana dopiero w tym wniosku: tylko ją wolno zmienić z dziecka w kogoś innego. */
+  made?: string;
   draft: Draft; recordId: string | null; corrects: string | null; payer: Payer | null;
   /** Rok i drugi rodzic, których dotyczą odpowiedzi o dniach; inny rok albo osoba znaczy pytanie od nowa. */
   year: number | null; parentId?: string | null;

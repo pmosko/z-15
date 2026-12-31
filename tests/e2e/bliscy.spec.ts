@@ -46,6 +46,27 @@ test('Dane: inna osoba osobno od dzieci, pasierb z objaśnieniem (F-06)', async 
   await open(page, baseState()); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: '+ Dodaj inną osobę' }).click(); const box = page.locator('[data-child]').last(); await box.getByLabel('Kim jest dla Ciebie?').selectOption('teść'); await box.getByLabel('Imię').fill('Jerzy'); expect((await stored(page)).children[1]).toMatchObject({ relative: true, relationship: 'teść', firstName: 'Jerzy', otherParentId: null });
   await expect(page.getByText(/Składasz wniosek jako ojczym/)).toBeHidden(); await card(page, 'Ola').getByRole('radio', { name: 'pasierbica' }).check(); await expect(card(page, 'Ola').getByText(/Składasz wniosek jako ojczym/)).toBeVisible();
 });
+test('zapamiętanego dziecka nie zamieniamy w kogoś innego', async ({ page }) => {
+  const b = baseState(); await open(page, { ...b, applicant: { ...b.applicant, lastName: '' } }); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await first(page).fill('2027-01-07'); await next(page);
+  await expect(card(page, 'Osoba pod opieką').getByLabel('Imię')).toHaveValue(''); expect((await stored(page)).children).toEqual(b.children);
+  await page.getByRole('link', { name: 'Wstecz' }).click(); await answer(page, 'Kim się opiekujesz?', 'Dzieckiem').check(); await next(page); await expect(card(page, 'Dziecko').getByLabel('Imię')).toHaveValue('Ola'); await expect(page.getByRole('radio', { name: 'córka', exact: true })).toBeChecked();
+});
+test('przejście przez „żona” na liście nie zmienia odpowiedzi o małżeństwie', async ({ page }) => {
+  const b = baseState(); await open(page, { ...b, applicant: { ...b.applicant, marital: 'single', spouseId: null } }); await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await first(page).fill('2027-01-07'); await next(page);
+  for (const v of ['żona', 'mąż', 'matka']) await page.getByLabel('Kim jest dla Ciebie?').selectOption(v); const s = await stored(page); expect(s.applicant.marital).toBe('single'); expect(s.children[1]!.relationship).toBe('matka');
+});
+test('W-22 drugi rodzic bez ślubu: okienko mówi, kogo wpisać, i wpisuje go jednym kliknięciem', async ({ page }) => {
+  const b = baseState(), mum = child({ id: 'mama', relative: true, firstName: 'Zofia', relationship: 'matka', identity: { pesel: MUM, birthDate: '', document: '' }, otherParentId: null });
+  await open(page, { ...b, children: [child(), mum], applicant: { ...b.applicant, marital: 'single', spouseId: null }, manual: [{ id: 'm', who: 'parent', personId: 'ewa', childId: null, label: '', year: 2027, days: { a: 5, b: 0, c: 0 }, period: null, row: 'a', lastDay: null, atPreviousPayer: false }] });
+  await page.getByRole('button', { name: /^Zofia/ }).click(); await first(page).fill('2027-01-07'); await next(page); expect(await gaps(page)).toEqual(['rel2']); await openPart(page, 'rel2'); await expect(dialog(page)).toContainText('Drugi rodzic Twojego dziecka też brał w tym roku zasiłek');
+  await dialog(page).getByRole('button', { name: 'Wpisz: Ewa, 5 dni' }).click(); await expect(dialog(page).getByLabel('Imię')).toHaveValue('Ewa'); await expect(dialog(page).getByLabel('Kto się opiekował?')).toHaveValue('rodzic dziecka'); await expect(dialog(page).getByLabel('Kim się opiekował?')).toHaveValue('córka'); await page.keyboard.press('Escape');
+  expect(await gaps(page)).toEqual([]); await expect(page.locator('.legend')).toContainText('Ewa: 5'); await expect(page.locator('.legend')).not.toContainText('inni');
+});
+test('brak pokrewieństwa prowadzi do listy, a podpowiedź o domowniku nie przechodzi na inną osobę', async ({ page }) => {
+  const mum = child({ id: 'mama', relative: true, firstName: 'Zofia', relationship: '', identity: { pesel: MUM, birthDate: '', document: '' }, otherParentId: null, lastHouseholdAnswer: 'yes' });
+  await open(page, baseState({ children: [child(), mum] })); await page.getByRole('button', { name: /^Ola/ }).click(); await answer(page, 'Na kogo?', 'Zofia').check(); await first(page).fill('2027-01-07'); await next(page); await expect(page.locator('.said [data-group=household]')).toContainText('TAK');
+  await openPart(page, 'child'); await expect(dialog(page).getByLabel('Kim jest dla Ciebie?')).toBeFocused();
+});
 for (const locale of ['en-GB', 'uk-UA']) test.describe(locale, () => {
   test.use({ locale });
   test('wniosek na inną osobę nie ma polskich tekstów poza drukiem', async ({ page }) => {

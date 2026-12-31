@@ -3,7 +3,7 @@ import { buildAnswers } from '../domain/answers';
 import { yearOf } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
 import { LIMITS, draftDays, usage } from '../domain/ledger';
-import { limitCheck } from '../domain/limits';
+import { limitCheck, yearLimit } from '../domain/limits';
 import type { Draft, FormAnswers, RowDays, State, Warning } from '../domain/types';
 import { validate } from '../validators/index';
 import { today, type App } from './app';
@@ -37,7 +37,7 @@ export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checke
     const key = box.dataset.key!, w = warnings.find((x) => x.field && (x.field === key || (box.tagName === 'FIELDSET' && x.field.startsWith(`${key}.`))) && x.level === 'warning' && !(box.querySelector('.count, .judge') && !isMissing(x, answers) && JUDGED.has(x.code)));
     const text = !w ? '' : isMissing(w, answers) ? (missing ? HINT : '') : w.message;
     let note = box.querySelector<HTMLElement>(':scope > .need');
-    const target = box.tagName === 'FIELDSET' ? box : box.querySelector('input, textarea');
+    const target = box.tagName === 'FIELDSET' ? box : box.querySelector('input, textarea, select');
     if (!text) { if (note) { target?.setAttribute('aria-describedby', (target.getAttribute('aria-describedby') ?? '').replace(note.id, '').trim()); note.remove(); box.querySelector(':scope > .why')?.remove(); } continue; }
     if (!note) { note = h('small', { className: 'need', id: uid('u') }); box.append(note); target?.setAttribute('aria-describedby', `${target.getAttribute('aria-describedby') ?? ''} ${note.id}`.trim()); }
     if (note.textContent === text) continue;
@@ -70,7 +70,7 @@ export function legend(s: State, year: number, now = 0): HTMLElement {
 export function counter({ s, d }: Checked): HTMLElement[] {
   const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
   if (!birth && d.kind !== 'relative') return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
-  const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
+  const checks = limitCheck(s, d).map((y) => ({ ...y, ceiling: d.kind === 'relative' ? Math.min(y.ceiling, yearLimit(s, y.year)) : y.ceiling as number })), year = yearOf(today()), used = usage(s, year).all.total;
   return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number, rows: usage(s, year).all.rows }]).map((y) => {
     const now = Math.max(0, y.after - usage(s, y.year).all.total);
     return h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year} r.`), h('span', { className: 'total' }, tr`${y.after} z ${y.ceiling}`),

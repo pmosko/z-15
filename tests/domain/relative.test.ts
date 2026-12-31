@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { buildAnswers, newDraft, resolve } from '../../src/domain/answers';
+import { buildAnswers, newDraft, resolve, secondId } from '../../src/domain/answers';
+import { inCare } from '../../src/domain/family';
 import { setExtraReceived, setExtraText } from '../../src/domain/extra';
 import { draftDays, usage } from '../../src/domain/ledger';
-import { limitCheck } from '../../src/domain/limits';
+import { limitCheck, yearLimit } from '../../src/domain/limits';
 import { addProfile, switchTo } from '../../src/domain/profiles';
 import type { Child, Draft, State } from '../../src/domain/types';
+import { merge } from '../../src/store/transfer';
 import { validate } from '../../src/validators/index';
 import { makePesel } from '../helpers/ids';
 import { PESEL, baseState, child, draft, manual, period, record } from '../helpers/state';
@@ -69,3 +71,32 @@ test('W-24 bez wspólnego gospodarstwa: NIE na druku i ostrzeżenie', () => {
   const s = withMum({}, { sharedHousehold: false }); expect(buildAnswers(s, care()).checks).toContain('decl.shared.no'); expect(codes(s, care()).map((w) => w.code)).toContain('shared-household');
 });
 test('płeć z numeru PESEL nie pasuje do pokrewieństwa', () => expect(codes(withMum({}, { relationship: 'ojciec' }), care()).find((w) => w.code === 'sex-mismatch')?.message).toBe('Stopień pokrewieństwa to „ojciec”, a PESEL należy do kobiety.'));
+describe('po recenzji', () => {
+  const wife = (o: Partial<Child> = {}) => mum({ firstName: 'Ewa', relationship: 'żona', identity: { pesel: PESEL.parent, birthDate: '', document: '' }, ...o });
+  const single = (s: State): State => ({ ...s, applicant: { ...s.applicant, marital: 'single', spouseId: null } });
+  const rel = (part: string, o: Record<string, string>) => Object.entries(o).reduce((d, [k, v]) => setExtraText(d, `${part}.${k}`, v), care());
+  const all = (s: State, d: Draft) => usage(s, 2027, { pending: { draft: resolve(s, d), payer: s.payer, parentId: null } }).all.total;
+  test('żona znana jako drugi rodzic, bez odpowiedzi o małżeństwie: jej dni z historii i liczone raz', () => {
+    for (const marital of [null, 'single'] as const) {
+      const b = baseState({ children: [child(), wife()], manual: [manual({ days: { a: 5, b: 0, c: 0 } })] }), s = { ...b, applicant: { ...b.applicant, marital, spouseId: null } };
+      expect(secondId(s, s.children[1])).toBe('ewa'); expect(buildAnswers(s, care()).text['spouse.days.a']).toBe('5'); expect(buildAnswers(s, care()).checks).not.toContain('spouse.none'); expect(codes(s, care()).filter((w) => w.level === 'warning').map((w) => w.code)).toEqual([]);
+      expect(usage(s, 2027, { pending: { draft: resolve(s, care()), payer: s.payer, parentId: 'ewa' } }).all.total).toBe(5);
+    }
+  });
+  test('dni drugiego rodzica wpisane na stronie 5: bez historii liczą się wszystkie, z historią tylko brakujące, także bez PESEL', () => {
+    const typed = rel('rel2', { firstName: 'Ewa', lastName: 'Kowalska', pesel: PESEL.parent, 'days.a': '10' }), named = rel('rel2', { firstName: 'Ewa', lastName: 'Kowalska', 'days.a': '10' });
+    for (const d of [typed, named]) { expect(all(single(withMum()), d)).toBe(10); expect(all(single(withMum({ manual: [manual({ days: { a: 4, b: 0, c: 0 } })] })), d)).toBe(10); }
+  });
+  test('dni drugiego rodzica na tę samą osobę: strona 4, liczone raz', () => {
+    const s = single(withMum({ manual: [manual({ childId: 'mama', row: 'b', period: period('2027-01-04', '2027-01-06') })] }));
+    expect(codes(s, care()).find((w) => w.code === 'other-relative')?.field).toBe('rel1.firstName'); expect(all(s, rel('rel1', { firstName: 'Ewa', lastName: 'Kowalska', pesel: PESEL.parent, days: '3' }))).toBe(3);
+  });
+  test('limit na pulpicie: 14, gdy są tylko inne osoby z rodziny', () => {
+    expect(yearLimit(baseState({ children: [mum()] }), 2027)).toBe(14); expect(yearLimit(withMum(), 2027)).toBe(60); expect(yearLimit(baseState({ children: [mum()], manual: [manual({ days: { a: 0, b: 0, c: 3 } })] }), 2027)).toBe(30);
+  });
+  test('łączenie danych nie zamienia bliskiego w dziecko', () => {
+    const iga = { identity: { pesel: makePesel('2003-03-04', '5524'), birthDate: '' as const, document: '' }, firstName: 'Iga' }, mine = baseState({ children: [child({ id: 'k', ...iga })] }), file = baseState({ children: [mum({ id: 'r', ...iga, relationship: 'córka' })], applications: [record({ childId: 'r', kind: 'relative' })] });
+    const m = merge(mine, file); expect(m.children.map((c) => !!c.relative)).toEqual([false, true]); expect(m.children.find((c) => c.id === m.applications[0]!.draft.childId)?.relative).toBe(true);
+  });
+  test('chory małżonek z własnym profilem nie jest do wyboru u siebie', () => { const s = switchTo(addProfile(baseState({ children: [child(), wife()] }), 'ewa'), 'ewa'); expect(inCare(s).map((c) => c.id)).toEqual(['ola']); });
+});

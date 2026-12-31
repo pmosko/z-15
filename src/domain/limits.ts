@@ -1,7 +1,9 @@
 import { resolve, secondId } from './answers';
-import { yearOf } from './dates';
+import { AGE } from './care';
+import { ageOn, yearOf } from './dates';
+import { kids } from './family';
 import { birthDateOf } from './identifiers';
-import { allocate, careYear, draftDays, myDays, usage } from './ledger';
+import { LIMITS, allocate, careYear, draftDays, myDays, usage } from './ledger';
 import type { Draft, RowDays, State } from './types';
 
 export interface YearLimit { year: number; usedBefore: number; after: number; accepted: number; over: number; ceiling: 30 | 60; /** Dni w wierszach druku razem z tym wnioskiem. */ rows: RowDays }
@@ -20,6 +22,12 @@ export function limitCheck(state: State, draft: Draft, exceptId: string | null =
     for (const x of fresh) rows[x.row!]++;
     return { rows, year, usedBefore: before.total, after: before.total + now.filter((x) => !mine.has(x.day)).length, accepted: a.accepted + now.length - fresh.length, over: a.over, ceiling: a.ceiling };
   });
+}
+/** 60 dni; 30, gdy w roku nie było i nie będzie opieki nad dzieckiem do 14 lat; 14, gdy są tylko inne osoby z rodziny. */
+export function yearLimit(s: State, year: number): number {
+  const young = kids(s.children), older = s.children.length > 0 && young.every((c) => { const b = birthDateOf(c.identity); return !!b && ageOn(b, `${year}-01-01`) >= AGE.sick; }), { rows } = usage(s, year).all;
+  if (!older || rows.a) return LIMITS.total;
+  return young.length || rows.c ? LIMITS.totalWithoutA : LIMITS.b;
 }
 /** Stan bez wniosku, który właśnie jest poprawiany. */
 export const withoutRecord = (s: State, id: string | null): State => (id ? { ...s, applications: s.applications.filter((r) => r.id !== id) } : s);

@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { newDraft } from '../domain/answers';
 import { ageOn, eachDay } from '../domain/dates';
+import { inCare } from '../domain/family';
 import { birthDateOf } from '../domain/identifiers';
 import { AGE } from '../domain/care';
 import { today, type App } from './app';
@@ -30,21 +31,22 @@ const NEXT: Record<Step, string> = { 1: tr('dni'), 2: tr('dziecko'), 3: tr('Twoj
 export function ensureSession(app: App) {
   const s = app.store.get();
   // Nieruszony wniosek zaczynamy od nowa, bo w międzyczasie mogły dojść dane.
-  if (!app.session || (app.session.path === 'first' && !app.session.touched && !app.session.recordId)) app.session = startSession(s, s.children[0]?.id ?? null, today());
+  if (!app.session || (app.session.path === 'first' && !app.session.touched && !app.session.recordId)) app.session = startSession(s, inCare(s)[0]?.id ?? null, today());
 }
 function childPick(app: App): HTMLElement | null {
-  const s = app.store.get(), ses = app.session!;
+  const s = app.store.get(), ses = app.session!, people = inCare(s);
   if (ses.path === 'child') return h('p', { className: 'muted' }, ses.draft.kind === 'relative' ? tr('Dane tej osoby podasz w następnym kroku.') : tr('Dane nowego dziecka podasz w następnym kroku.'));
-  if (!ready(s) || (s.children.length === 1 && ses.draft.childId === s.children[0]!.id)) {
-    const only = ready(s) ? s.children[0]! : null;
+  if (!ready(s) || (people.length === 1 && ses.draft.childId === people[0]!.id)) {
+    const only = ready(s) ? people[0] ?? null : null;
     return only && h('p', { className: 'lead' }, only.relative ? tr`Wniosek na osobę: ${only.firstName || tr('bez imienia')}` : tr`Wniosek na dziecko: ${only.firstName || tr('bez imienia')}`);
   }
-  return choice(s.children.some((c) => c.relative) ? tr('Na kogo?') : tr('Na które dziecko?'), s.children.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
+  return choice(people.some((c) => c.relative) ? tr('Na kogo?') : tr('Na które dziecko?'), people.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
     // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
     // Przy poprawianiu to nadal ten sam wniosek, tylko z właściwym dzieckiem.
     const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
-    const fresh = newDraft(app.store.get(), id, old.date);
-    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household ?? fresh.household, householdDays: old.householdDays, kind: fresh.kind === 'relative' ? 'relative' : old.kind === 'relative' ? 'sick' : old.kind, notes: old.notes }), ...same, touched: true });
+    // Odpowiedź o domowniku przechodzi na inną osobę tylko wtedy, gdy ktoś ją tu zmienił, a nie gdy była podpowiedzią.
+    const fresh = newDraft(app.store.get(), id, old.date), own = old.household !== newDraft(app.store.get(), old.childId, old.date).household && (old.kind === 'relative') === (fresh.kind === 'relative');
+    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), ...(own ? { household: old.household, householdDays: old.householdDays } : {}), kind: fresh.kind === 'relative' ? 'relative' : old.kind === 'relative' ? 'sick' : old.kind, notes: old.notes }), ...same, touched: true });
     app.refresh();
   }).el;
 }
@@ -54,10 +56,11 @@ function carePick(app: App): HTMLElement | null {
   const { path, draft } = app.session!;
   if (path === 'short') return null;
   return choice(tr('Kim się opiekujesz?'), [['child', tr('Dzieckiem')], ['relative', tr('Kimś innym z rodziny')]], draft.kind === 'relative' ? 'relative' : 'child', (v) => {
-    const relative = v === 'relative';
-    // Osoba mogła już powstać w kroku 2: zostają imię i numery, a pokrewieństwo i drugi rodzic są wtedy inne.
-    if (draft.childId) app.save((s) => ({ ...s, children: s.children.map((c) => { if (c.id !== draft.childId) return c; const { relative: _, ...rest } = c; return { ...rest, relationship: '', otherParentId: relative ? null : s.parents[0]?.id ?? null, otherParentUnknown: false, ...(relative ? { relative: true as const } : {}) }; }) }));
-    app.setDraft({ kind: relative ? 'relative' : 'sick', disability: null, shared: null, parentReceived: null, parentDays: null }); app.refresh();
+    const relative = v === 'relative', ses = app.session!, now = app.store.get(), fresh = { kind: relative ? 'relative' as const : 'sick' as const, disability: null, shared: null, parentReceived: null, parentDays: null, household: null };
+    // Osobę wpisaną w tym wniosku przestawiamy: imię i numery zostają, a pokrewieństwo i drugi rodzic są wtedy inne. Zapamiętanych nie ruszamy.
+    const turns = draft.childId !== '' && draft.childId === ses.made, known = path === 'first' ? inCare(now).find((c) => !!c.relative === relative) : undefined;
+    if (turns) app.save((s) => ({ ...s, children: s.children.map((c) => { if (c.id !== draft.childId) return c; const { relative: _, ...rest } = c; return { ...rest, relationship: '', otherParentId: relative ? null : s.parents[0]?.id ?? null, otherParentUnknown: false, ...(relative ? { relative: true as const } : {}) }; }) }));
+    app.setDraft({ ...fresh, childId: turns ? draft.childId : known?.id ?? '', ...(known && !turns ? { disability: known.lastDisabilityAnswer, household: known.lastHouseholdAnswer ?? null } : {}) }); app.refresh();
     document.querySelector<HTMLInputElement>('[data-key="cared"] input:checked')?.focus();
   }, h('small', {}, tr('Np. mężem, mamą, dorosłym dzieckiem albo wnukiem. Limit to wtedy 14 dni w roku.')), 'cared').el;
 }

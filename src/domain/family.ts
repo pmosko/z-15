@@ -1,5 +1,16 @@
-import type { Child, State } from './types';
+import { digits } from './identifiers';
+import type { Child, Person, State } from './types';
 
+/** Ta sama osoba wpisana w dwóch miejscach: po numerze PESEL, a bez niego po imieniu i nazwisku. */
+export function sameHuman(a: Pick<Person, 'firstName' | 'lastName' | 'identity'>, b: typeof a): boolean {
+  const [x, y] = [digits(a.identity.pesel), digits(b.identity.pesel)], name = (p: typeof a) => [p.firstName, p.lastName].map((t) => t.trim().toLocaleLowerCase('pl'));
+  if (x && y) return x === y;
+  const [n, m] = [name(a), name(b)];
+  return n.every(Boolean) && n.join(' ') === m.join(' ');
+}
+export const isSpouse = (c: Child): boolean => !!c.relative && ['mąż', 'żona'].includes(c.relationship.trim().toLocaleLowerCase('pl'));
+/** Na kogo można złożyć wniosek. Chory małżonek z własnym profilem nie składa go na siebie. */
+export const inCare = (s: State): Child[] => s.children.filter((c) => !(c.relative && sameHuman(c, s.applicant)));
 /** Dzieci, bez innych osób pod opieką. */
 export const kids = (all: Child[]): Child[] => all.filter((c) => !c.relative);
 

@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 export const TIPS = {
-  zla: tr('Seria i numer e-zwolnienia dziecka, np. z aplikacji mojeIKP. Druk prosi o niego tylko, „jeśli pamiętasz”.'),
+  zla: tr('Seria i numer e-zwolnienia, np. z aplikacji mojeIKP. Druk prosi o niego tylko, „jeśli pamiętasz”.'),
   period: tr('Gdy opieka miała przerwę, np. 4–5 i 11 stycznia. Wszystkie okresy trafią na jeden wniosek.'),
   restart: tr('Czyści dni i odpowiedzi z tego wniosku. Zapyta, zanim coś usunie.'),
   reuse: tr('Nowy wniosek z tymi samymi odpowiedziami. Dni podasz od nowa.'),

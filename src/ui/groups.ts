@@ -21,7 +21,7 @@ const DEFS: [GroupId, string, Group['saves'], RegExp][] = [
   ['parent', tr('Drugi rodzic'), 'data', /^parent\.(?!received|days|row)/],
   ['parentCare', tr('Zasiłek drugiego rodzica'), 'draft', /^parent\.(received|days|row)/],
   ['spouse', tr('Małżonek'), 'mixed', /^spouse\./],
-  ['rel1', tr('Inny krewny: opieka nad tym dzieckiem'), 'draft', /^rel1\./],
+  ['rel1', tr('Inny krewny: opieka nad tą samą osobą'), 'draft', /^rel1\./],
   ['rel2', tr('Inny krewny: opieka nad kimś innym'), 'draft', /^rel2\./],
   ['notes', tr('Uwagi'), 'draft', /^notes$/],
   ['date', tr('Data i miejscowość'), 'draft', /^date(\.place)?$/],

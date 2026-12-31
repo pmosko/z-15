@@ -7,6 +7,7 @@ import { ROWS, activeRecords, careYear, parentUsed, previousPayerDays, samePayer
 import { isConcurrent } from './payers';
 
 export { careYear, previousPayerDays };
+import { isSpouse, sameHuman } from './family';
 import type { Child, Draft, FormAnswers, Identity, IsoDate, Period, RowDays, State, YesNo } from './types';
 
 const upper = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('pl');
@@ -63,10 +64,14 @@ export function resolve(s: State, d: Draft): Draft {
 /** Kto z listy rodziców odpowiada na pytanie o zasiłek: przy dziecku drugi rodzic, przy innej osobie małżonek. */
 export function secondId(s: State, child: Child | undefined): string | null {
   if (!child) return null;
-  if (child.relative) return s.applicant.marital === 'married' && s.parents.some((p) => p.id === s.applicant.spouseId) ? s.applicant.spouseId : null;
+  if (child.relative) {
+    const { marital, spouseId } = s.applicant;
+    if (marital === 'married' && s.parents.some((p) => p.id === spouseId)) return spouseId;
+    // Chory małżonek może już być w Danych jako drugi rodzic, choć nikt nie zaznaczył małżeństwa.
+    return isSpouse(child) ? s.parents.find((p) => sameHuman(p, child))?.id ?? null : null;
+  }
   return child.otherParentUnknown ? null : child.otherParentId;
 }
-export const isSpouse = (c: Child): boolean => !!c.relative && ['mąż', 'żona'].includes(c.relationship.trim().toLocaleLowerCase('pl'));
 /** `known`: dane małżonka są w Danych. `cared`: to nim opiekuje się wnioskodawca, więc imię i numery już są. */
 export function spouseSection(s: State, child: Child): 'none' | 'isParent' | 'notParent' | 'unanswered' | 'known' | 'cared' {
   const { marital, spouseId } = s.applicant;
@@ -146,7 +151,7 @@ export function buildAnswers(s: State, draft: Draft): FormAnswers {
   const cared = !!child && spouseSection(s, child) === 'cared';
   // Małżonek pod opieką to ta sama osoba, a jej numery są najpewniej tutaj.
   if (child && isSpouse(child)) { for (const k of ['pesel', 'birthDate', 'document']) delete text[`spouse.${k}`]; identity('spouse', child.identity); put('spouse.firstName', upper(child.firstName)); put('spouse.lastName', upper(child.lastName)); }
-  if (s.applicant.marital === 'single' && !cared) checks.push('spouse.none');
+  if (s.applicant.marital === 'single' && !(child && isSpouse(child))) checks.push('spouse.none');
   if (d.extra) for (const key of EXTRA_KEYS) {
     const part = key.split('.')[0] as ExtraPart, value = extraText(d, key);
     if (part === 'spouse' && (!spouseIsStranger(s, child) || (cared && !/^spouse\.(received|days|row)\b/.test(key)))) continue;

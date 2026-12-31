@@ -1,6 +1,8 @@
 import { tr } from '../../i18n';
 import { clearExtra, extraReceived, extraText, extraStarted, setExtraReceived, setExtraText, type ExtraPart } from '../../domain/extra';
-import { spouseIsStranger, spouseSection } from '../../domain/answers';
+import { secondId, spouseIsStranger, spouseSection } from '../../domain/answers';
+import { ROWS, careYear, parentUsed } from '../../domain/ledger';
+import { days as plural } from '../../i18n';
 import { kids, marry, spouseFits } from '../../domain/family';
 import { digits } from '../../domain/identifiers';
 import type { Draft, Row } from '../../domain/types';
@@ -66,15 +68,27 @@ export const spouseView: FieldView = (c) => {
   });
   return [...maritalView(c), box];
 };
+/** Drugi rodzic bez ślubu, który brał zasiłek: przy opiece nad kimś innym niż dziecko trafia do części o krewnym. */
+function partners(c: FieldContext, part: 'rel1' | 'rel2', done: () => void): HTMLElement[] {
+  const d = draftOf(c), s = state(c), year = careYear(d);
+  if (d.kind !== 'relative' || c.data) return [];
+  const second = secondId(s, childNow(c) ?? RELATIVE), told = tr('Drugi rodzic Twojego dziecka też brał w tym roku zasiłek. Przy opiece nad kimś innym niż dziecko wpisuje się go na stronie 4 lub 5 jako innego członka rodziny.');
+  return s.parents.filter((p) => p.id !== second).map((p) => ({ p, used: parentUsed(s, year, p.id, { until: d.date }) })).filter(({ p, used }) => used.total && !extraText(d, `${part}.firstName`) && p.firstName).map(({ p, used }) => h('div', { className: 'note stack' }, h('p', {}, told), h('div', {}, button(tr`Wpisz: ${p.firstName}, ${plural(used.total)}`, () => {
+    const own = kids(s.children).filter((k) => k.otherParentId === p.id), of = own.length === 1 ? own[0]!.relationship : '';
+    const put: [string, string][] = [['firstName', p.firstName], ['lastName', p.lastName], ['pesel', p.identity.pesel], ['birthDate', p.identity.birthDate], ['document', p.identity.document],
+      ...(part === 'rel1' ? [['days', String(used.rows.b)] as [string, string]] : [...ROWS.map((r) => [`days.${r}`, used.rows[r] ? String(used.rows[r]) : ''] as [string, string]), ['caregiverRelation', 'rodzic dziecka'] as [string, string], ['caredRelation', of] as [string, string]])];
+    change(c, (x) => put.reduce((y, [k, v]) => (v ? setExtraText(y, `${part}.${k}`, v) : y), x)); done();
+  }))));
+}
 /** Część o krewnym jest w całości nieobowiązkowa, więc da się ją usunąć jednym kliknięciem. */
 const removable = (part: 'rel1' | 'rel2', make: FieldView): FieldView => (c) => {
   const box = h('div', { className: 'stack' }), wipe = button(tr('Wyczyść tę część'), () => { change(c, (d) => clearExtra(d, part)); draw(); box.querySelector('input')?.focus(); }, 'btn quiet danger');
-  const draw = () => box.replaceChildren(...make(c));
+  const draw = () => box.replaceChildren(...partners(c, part, () => { draw(); box.querySelector('input')?.focus(); }), ...make(c));
   draw(); c.live(() => { wipe.hidden = !extraStarted(draftOf(c), part); });
   return [box, wipe];
 };
 export const rel1View = removable('rel1', (c) => [
-  h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tą samą osobą.')), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
+  h('p', { className: 'lead' }, !c.data && draftOf(c).kind === 'relative' ? tr('Wypełnij, gdy ktoś inny z rodziny (nie małżonek) dostał w tym roku zasiłek za opiekę nad tą samą osobą.') : tr('Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tym samym dzieckiem.')), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
 export const rel2View = removable('rel2', (c) => [
   h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny dostał w tym roku zasiłek za opiekę nad innym dzieckiem albo innym chorym członkiem rodziny.')), who(c, 'rel2'), days(c, 'rel2'),
   h('div', { className: 'grid' }, text(c, tr('Kto się opiekował?'), 'rel2.caregiverRelation', { hint: tr('Kim jest dla Ciebie, np. babcia') }), text(c, tr('Kim się opiekował?'), 'rel2.caredRelation', { hint: tr('Kim jest dla Ciebie, np. syn') })), COUNTED()]);

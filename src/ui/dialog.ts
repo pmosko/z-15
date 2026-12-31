@@ -39,8 +39,8 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, sheet:
   showDialog(d, () => { off.forEach((f) => f()); if (d.returnValue === 'route') return; if (app.settle()) app.refresh(); else back(); });
   // Krzyżyk przy wierszu wynika z liczby dni, więc prowadzi do niej.
   const wanted = focusKey?.replace('.row.', '.days.'), own = wanted && [...body.querySelectorAll<HTMLElement>('[data-key]')].reduce<HTMLElement | null>((best, x) => (x.dataset.key === wanted ? x : best ?? (wanted.startsWith(`${x.dataset.key}.`) ? x : null)), null);
-  const target = own ? own.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? own.querySelector<HTMLElement>('input') : null;
-  (target ?? body.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? body.querySelector<HTMLElement>('input'))?.focus({ preventScroll: true });
+  const target = own ? own.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea, select') ?? own.querySelector<HTMLElement>('input') : null;
+  (target ?? body.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea, select') ?? body.querySelector<HTMLElement>('input'))?.focus({ preventScroll: true });
   if (!sheet) return;
   const spot = h('div', { className: 'spot' }), move = () => place(d, sheet, spot, g, focusKey);
   sheet.append(spot); off.push(() => spot.remove());

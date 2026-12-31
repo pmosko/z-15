@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { rowForDay } from './care';
 import { eachDay, yearOf } from './dates';
+import { isSpouse, sameHuman } from './family';
 import { birthDateOf } from './identifiers';
 import type { ApplicationRecord, Draft, IsoDate, ManualEntry, Payer, Profile, Row, RowDays, State, Usage, Used } from './types';
 
@@ -147,13 +148,18 @@ export const plus = (...u: Used[]): Used => ({
 /** Dni małżonka spoza rodziców i innych krewnych podane wprost na druku. */
 function typedOthers(s: State, p: Pending): RowDays {
   const text = p.draft.extra?.text ?? {}, n = (k: string) => { const v = (text[k] ?? '').trim(); return /^\d+$/.test(v) ? Number(v) : 0; }, out = zeroDays();
-  const { marital, spouseId } = s.applicant, stranger = marital === 'married' && (spouseId === null || spouseId !== p.parentId) && !(s.profiles ?? []).some((x) => x.id === spouseId);
-  // Drugi rodzic wpisany na druk jako „inny członek rodziny” ma już swoje dni w historii.
-  const known = s.parents.some((x) => x.identity.pesel && x.identity.pesel === (text['rel2.pesel'] ?? '').replace(/\D/g, ''));
-  for (const part of [...(stranger ? ['spouse'] : []), ...(known ? [] : ['rel2'])]) for (const r of ROWS) out[r] += n(`${part}.days.${r}`);
+  const { marital, spouseId } = s.applicant, child = s.children.find((c) => c.id === p.draft.childId);
+  const stranger = p.draft.kind === 'relative' ? !p.parentId && (marital === 'married' || (!!child && isSpouse(child))) : marital === 'married' && (spouseId === null || spouseId !== p.parentId) && !(s.profiles ?? []).some((x) => x.id === spouseId);
+  // Drugi rodzic wpisany jako „inny członek rodziny” może mieć dni w historii: dodajemy tylko brakujące.
+  const known = (part: string): RowDays => {
+    const who = { firstName: text[`${part}.firstName`] ?? '', lastName: text[`${part}.lastName`] ?? '', identity: { pesel: text[`${part}.pesel`] ?? '', birthDate: '' as const, document: '' } }, same = s.parents.find((x) => sameHuman(x, who));
+    return same ? parentUsed(s, careYear(p.draft), same.id).rows : zeroDays();
+  };
+  for (const part of stranger ? ['spouse', 'rel2'] : ['rel2']) { const typed = { a: n(`${part}.days.a`), b: n(`${part}.days.b`), c: n(`${part}.days.c`) }, add = sumDays(typed) ? missing(typed, known(part)) : typed; for (const r of ROWS) out[r] += add[r]; }
   // Pierwsza część o krewnym dotyczy tego samego dziecka, więc wiersz zależy od jego wieku.
-  const child = s.children.find((c) => c.id === p.draft.childId), birth = child && birthDateOf(child.identity), day = p.draft.periods.map((x) => x.from).filter(Boolean).sort()[0];
-  out[p.draft.kind === 'relative' ? 'b' : (birth && day && rowForDay(birth, day, 'sick', p.draft.disability)) || 'a'] += n('rel1.days');
+  const birth = child && birthDateOf(child.identity), day = p.draft.periods.map((x) => x.from).filter(Boolean).sort()[0];
+  const row = p.draft.kind === 'relative' ? 'b' : (birth && day && rowForDay(birth, day, 'sick', p.draft.disability)) || 'a', days = n('rel1.days');
+  if (days) out[row] += Math.max(0, days - known('rel1')[row]);
   return out;
 }
 const others = (s: State, year: number, o: UsageOptions) => plus(...[...new Set(s.manual.filter((m) => m.who === 'other').map(personKey))].map((k) => personUsed(s, year, 'other', k, o)));

@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
-import { isSpouse, secondId, spouseSection } from '../domain/answers';
+import { secondId, spouseSection } from '../domain/answers';
+import { isSpouse } from '../domain/family';
 import { EXTRA_KEYS, EXTRA_PARTS, extraNumber, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
 import { accountMessage, ageMessage, birthDateFromPesel, digits, isValidNip, isValidPesel, isValidRegon, isZusContributionAccount, peselMessage, sexMismatch, type Who } from '../domain/identifiers';
 import { daysMessage } from '../domain/ledger';

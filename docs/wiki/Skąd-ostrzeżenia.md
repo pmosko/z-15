@@ -15,7 +15,7 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | Za dni, w które opiekę może zapewnić domownik, zasiłek może nie przysługiwać. | domownik może zapewnić opiekę, więc zasiłek za te dni może nie przysługiwać | art. 34 | `household-risk` |
 | Przy chorym dziecku do 2 lat obecność domownika nie odbiera prawa do zasiłku. | jak wyżej, ale dziecko jest chore i nie ma 2 lat, więc nie wpływa to na prawo do zasiłku | art. 34 | `household-under-2` |
 | W historii drugi rodzic ma zasiłek za ten sam dzień. | oboje rodzice mają zasiłek za ten sam dzień na to samo dziecko | strona ZUS o zasiłku opiekuńczym | `same-day-both` |
-| Drugi rodzic ma w tych dniach zasiłek na inne dziecko. | drugi rodzic ma w tych dniach zasiłek na inne dziecko | brak jasnej reguły, dlatego tylko informacja | `parents-other-child` |
+| Drugi rodzic ma w tych dniach zasiłek na inną osobę. | drugi rodzic ma w tych dniach zasiłek na inne dziecko | brak jasnej reguły, dlatego tylko informacja | `parents-other-child` |
 | Termin na zasiłek za te dni mija …. | do końca 6 miesięcy na złożenie wniosku zostało mniej niż 30 dni | art. 67 ust. 1 | `claim-soon` |
 | To dziecko nie ma jeszcze 18 lat. | przez „Ktoś inny z rodziny” wpisano niepełnoletnie dziecko | art. 32 ust. 1 pkt 2 i 2a | `relative-child` |
 | Termin na zasiłek za te dni minął … | 6 miesięcy już minęło | art. 67 ust. 1 | `claim-late` |
@@ -27,7 +27,7 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | Nie podano dni opieki. | nie podano dni opieki | druk, strona 2 | `period-missing` |
 | Okres opieki zawiera pustą lub niemożliwą datę. | data jest pusta albo niemożliwa | druk | `date-invalid` |
 | Koniec opieki jest przed początkiem. | koniec opieki jest przed początkiem | druk | `date-order` |
-| Część dni jest już w innym wniosku na to dziecko | część dni jest już w innym wniosku na to dziecko | dni liczą się raz | `overlap` |
+| Część dni jest już w innym wniosku na tę samą osobę | część dni jest już w innym wniosku na to dziecko | dni liczą się raz | `overlap` |
 | Okres zaczyna się zaraz po poprzednim. | okres zaczyna się zaraz po poprzednim, więc nowy wniosek może być zbędny | strona ZUS | `adjacent` |
 | Okres przechodzi przez Nowy Rok. | okres przechodzi przez Nowy Rok | art. 33 ust. 1, limit na rok kalendarzowy | `year-crossing` |
 | Data wniosku jest wcześniejsza niż początek opieki. | data wniosku jest w przyszłości albo przed początkiem opieki | druk, strona 5 | `sign-date` |

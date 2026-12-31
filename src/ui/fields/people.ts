@@ -63,16 +63,12 @@ function kinField(value: string, commit: (v: string) => void): HTMLElement {
 }
 export function childFields(ctx: FieldContext, c: Child, edit: (o: Partial<Child>) => void): HTMLElement[] {
   const together = (label: string, hint?: string) => h('label', { className: 'option wide' }, h('input', { type: 'checkbox', checked: c.sharedHousehold, onchange: (e: Event) => edit({ sharedHousehold: (e.target as HTMLInputElement).checked }) }), h('span', {}, label, hint ? h('small', {}, hint) : null));
-  if (c.relative) return [h('div', { className: 'grid' }, kinField(c.relationship, (relationship) => { edit({ relationship }); if (['żona', 'mąż'].includes(relationship)) marriedNow(ctx); }), ...personFields(ctx, 'child', c, edit), together(tr('Mieszka ze mną w czasie opieki'), tr('Bez tego zasiłek na tę osobę nie przysługuje.')))];
+  if (c.relative) return [h('div', { className: 'grid' }, kinField(c.relationship, (relationship) => edit({ relationship })), ...personFields(ctx, 'child', c, edit), together(tr('Mieszka ze mną w czasie opieki'), tr('Bez tego zasiłek na tę osobę nie przysługuje.')))];
   const step = h('p', { className: 'muted' }, tr('Składasz wniosek jako ojczym lub macocha? W części o drugim rodzicu wpisz swojego małżonka, czyli mamę lub tatę dziecka. Na drugiego biologicznego rodzica druk nie ma miejsca: jeśli brał w tym roku zasiłek, napisz to w uwagach i zapytaj kadry.'));
   const see = (v: string) => { step.hidden = !['pasierb', 'pasierbica'].includes(v.trim().toLocaleLowerCase('pl')); };
   see(c.relationship);
   return [h('div', { className: 'grid' }, ...personFields(ctx, 'child', c, edit),
     relationshipField(c.relationship, (relationship) => { edit({ relationship }); see(relationship); }), h('div', { className: 'wide' }, step), together(tr('Mieszka ze mną we wspólnym gospodarstwie')))];
-}
-/** Kto opiekuje się małżonkiem, ten jest w małżeństwie. Wcześniejszej odpowiedzi „tak” nie ruszamy. */
-function marriedNow({ app }: FieldContext) {
-  if (app.store.get().applicant.marital !== 'married') app.save((s) => ({ ...s, applicant: { ...s.applicant, marital: 'married', spouseId: null } }));
 }
 export const childView: FieldView = (c) => {
   const blank: Child = { id: '', firstName: '', lastName: !c.data && draftOf(c).kind === 'relative' ? '' : state(c).applicant.lastName, identity: blankIdentity(), relationship: '', sharedHousehold: true, otherParentId: null, otherParentUnknown: false, lastDisabilityAnswer: null, ...(!c.data && draftOf(c).kind === 'relative' ? { relative: true as const } : {}) };

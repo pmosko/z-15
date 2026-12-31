@@ -36,7 +36,7 @@ const together: Validator = ({ state, draft, days, child }) => {
   const known = [...state.manual, ...familyRecords(state).flatMap(({ personId, record }) => asEntries(state, record, personId))];
   const hits = known.filter((m) => m.who === 'parent' && m.period && eachDay(m.period).some((d) => days.includes(d)));
   if (hits.some((m) => m.childId === null || m.childId === draft.childId)) return [warn('same-day-both', 'period', tr('W historii drugi rodzic ma zasiłek za ten sam dzień. Za dany dzień opieki nad dzieckiem zasiłek bierze jedno z rodziców.'))];
-  return hits.length ? [info('parents-other-child', 'period', tr('Drugi rodzic ma w tych dniach zasiłek na inne dziecko. Upewnij się, że to się zgadza.'))] : [];
+  return hits.length ? [info('parents-other-child', 'period', tr('Drugi rodzic ma w tych dniach zasiłek na inną osobę. Upewnij się, że to się zgadza.'))] : [];
 };
 const relatives: Validator = ({ state, draft, child }) => {
   // Drugi rodzic, który nie jest małżonkiem, przy innej osobie nie ma na druku własnej części.
@@ -44,13 +44,14 @@ const relatives: Validator = ({ state, draft, child }) => {
   const half = (['rel1', 'rel2'] as const).filter((p) => extraStarted(draft, p) && firstMissing(draft, p));
   if (!half.length && (!took || !firstMissing(draft, 'rel1') || !firstMissing(draft, 'rel2'))) return [];
   // Pierwsza część dotyczy opieki nad tym dzieckiem, druga opieki nad kimś innym.
-  const same = state.manual.some((m) => m.who === 'other' && m.childId === draft.childId && (m.period ? yearOf(m.period.from) : m.year) === year);
+  const theirs = familyRecords(state).flatMap(({ personId, record }) => asEntries(state, record, personId));
+  const same = [...state.manual, ...theirs].some((m) => (m.who === 'other' || (partner && m.who === 'parent')) && m.childId === draft.childId && (m.period ? yearOf(m.period.from) : m.year) === year);
   const part = half[0] ?? (same ? 'rel1' : 'rel2');
-  return [warn('other-relative', firstMissing(draft, part), partner && !half.length ? tr('Drugi rodzic Twojego dziecka też brał w tym roku zasiłek. Przy opiece nad inną osobą wpisuje się go na stronie 5 jako innego członka rodziny.') : tr('Zasiłek brał też inny członek rodziny. Druk wymaga jego danych na stronie 4 lub 5.'))];
+  return [warn('other-relative', firstMissing(draft, part), partner && !half.length ? tr('Drugi rodzic Twojego dziecka też brał w tym roku zasiłek. Przy opiece nad kimś innym niż dziecko wpisuje się go na stronie 4 lub 5 jako innego członka rodziny.') : tr('Zasiłek brał też inny członek rodziny. Druk wymaga jego danych na stronie 4 lub 5.'))];
 };
-const orphans: Validator = ({ state, draft }) => {
+const orphans: Validator = ({ state, draft, child }) => {
   const year = careYear(draft), lost = state.manual.filter((m) => m.who === 'parent' && (m.period ? yearOf(m.period.from) : m.year) === year && !state.parents.some((p) => p.id === m.personId));
-  return lost.length ? [warn('parent-orphan', 'parent.received.yes', tr('W historii są dni drugiego rodzica, którego nie ma już w danych. Liczą się do limitu, ale nie trafią na druk. Usuń je w historii i dopisz do właściwej osoby.'))] : [];
+  return lost.length ? [warn('parent-orphan', child?.relative ? null : 'parent.received.yes', tr('W historii są dni drugiego rodzica, którego nie ma już w danych. Liczą się do limitu, ale nie trafią na druk. Usuń je w historii i dopisz do właściwej osoby.'))] : [];
 };
 const range: Validator = ({ full }) => {
   const sets: [string, boolean, typeof full.parentDays][] = [[full.kind === 'relative' ? 'spouse' : 'parent', full.parentReceived === 'yes', full.parentDays], ['decl.payer', full.payerChange === 'yes', full.previousPayerDays]];

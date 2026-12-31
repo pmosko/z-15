@@ -13,9 +13,9 @@ const neighbours: Validator = ({ state, draft, others, days }) => {
   // Dwóch obecnych pracodawców to dwa wnioski na te same dni.
   const same = others.filter((r) => r.draft.childId === draft.childId && !isConcurrent(state, r.payer)).flatMap((r) => r.draft.periods);
   const hit = same.find((p) => days.some((d) => d >= p.from && d <= p.to));
-  if (hit) return [warn('overlap', 'period', tr`Część dni jest już w innym wniosku na to dziecko (${formatPl(hit.from)}–${formatPl(hit.to)}).`)];
+  if (hit) return [warn('overlap', 'period', tr`Część dni jest już w innym wniosku na tę samą osobę (${formatPl(hit.from)}–${formatPl(hit.to)}).`)];
   const prev = same.find((p) => isValidDate(p.to) && draft.periods.some((n) => n.from === nextDay(p.to)));
-  return prev ? [info('adjacent', 'period', tr('Okres zaczyna się zaraz po poprzednim. Przy ciągłej opiece nad tym samym dzieckiem i bez zmiany okoliczności nowy wniosek zwykle nie jest potrzebny.'))] : [];
+  return prev ? [info('adjacent', 'period', tr('Okres zaczyna się zaraz po poprzednim. Przy ciągłej opiece nad tą samą osobą i bez zmiany okoliczności nowy wniosek zwykle nie jest potrzebny.'))] : [];
 };
 const years: Validator = ({ days }) =>
   days.length && yearOf(days[0]!) !== yearOf(days.at(-1)!)
