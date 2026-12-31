@@ -1,4 +1,4 @@
-export const SECTIONS = ['ty', 'dzieci', 'pracodawca', 'kopia'] as const;
+export const SECTIONS = ['ty', 'dzieci', 'pracodawca', 'osoby', 'kopia'] as const;
 export type Section = (typeof SECTIONS)[number];
 export type Step = 1 | 2 | 3 | 4;
 export type Route = { page: 'home' | 'sign' | 'care' | 'help' | 'settings' } | { page: 'step'; step: Step } | { page: 'data'; section: Section };

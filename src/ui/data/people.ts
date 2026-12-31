@@ -1,3 +1,4 @@
+import { hasProfile } from '../../domain/profiles';
 import { sexMismatch } from '../../domain/identifiers';
 import { newId, type App } from '../app';
 import { markFields } from '../check';
@@ -28,7 +29,7 @@ export function childrenSection(ctx: FieldContext): HTMLElement[] {
     button('+ Dodaj dziecko', () => { app.save((x) => ({ ...x, children: [...x.children, newChild(x, newId())] })); app.refresh(); }),
     h('h2', { className: 'part' }, 'Drugi rodzic'), h('p', { className: 'lead' }, 'Druk pyta o drugiego rodzica dziecka, także gdy nie mieszkacie razem.'),
     ...s.parents.map((p) => h('section', { className: 'card', 'aria-label': 'Drugi rodzic' }, h('div', { className: 'grid' }, ...personFields(ctx, 'parent', p, (o) => editPerson(app, p.id, o))),
-      confirmButton('Usuń osobę', own(p.id) ? `Usunąć razem z wpisami dni: ${own(p.id)}?` : 'Na pewno usunąć?', () => removeParent(app, p.id)))),
+      hasProfile(s, p.id) ? h('p', { className: 'muted' }, 'Ta osoba ma własny profil. Usuniesz go w dziale Profile.') : confirmButton('Usuń osobę', own(p.id) ? `Usunąć razem z wpisami dni: ${own(p.id)}?` : 'Na pewno usunąć?', () => removeParent(app, p.id)))),
     button(s.parents.length ? '+ Inny drugi rodzic' : '+ Dodaj drugiego rodzica', () => {
       const id = newId();
       app.save((x) => ({ ...x, parents: [...x.parents, { id, firstName: '', lastName: '', identity: blankIdentity() }], children: x.children.map((c) => (c.otherParentId === null && !c.otherParentUnknown ? { ...c, otherParentId: id } : c)) }));

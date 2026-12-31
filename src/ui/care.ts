@@ -6,6 +6,7 @@ import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domai
 import { newId, today, type App } from './app';
 import { downloadAgain } from './create';
 import { button, choice, confirmButton, h, numberField, selectField, textField, tip } from './dom';
+import { familyList } from './profiles';
 import { TIPS } from './tips';
 import { daysInputs } from './fields/answers';
 import { sessionFor } from './session';
@@ -39,6 +40,7 @@ export function renderCare(root: HTMLElement, app: App) {
         tip(confirmButton('Usuń', 'Na pewno usunąć?', () => { app.save((x) => deleteRecord(x, r.id)); app.refresh(); }), TIPS.remove)))))
       : h('p', { className: 'muted' }, 'Tu pojawią się utworzone wnioski.')));
 
+  const family = familyList(app); if (family) root.append(family);
   root.append(h('section', { className: 'card' }, h('h2', {}, 'Dni spoza aplikacji'),
     h('p', { className: 'lead' }, 'Dopisz dni drugiego rodzica, innych członków rodziny albo swoje sprzed używania tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).'),
     s.manual.length ? h('ul', { className: 'entries' }, ...s.manual.map((m) => h('li', {}, h('div', {}, h('strong', {}, m.who === 'parent' ? s.parents.find((p) => p.id === m.personId)?.firstName || WHO.parent : m.label || WHO[m.who]),

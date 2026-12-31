@@ -19,7 +19,7 @@ export function openStore(storage: Storage | null) {
     try { raw = storage?.getItem(KEY) ?? null; rev = storage?.getItem(REV) ?? '0'; } catch { return; }
     if (raw === null) { state = emptyState(); return; }
     let parsed: State | null = null, newer = false;
-    try { const j = JSON.parse(raw); parsed = migrate(j); newer = !parsed && Number(j?.version) > 1; } catch { /* poniżej */ }
+    try { const j = JSON.parse(raw); parsed = migrate(j); newer = !parsed && Number(j?.version) > 2; } catch { /* poniżej */ }
     problem = null;
     if (parsed) { state = parsed; return; }
     state = emptyState(); problem = { kind: newer ? 'newer' : 'damaged', raw };

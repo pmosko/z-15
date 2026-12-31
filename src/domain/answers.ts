@@ -4,6 +4,8 @@ import { EXTRA_KEYS, carriedExtra, extraNumber, extraPesel, extraText, isExtraDa
 import { birthDateOf, digits } from './identifiers';
 import { ROWS, activeRecords, careYear, parentUsed, previousPayerDays, samePayer, sumDays, zeroDays } from './ledger';
 
+import { isConcurrent } from './payers';
+
 export { careYear, previousPayerDays };
 import type { Child, Draft, FormAnswers, Identity, IsoDate, Period, RowDays, State, YesNo } from './types';
 
@@ -40,7 +42,7 @@ export function resolve(s: State, d: Draft): Draft {
   const child = childOf(s, d), year = careYear(d);
   const hasParent = !!child && !child.otherParentUnknown && s.parents.some((p) => p.id === child.otherParentId);
   // Wcześniejszy wniosek z tego roku ma innego płatnika: nie wiadomo, czy był tam zasiłek, więc pytamy.
-  const otherPayer = activeRecords(s).some((r) => careYear(r.draft) === year && !samePayer(r.payer, s.payer));
+  const otherPayer = activeRecords(s).some((r) => careYear(r.draft) === year && !samePayer(r.payer, s.payer) && !isConcurrent(s, r.payer));
   const parentDays = d.parentDays ?? (hasParent ? suggestedParentDays(s, d) : zeroDays());
   return {
     ...d,

@@ -1,5 +1,6 @@
 import type { App } from './app';
 import { h, link } from './dom';
+import { whoPicker } from './profiles';
 import { ensureSession, stepForm } from './steps';
 
 export const HOW: [string, string][] = [
@@ -13,7 +14,7 @@ export const howItWorks = () => h('ol', { className: 'how' }, ...HOW.map(([t, d]
 /** Pierwsza wizyta: najpierw wyjaśnienie i pytanie o dni, nic o danych osobowych. */
 export function renderStart(root: HTMLElement, app: App) {
   ensureSession(app);
-  root.append(h('div', { className: 'start' },
+  root.append(...[whoPicker(app)].filter((x) => x !== null), h('div', { className: 'start' },
     h('div', { className: 'pitch' }, h('h1', {}, 'Dziecko chore? Wniosek ', h('span', { className: 'nowrap' }, 'Z-15'), ' zrobisz tutaj'),
       h('p', { className: 'big' }, 'Odpowiadasz na kilka pytań i pobierasz gotowy druk ZUS do podpisu. Za drugim razem wystarczy podać dni.'),
       h('p', {}, h('strong', {}, 'Dane zostają w tej przeglądarce.'), ' Wyjątek: szukanie firmy i podpowiedzi adresów, jeśli ich użyjesz. ', link('Jak to działa', '#/pomoc')),

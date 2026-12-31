@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { NIP2, PESEL, baseState, child, period, record } from '../helpers/state';
+import { answer, at, create, field, gaps, menu, open, stored, toForm, warnings } from './helpers';
+
+const two = { nip: NIP2, regon: '', pesel: '', document: '', name: 'Druga Firma' };
+test('H-35 profil drugiego rodzica: wspólne dziecko i dni, osobny pracodawca', async ({ page }) => {
+  await open(page, baseState({ applications: [record({ periods: [period('2027-01-04', '2027-01-06')] }, { id: 'a1' })] })); await expect(page.getByRole('group', { name: 'Kto składa wniosek?' })).toHaveCount(0);
+  await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await expect(page.getByRole('heading', { name: 'Ty', exact: true }).first()).toBeVisible(); await expect(page.getByRole('region', { name: 'Ty', exact: true }).getByLabel('Imię')).toHaveValue('Ewa'); await expect(page.getByLabel('Miejscowość', { exact: true })).toHaveValue('Warszawa');
+  await at(page, '#/dane/pracodawca'); await page.getByLabel('Nazwa pracodawcy').fill('Firma Ewy'); await page.getByLabel('NIP pracodawcy').fill(NIP2);
+  await menu(page, 'Start'); await expect(answer(page, 'Kto składa wniosek?', 'Ewa Kowalska')).toBeChecked(); await toForm(page, '2027-01-07'); expect(await gaps(page)).toEqual([]); await expect(page.locator('.year .total')).toHaveText('4 z 60'); await expect(page.locator('.said [data-group=parentCare]')).toContainText('TAK');
+  const pdf = await create(page); expect(pdf.text).toContain('FIRMA EWY'); expect(pdf.text).toContain('ADAM'); await page.getByRole('link', { name: 'Gotowe, na start' }).click();
+  await answer(page, 'Kto składa wniosek?', 'Adam Kowalski').check(); await expect(page.getByText('56 z 60')).toBeVisible(); await toForm(page, '2027-01-11'); await expect(page.locator('.said [data-group=parentCare]')).toContainText('TAK'); await page.getByRole('button', { name: 'Strona 3', exact: true }).click(); await expect(field(page, 'parent.days.a')).toHaveText('1');
+  await at(page, '#/dni'); await expect(page.getByRole('region', { name: 'Wnioski rodziny' })).toContainText('Ewa Kowalska'); expect((await stored(page)).applications.map((a) => a.id)).toEqual(['a1']);
+});
+test('H-35 przełączenie osoby pyta o niedokończony wniosek', async ({ page }) => {
+  await open(page, baseState()); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await menu(page, 'Start'); await page.getByRole('button', { name: /^Ola/ }).click(); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await menu(page, 'Start');
+  await page.getByRole('radio', { name: 'Adam Kowalski' }).check(); await page.getByRole('dialog').getByRole('button', { name: 'Wróć do niedokończonego' }).click(); await expect(page.getByRole('radio', { name: 'Ewa Kowalska' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Adam Kowalski' }).check(); await page.getByRole('dialog').getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(page.getByRole('radio', { name: 'Adam Kowalski' })).toBeChecked(); await expect(page.getByText('Niedokończony wniosek')).toHaveCount(0);
+});
+test('H-36 dwóch pracodawców: wybór, dwa wnioski na te same dni, dni raz', async ({ page }) => {
+  await open(page, baseState()); await at(page, '#/dane/pracodawca'); await page.getByRole('button', { name: '+ Dodaj drugiego pracodawcę' }).click(); await page.getByLabel('Nazwa pracodawcy').fill('Druga Firma'); await page.getByLabel('NIP pracodawcy').fill(NIP2);
+  await menu(page, 'Start'); await page.getByRole('button', { name: /^Ola/ }).click(); await answer(page, 'U którego pracodawcy?', 'Firma Testowa sp. z o.o.').check(); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await page.getByRole('button', { name: 'Dalej', exact: true }).click();
+  expect((await create(page)).text).toContain('FIRMA TESTOWA'); await page.getByRole('button', { name: 'Zrób taki sam wniosek' }).click(); await expect(page.locator('.said [data-group=payerChange]')).toContainText('nie zmieniałem'); expect(await warnings(page)).toEqual([]); await expect(page.locator('.year .total')).toHaveText('1 z 60');
+  expect((await create(page)).text).toContain('DRUGA FIRMA'); await expect(page.getByRole('button', { name: 'Zrób taki sam wniosek' })).toHaveCount(0); const s = await stored(page); expect(s.applications.map((a) => a.payer.name)).toEqual(['Firma Testowa sp. z o.o.', 'Druga Firma']); expect(s.applications.every((a) => !a.replacedBy)).toBe(true);
+});
+test('H-37 plik drugiego rodzica dołącza się jako jego profil', async ({ page, browser }, info) => {
+  const ewa = baseState({ applicant: { ...baseState().applicant, firstName: 'Ewa', lastName: 'Kowalska', identity: { pesel: PESEL.parent, birthDate: '', document: '' }, spouseId: 'x' }, payer: two, parents: [{ id: 'x', firstName: 'Adam', lastName: 'Kowalski', identity: { pesel: PESEL.me, birthDate: '', document: '' } }], children: [child({ id: 'y', otherParentId: 'x' })], applications: [record({ childId: 'y' }, { id: 'e1', parentId: 'x' })] });
+  await open(page, ewa); await at(page, '#/dane/kopia'); await page.getByLabel(/^Hasło do nowego pliku/).fill('bardzo długie hasło'); const wait = page.waitForEvent('download'); await page.getByRole('button', { name: 'Eksportuj' }).click(); const buffer = readFileSync(await (await wait).path());
+  const ctx = await browser.newContext({ baseURL: info.project.use.baseURL!, locale: 'pl-PL' }), adam = await ctx.newPage(); await open(adam, baseState()); await at(adam, '#/dane/kopia'); await adam.getByLabel('Plik eksportu').setInputFiles({ name: 'e.z15', mimeType: 'application/json', buffer }); await adam.getByLabel('Hasło do pliku').fill('bardzo długie hasło'); await adam.getByRole('button', { name: 'Wczytaj plik' }).click();
+  await expect(adam.getByText(/Dołączymy je jako profil: Ewa Kowalska/)).toBeVisible(); await expect(adam.getByText('Nowe wnioski: 1. Nowe dzieci: 0. Nowe wpisy dni: 0.')).toBeVisible(); await adam.getByRole('button', { name: 'Dołącz do obecnych' }).click(); await expect(adam.getByText('Dane wczytane.')).toBeVisible();
+  const s = await stored(adam); expect(s.applicant.firstName).toBe('Adam'); expect(s.profiles).toHaveLength(1); expect(s.children).toHaveLength(1); await menu(adam, 'Start'); await expect(adam.getByText('59 z 60')).toBeVisible(); await ctx.close();
+});
+test('H-35 usunięcie profilu zostawia dni', async ({ page }) => {
+  await open(page, baseState()); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await at(page, '#/dane/pracodawca'); await page.getByLabel('Nazwa pracodawcy').fill('Firma Ewy'); await menu(page, 'Start'); await toForm(page, '2027-01-07'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click(); await page.getByRole('radio', { name: 'Adam Kowalski' }).check();
+  await at(page, '#/dane/dzieci'); await expect(page.getByText(/ma własny profil/)).toBeVisible(); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: 'Usuń profil' }).click(); await page.getByRole('button', { name: 'Na pewno usunąć profil?' }).click(); await menu(page, 'Start'); await expect(page.getByText('59 z 60')).toBeVisible(); expect((await stored(page)).version).toBe(1);
+});
+test('hasło można pokazać', async ({ page }) => { await open(page, baseState()); await at(page, '#/dane/kopia'); const p = page.getByLabel(/^Hasło do nowego pliku/); await p.fill('abc'); await page.getByRole('button', { name: 'Pokaż', exact: true }).first().click(); await expect(p).toHaveAttribute('type', 'text'); });

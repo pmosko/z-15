@@ -43,7 +43,7 @@ test('H-12 usuń wszystko', async ({ page }) => {
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('z15')))).toEqual([]);
 });
 test('I12 zapis z nowszej wersji nie jest nadpisywany', async ({ page }) => {
-  await open(page, { ...baseState(), version: 2 } as unknown as ReturnType<typeof baseState>); await expect(page.getByText(/z nowszej wersji/)).toBeVisible(); await at(page, '#/dane/ty'); await page.getByLabel('Telefon', { exact: true }).fill('1'); expect((await stored(page)).version).toBe(2);
+  await open(page, { ...baseState(), version: 3 } as unknown as ReturnType<typeof baseState>); await expect(page.getByText(/z nowszej wersji/)).toBeVisible(); await at(page, '#/dane/ty'); await page.getByLabel('Telefon', { exact: true }).fill('1'); expect((await stored(page)).version).toBe(3);
 });
 test('C6 usunięcie rodzica uprzedza o jego wpisach', async ({ page }) => {
   await open(page, baseState({ manual: [manual({ days: { a: 5, b: 0, c: 0 } })] })); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: 'Usuń osobę' }).click(); await page.getByRole('button', { name: /razem z wpisami dni: 1/ }).click(); expect((await stored(page)).manual).toEqual([]);

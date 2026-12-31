@@ -1,7 +1,9 @@
 import { careYear, printableDays, suggestedParentDays } from '../domain/answers';
 import { eachDay, yearOf } from '../domain/dates';
 import { extraStarted, firstMissing } from '../domain/extra';
-import { ROWS, daysMessage, relativesKnown, samePayer, sumDays, usage } from '../domain/ledger';
+import { ROWS, daysMessage, relativesKnown, parentUsed, samePayer, sumDays } from '../domain/ledger';
+import { isConcurrent } from '../domain/payers';
+import { asEntries, familyRecords } from '../domain/profiles';
 import { limitCheck } from '../domain/limits';
 import { info, plural, warn, type Validator } from './context';
 
@@ -12,7 +14,7 @@ const january: Validator = ({ state, draft, others, full }) => {
   const year = careYear(full), starts = (r: (typeof others)[number]) => r.draft.periods[0]?.from ?? '';
   if (others.some((r) => yearOf(starts(r)) === year)) return [];
   const last = others.filter((r) => yearOf(starts(r)) === year - 1).sort((a, b) => starts(a).localeCompare(starts(b))).at(-1);
-  return last && !samePayer(last.payer, state.payer) ? [info('payer-january', 'decl.payer.unchanged', `Masz innego pracodawcę niż w ${year - 1} r. Jeśli zmiana nastąpiła już w ${year} r., zmień odpowiedź w pytaniu o pracodawcę.`)] : [];
+  return last && !samePayer(last.payer, state.payer) && !isConcurrent(state, last.payer) ? [info('payer-january', 'decl.payer.unchanged', `Masz innego pracodawcę niż w ${year - 1} r. Jeśli zmiana nastąpiła już w ${year} r., zmień odpowiedź w pytaniu o pracodawcę.`)] : [];
 };
 const parent: Validator = ({ state, draft, full, child }) => {
   if (!child || child.otherParentUnknown) return [];
@@ -22,12 +24,13 @@ const parent: Validator = ({ state, draft, full, child }) => {
   const changed = full.parentReceived === 'yes' ? ROWS.some((r) => days[r] !== known[r]) && sumDays(days) > 0 : sumDays(known) > 0;
   if (changed) out.push(warn('parent-mismatch', 'parent.received.yes', `Odpowiedź o drugim rodzicu różni się od wpisów w historii (${plural(sumDays(known))}).`));
   if (full.parentReceived === 'yes' && sumDays(days) === 0) out.push(warn('parent-days', 'parent.received.yes', 'Zaznaczono, że drugi rodzic brał zasiłek, ale nie podano liczby dni.'));
-  const year = usage({ ...state, applications: [], manual: state.manual.filter((m) => m.who === 'parent' && m.personId === p.id) }, careYear(draft)).parent.total;
+  const year = parentUsed({ ...state, applications: [] }, careYear(draft), p.id).total;
   if (draft.parentDays === null && year > sumDays(known)) out.push(info('parent-pending', 'parent.received.yes', `W historii są dni drugiego rodzica po dacie wniosku (${plural(year - sumDays(known))}). Nie trafią na druk.`));
   return out;
 };
 const together: Validator = ({ state, draft, days }) => {
-  const hits = state.manual.filter((m) => m.who === 'parent' && m.period && eachDay(m.period).some((d) => days.includes(d)));
+  const known = [...state.manual, ...familyRecords(state).flatMap(({ personId, record }) => asEntries(state, record, personId))];
+  const hits = known.filter((m) => m.who === 'parent' && m.period && eachDay(m.period).some((d) => days.includes(d)));
   if (hits.some((m) => m.childId === null || m.childId === draft.childId)) return [warn('same-day-both', 'period', 'W historii drugi rodzic ma zasiłek za ten sam dzień. Za dany dzień opieki nad dzieckiem zasiłek bierze jedno z rodziców.')];
   return hits.length ? [info('parents-other-child', 'period', 'Drugi rodzic ma w tych dniach zasiłek na inne dziecko. Upewnij się, że to się zgadza.')] : [];
 };

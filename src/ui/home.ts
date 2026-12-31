@@ -9,6 +9,7 @@ import { canCorrect, correct, describePeriods } from './care';
 import { daysBar, legend } from './check';
 import { downloadAgain } from './create';
 import { button, h, link, tip } from './dom';
+import { whoPicker } from './profiles';
 import { TIPS } from './tips';
 import { startSession, unfinished } from './session';
 
@@ -21,7 +22,7 @@ export function renderHome(root: HTMLElement, app: App) {
   const s = app.store.get(), year = yearOf(today()), ses = app.session;
   const records = activeRecords(s).slice().sort((a, b) => firstDay(b.draft).localeCompare(firstDay(a.draft)));
   const begin = (id: string | null) => app.begin(startSession(app.store.get(), id, today()), { page: 'step', step: 1 });
-  root.append(h('h1', {}, 'Na kogo dziś wniosek?'));
+  root.append(h('h1', {}, 'Na kogo dziś wniosek?'), ...[whoPicker(app)].filter((x) => x !== null));
   if (unfinished(ses)) {
     const child = s.children.find((c) => c.id === ses!.draft.childId), when = describePeriods(ses!.draft);
     root.append(h('div', { className: 'note resume' }, h('p', {}, h('strong', {}, 'Niedokończony wniosek'), ` ${[child?.firstName, when].filter(Boolean).join(', ')}`), button('Wróć do niego', () => app.go({ page: 'step', step: ses!.step }), 'btn primary')));

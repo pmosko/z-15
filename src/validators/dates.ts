@@ -1,4 +1,5 @@
 import { addMonths, daysBetween, formatPl, isValidDate, nextDay, yearOf } from '../domain/dates';
+import { isConcurrent } from '../domain/payers';
 import { info, warn, type Validator } from './context';
 
 const period: Validator = ({ draft }) => {
@@ -7,8 +8,9 @@ const period: Validator = ({ draft }) => {
     !isValidDate(p.from) || !isValidDate(p.to) ? [warn('date-invalid', 'period', 'Okres opieki zawiera pustą lub niemożliwą datę.')]
     : p.to < p.from ? [warn('date-order', 'period', 'Koniec opieki jest przed początkiem.')] : []);
 };
-const neighbours: Validator = ({ draft, others, days }) => {
-  const same = others.filter((r) => r.draft.childId === draft.childId).flatMap((r) => r.draft.periods);
+const neighbours: Validator = ({ state, draft, others, days }) => {
+  // Dwóch obecnych pracodawców to dwa wnioski na te same dni.
+  const same = others.filter((r) => r.draft.childId === draft.childId && !isConcurrent(state, r.payer)).flatMap((r) => r.draft.periods);
   const hit = same.find((p) => days.some((d) => d >= p.from && d <= p.to));
   if (hit) return [warn('overlap', 'period', `Część dni jest już w innym wniosku na to dziecko (${formatPl(hit.from)}–${formatPl(hit.to)}).`)];
   const prev = same.find((p) => isValidDate(p.to) && draft.periods.some((n) => n.from === nextDay(p.to)));

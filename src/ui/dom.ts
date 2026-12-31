@@ -106,6 +106,11 @@ function clearable<T extends HTMLInputElement | HTMLTextAreaElement>(input: T, l
   } else input.placeholder = ' ';
   return h('div', { className: 'control' }, input, x);
 }
+/** Hasło wpisuje się raz, więc trzeba móc je zobaczyć. */
+function revealable(input: HTMLInputElement): HTMLElement {
+  const b = h('button', { type: 'button', className: 'clear show-pass', 'aria-pressed': 'false', onclick: () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; b.textContent = on ? 'Ukryj' : 'Pokaż'; b.setAttribute('aria-pressed', String(on)); } }, 'Pokaż');
+  return h('div', { className: 'control' }, input, b);
+}
 /** Data ustawiona przez aplikację, a nie przez wpisanie. */
 export function setDate(box: HTMLElement, v: string) { const i = box.querySelector('input')!; if (i.value !== v) { i.value = v; i.dispatchEvent(new Event('change')); } }
 export function textField(label: string, value: string, commit: (v: string) => void, o: FieldOptions = {}): HTMLElement {
@@ -127,7 +132,7 @@ export function textField(label: string, value: string, commit: (v: string) => v
   if (o.max) input.max = o.max;
   if (hint) input.setAttribute('aria-describedby', hint.id);
   if (list) input.setAttribute('list', list.id);
-  return h('div', { className: o.wide ? 'field wide' : 'field', 'data-key': o.key }, h('label', { id: `${id}t`, htmlFor: id }, label), o.type === 'password' ? input : clearable(input, `${id}t`), hint, list);
+  return h('div', { className: o.wide ? 'field wide' : 'field', 'data-key': o.key }, h('label', { id: `${id}t`, htmlFor: id }, label), o.type === 'password' ? revealable(input) : clearable(input, `${id}t`), hint, list);
 }
 export function areaField(label: string, value: string, commit: (v: string) => void, hint?: string): HTMLElement {
   const id = uid(), area = h('textarea', { id, rows: 2, value, oninput: () => commit(area.value) });

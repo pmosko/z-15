@@ -1,5 +1,6 @@
 import { daysBetween, formatPl } from './domain/dates';
 import { openStore } from './store/store';
+import { samePerson } from './store/transfer';
 import { ZUS_PAGE, today, type App } from './ui/app';
 import { renderCare } from './ui/care';
 import { LAST_EXPORT } from './ui/data/transfer';
@@ -151,7 +152,11 @@ try { render(false); } catch (e) {
 }
 addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
 addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { 
+  const before = store.get().applicant;
   store.reload();
+  const now = store.get().applicant;
+  // Zaczęty wniosek należał do osoby, która była wybrana.
+  if (app.session && now.id !== before.id && !(before.id === 'me' && samePerson(before, now))) { keep(null); app.refresh(); app.notify('W innej karcie wybrano inną osobę, więc zaczęty tu wniosek został zamknięty.'); return; }
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
   if (reach(() => window.localStorage)?.getItem('z15.state') == null) { keep(null); app.refresh(); return; }
   if (app.session) keep(app.session);

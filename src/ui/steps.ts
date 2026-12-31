@@ -8,6 +8,7 @@ import { afterPress, button, choice, h, link, tip } from './dom';
 import { TIPS } from './tips';
 import { VIEWS, type FieldContext } from './fields/index';
 import { groupOf, isMissing, GROUP, type GroupId } from './groups';
+import { payerPicker } from './profiles';
 import { hashOf, type Step } from './router';
 import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, unfinished, type Session } from './session';
 
@@ -49,7 +50,7 @@ export function stepForm(app: App, step: Form): HTMLElement {
   const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);
   const box = h('div', { className: 'stack' }), extra = h('div', { 'aria-live': 'polite', className: 'stack' }), root = h('div', { className: 'step' });
   const ctx: FieldContext = { app, live: (fn) => { fn(); app.live(fn); } };
-  if (step === 1) box.append(...[childPick(app)].filter((x) => x !== null), ...VIEWS.period(ctx));
+  if (step === 1) box.append(...[childPick(app), ses.payer ? null : payerPicker(app, () => app.refresh())].filter((x) => x !== null), ...VIEWS.period(ctx));
   else for (const id of GROUPS_IN[step]) {
     const card = h('section', { className: 'card', 'aria-label': GROUP.get(id)!.title }, h('h2', {}, GROUP.get(id)!.title), ...VIEWS[id](ctx));
     box.append(card);

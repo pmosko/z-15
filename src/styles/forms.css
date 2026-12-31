@@ -4,6 +4,7 @@
 input:not([type=radio], [type=checkbox]), select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: .5rem; padding: .55rem .75rem; min-height: 3rem; }
 textarea { display: block; } .control { position: relative; } .control > input, .control > textarea { padding-right: 2.6rem; }
 .clear { position: absolute; top: 0; right: 0; width: 2.6rem; height: 3rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: .5rem; background: none; color: var(--muted); font: 1.35rem/1 Figtree, system-ui, sans-serif; cursor: pointer; } .clear:hover { color: var(--ink); } :placeholder-shown ~ .clear { display: none; }
+.show-pass { width: auto; padding: 0 .75rem; font: 600 .9rem Figtree, system-ui, sans-serif; color: var(--link); } .control:has(.show-pass) input { padding-right: 5rem; } .drop.over { outline: 3px dashed var(--main); outline-offset: -3px; }
 .undo { font: inherit; font-size: .9rem; margin-top: .35rem; padding: .25rem 0; min-height: 2rem; border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 .question { border: 0; margin: 0; padding: 0; min-width: 0; } .question legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }

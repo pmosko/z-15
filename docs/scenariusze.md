@@ -238,6 +238,10 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-32 | Czyszczenie: krzyżyk w każdym polu, „Wyczyść odpowiedź”, „Przywróć podpowiedź”, „Wyczyść tę część” | pole lub odpowiedź znika z druku | E | M |
 | H-33 | Miejscowość przy podpisie | z adresu, można zmienić lub wyczyścić; na linii podpisu w PDF | P E | M |
 | H-34 | Strony 6–9 druku (informacja ZUS) | widoczne przy druku, nie trafiają do PDF | E | M |
+| H-35 | Profile dwojga rodziców | role się zamieniają, dzieci i dni wspólne, wniosek jednego liczy się u drugiego | R E | M |
+| H-36 | Dwóch obecnych pracodawców | dwa wnioski na te same dni, dni liczone raz, bez „zmiany pracodawcy” | R E | M |
+| H-37 | Plik od drugiego rodzica | rozpoznany po PESEL, dołącza się jako profil, bez podwójnego dziecka | R E | M |
+| H-38 | Języki pl, en, uk | cały interfejs przetłumaczony, PDF po polsku | R E | M |
 
 ## Przypomnienia po utworzeniu PDF
 

@@ -6,5 +6,6 @@ export const TIPS = {
   correct: 'Poprawiony wniosek zastąpi ten, a dni policzą się raz.',
   pdf: 'Pobiera ten sam plik jeszcze raz, bez zmian.',
   remove: 'Usuwa wniosek z historii. Jego dni przestaną się liczyć.',
+  profile: 'Osoba zostaje w danych jako rodzic, a dni z jej wniosków w historii. Znikną jej adres, konto i pracodawca.',
   days: 'Dni drugiego rodzica, innych krewnych albo Twoje sprzed używania tej strony.',
 } as const;

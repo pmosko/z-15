@@ -53,10 +53,20 @@ export interface ManualEntry {
   period: Period | null; row: Row;    // okres w całości w jednym wierszu
   lastDay: IsoDate | null; atPreviousPayer: boolean;
 }
+/** To, co należy do osoby, gdy wniosek składa ktoś inny z rodziny. Imię i numery leżą wtedy w `parents`. */
+export interface Profile extends Omit<Applicant, keyof Person> {
+  id: string; payer: Payer; otherPayers?: Payer[]; payerChange: State['payerChange']; applications: ApplicationRecord[];
+  children: Record<string, ChildLink>;
+}
+export type ChildLink = Pick<Child, 'relationship' | 'sharedHousehold' | 'otherParentId' | 'otherParentUnknown'>;
 export interface State {
-  version: 1; applicant: Applicant; payer: Payer; parents: Person[]; children: Child[];
+  /** 2, gdy są `profiles` albo `otherPayers`: starsza strona zgubiłaby je przy zapisie. */
+  version: 1 | 2; applicant: Applicant; payer: Payer; parents: Person[]; children: Child[];
   applications: ApplicationRecord[]; manual: ManualEntry[];
   payerChange: { year: number; answer: 'no' | 'yes' } | null;
+  profiles?: Profile[];
+  /** Pozostali obecni pracodawcy; `payer` to ten wybrany. */
+  otherPayers?: Payer[];
 }
 export interface Used { rows: RowDays; total: number } // total = różne dni, może być < sumy wierszy
 export interface Usage { me: Used; parent: Used; other: Used; all: Used }
