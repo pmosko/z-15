@@ -22,7 +22,7 @@ FAQ i baza scenariuszy to więc **jedna rzecz** pokazana w dwóch miejscach. Wik
 
 ## 1. Baza pytań
 
-32 pozycje na start, w ośmiu tematach. Po polsku, angielsku i ukraińsku. Każda ma:
+33 pozycje na start, w ośmiu tematach. Po polsku, angielsku i ukraińsku. Każda ma:
 
 - pytanie słowami rodzica i odpowiedź do 60 słów, z wnioskiem w pierwszym zdaniu
 - słowa, którymi ktoś może szukać („przedszkole”, „żłobek”, „zamknięte”, „L4”)
@@ -39,7 +39,7 @@ FAQ i baza scenariuszy to więc **jedna rzecz** pokazana w dwóch miejscach. Wik
 | Zwolnienie i załączniki | czy drukować e-ZLA · numer zwolnienia · co dołączyć |
 | Daty | kiedy najpóźniej · wniosek przed końcem opieki · dziecko wyzdrowiało wcześniej |
 | Podpis i oddanie | papier czy elektronicznie · komu oddać · poprawka po złożeniu |
-| Ta strona | gdzie są dane · przeniesienie na telefon · kiedy trzeba pełnego druku ZUS |
+| Ta strona | gdzie są dane · przeniesienie na telefon · kiedy trzeba pełnego druku ZUS · czy nadal jest Z-15A |
 
 Limity i granice wieku odpowiedź bierze ze stałych aplikacji, a nie z przepisanego tekstu. Po zmianie prawa odpowiedź i licznik zmienią się razem.
 
