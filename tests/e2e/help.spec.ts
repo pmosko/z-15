@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { baseState } from '../helpers/state';
-import { at, fits, menu, open, pickLanguage } from './helpers';
+import { at, done, fits, menu, next, open, openPart, pickLanguage, setPeriod, toForm } from './helpers';
 
 const box = (page: Page) => page.getByRole('region', { name: 'Pytania i odpowiedzi' });
 const ask = (page: Page, q: string) => page.getByLabel('Czego szukasz?').fill(q);
@@ -23,4 +23,12 @@ test('H-43 pomoc po angielsku i ukraińsku', async ({ page }) => {
 test('H-43 pierwsze otwarcie pomocy bez internetu', async ({ page, context }) => {
   await open(page, baseState()); await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await expect.poll(() => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (c) => (await (await caches.open(c)).keys()).length))).reduce((a, b) => a + b, 0))).toBeGreaterThan(10);
   await page.reload(); await context.unrouteAll(); await context.setOffline(true); await at(page, '#/pomoc'); await expect(box(page).locator('details')).toHaveCount(33);
+});
+test('H-44 „Dlaczego?” przy ostrzeżeniu na druku', async ({ page }) => {
+  await open(page, baseState()); await toForm(page, '2027-01-07', '2027-03-20'); const before = await page.evaluate(() => sessionStorage.getItem('z15.session')), why = page.locator('[data-code=limit]').getByRole('button', { name: /^Dlaczego\?/ });
+  await why.click(); const d = page.getByRole('dialog', { name: 'Co, jeśli przekroczę limit dni?' }); await expect(d).toContainText('art. 33'); expect(await fits(page)).toBe(true); await page.keyboard.press('Escape'); await expect(d).toHaveCount(0); await expect(why).toBeFocused(); expect(await page.evaluate(() => sessionStorage.getItem('z15.session'))).toBe(before);
+});
+test('H-44 w okienku edycji Esc zamyka samą odpowiedź, a oczywista uwaga nie ma przycisku', async ({ page }) => {
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'household'); const edit = page.locator('dialog.edit'); await edit.getByRole('radio', { name: 'Tak' }).check(); await edit.getByLabel('W które dni domownik').fill('07.01.2027'); await edit.getByRole('radio', { name: 'Tak' }).focus(); await expect(edit.locator('.why')).toHaveCount(1); await edit.locator('.why').click(); await expect(page.locator('dialog.why-box')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('dialog.why-box')).toHaveCount(0); await expect(edit).toBeVisible(); await expect(edit.getByLabel('W które dni domownik')).toHaveValue('07.01.2027'); await done(page);
+  await page.getByRole('link', { name: 'Wstecz' }).click(); await setPeriod(page, '2027-01-07', '2027-01-01'); await next(page); await expect(page.locator('[data-code=date-order]')).toBeVisible(); await expect(page.locator('[data-code=date-order] .why')).toHaveCount(0);
 });

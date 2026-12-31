@@ -9,6 +9,7 @@ import { validate } from '../validators/index';
 import { today, type App } from './app';
 import { h, rejudge, uid } from './dom';
 import { effective, workState } from './session';
+import { whyButton } from './explain';
 import { isMissing } from './groups';
 
 export interface Checked { s: State; d: Draft; answers: FormAnswers; warnings: Warning[] }
@@ -20,7 +21,7 @@ export function check(app: App): Checked {
   const warnings = validate({ state: s, draft: d, answers, today: today(), replacesId: null }).filter((w) => w.code !== 'disability-changed' || before || !ses.recordId);
   return { s, d, answers, warnings };
 }
-export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, h('span', {}, w.message), ...more);
+export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, h('span', {}, w.message, ' ', whyButton(w.code, w.message)), ...more);
 
 /** Te błędy pole z numerem opisuje samo, także poza wnioskiem. */
 const JUDGED = new Set(['checksum', 'zus-account', 'foreign-account', 'duplicate-pesel', 'age', 'days-range', 'days-limit']);
@@ -30,16 +31,19 @@ export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checke
   rejudge(root);
   // Podczas pisania stara uwaga jest już nieaktualna, a nowa byłaby przedwczesna.
   const typing = document.activeElement?.closest('[data-key]');
-  if (typing && root.contains(typing) && typing.tagName !== 'FIELDSET' && document.activeElement instanceof HTMLInputElement) typing.querySelector(':scope > .need')?.remove();
+  if (typing && root.contains(typing) && typing.tagName !== 'FIELDSET' && document.activeElement instanceof HTMLInputElement) typing.querySelectorAll(':scope > .need, :scope > .why').forEach((x) => x.remove());
   const boxes = [...root.querySelectorAll<HTMLElement>('[data-key]')].filter((b) => !b.contains(document.activeElement) || !(document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'text'));
   for (const box of boxes) {
     const key = box.dataset.key!, w = warnings.find((x) => x.field && (x.field === key || (box.tagName === 'FIELDSET' && x.field.startsWith(`${key}.`))) && x.level === 'warning' && !(box.querySelector('.count, .judge') && !isMissing(x, answers) && JUDGED.has(x.code)));
     const text = !w ? '' : isMissing(w, answers) ? (missing ? HINT : '') : w.message;
     let note = box.querySelector<HTMLElement>(':scope > .need');
     const target = box.tagName === 'FIELDSET' ? box : box.querySelector('input, textarea');
-    if (!text) { if (note) { target?.setAttribute('aria-describedby', (target.getAttribute('aria-describedby') ?? '').replace(note.id, '').trim()); note.remove(); } continue; }
+    if (!text) { if (note) { target?.setAttribute('aria-describedby', (target.getAttribute('aria-describedby') ?? '').replace(note.id, '').trim()); note.remove(); box.querySelector(':scope > .why')?.remove(); } continue; }
     if (!note) { note = h('small', { className: 'need', id: uid('u') }); box.append(note); target?.setAttribute('aria-describedby', `${target.getAttribute('aria-describedby') ?? ''} ${note.id}`.trim()); }
-    if (note.textContent !== text) note.textContent = text;
+    if (note.textContent === text) continue;
+    note.textContent = text; box.querySelector(':scope > .why')?.remove();
+    const why = text === HINT ? null : whyButton(w!.code, text);
+    if (why) note.after(why);
   }
 }
 

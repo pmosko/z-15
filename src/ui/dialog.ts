@@ -12,7 +12,7 @@ export const dialogOpen = () => open.size > 0;
 /** Zmiana ekranu zamyka okienka bez ruszania fokusu. */
 export function closeDialogs() { for (const d of [...open]) { d.returnValue = 'route'; d.close(); } }
 
-function show(d: HTMLDialogElement, onClose: () => void) {
+export function showDialog(d: HTMLDialogElement, onClose: () => void) {
   document.body.append(d); open.add(d);
   d.addEventListener('close', () => { open.delete(d); d.remove(); onClose(); });
   // Tło i pasek przewijania zgłaszają się tak samo, rozróżnia je dopiero położenie.
@@ -25,7 +25,7 @@ export function ask<T>(title: string, text: string, choices: [string, T][]): Pro
     let answer: T | null = null;
     const d = h('dialog', { className: 'ask', 'aria-labelledby': 'ask-title' }, h('div', { className: 'inner' }, h('h2', { id: 'ask-title' }, title), h('p', {}, text),
       h('div', { className: 'actions' }, ...choices.map(([label, v], i) => button(label, () => { answer = v; d.close(); }, i ? 'btn' : 'btn primary')))));
-    show(d, () => done(answer));
+    showDialog(d, () => done(answer));
   });
 }
 /** Okienko edycji jednej części druku. Wszystko zapisuje się od razu, więc zamknięcie niczego nie cofa. */
@@ -36,7 +36,7 @@ export function openGroup(app: App, id: GroupId, focusKey: string | null, sheet:
   body.append(...VIEWS[id]({ app, live: (fn) => { fn(); off.push(app.live(fn)); } }));
   const marks = () => markFields(body, check(app), false);
   off.push(app.live(marks)); marks();
-  show(d, () => { off.forEach((f) => f()); if (d.returnValue === 'route') return; if (app.settle()) app.refresh(); else back(); });
+  showDialog(d, () => { off.forEach((f) => f()); if (d.returnValue === 'route') return; if (app.settle()) app.refresh(); else back(); });
   // Krzyżyk przy wierszu wynika z liczby dni, więc prowadzi do niej.
   const wanted = focusKey?.replace('.row.', '.days.'), own = wanted && [...body.querySelectorAll<HTMLElement>('[data-key]')].reduce<HTMLElement | null>((best, x) => (x.dataset.key === wanted ? x : best ?? (wanted.startsWith(`${x.dataset.key}.`) ? x : null)), null);
   const target = own ? own.querySelector<HTMLElement>('input:checked, input:not([type=radio]), textarea') ?? own.querySelector<HTMLElement>('input') : null;

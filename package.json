@@ -1,7 +1,7 @@
 {
   "name": "z-15",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -13,6 +13,7 @@
     "test": "TZ=Europe/Warsaw vitest run",
     "e2e": "playwright test",
     "form-pages": "node scripts/form-pages.mjs",
+    "guides": "node scripts/guides.mjs",
     "guards": "node scripts/check-pii.mjs --history && node scripts/check-scenarios.mjs",
     "check": "tsc --noEmit && npm test && npm run guards && npm run build && npm run e2e"
   },

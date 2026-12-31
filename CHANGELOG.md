@@ -2,6 +2,14 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.2.0 – 2026-12-31
+
+### Nowe
+- „Dlaczego?” przy ostrzeżeniach: otwiera odpowiedź z podstawą prawną na miejscu, bez wychodzenia z wniosku.
+
+### Zmienione
+- Poradnik bierze najczęstsze pytania z tej samej bazy co pomoc na stronie, więc odpowiedzi są zawsze takie same.
+
 ## 1.1.0 – 2026-12-31
 
 ### Nowe

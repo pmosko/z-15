@@ -47,6 +47,12 @@ export const ENTRIES: readonly Entry[] = [
   e('strona', 'dawny-druk', '', '', 'zus.pl: druk Z-15 od 24 października 2026 r.', true, true),
 ];
 
+/** Klucz tłumaczenia; ten sam tekst idzie do poradnika. */
+export const UNSURE = 'Przepisy nie mówią o tym w pełni wprost. Jeśli od tego zależą pieniądze, zapytaj kadry albo ZUS.';
+const BY_CODE = new Map(ENTRIES.flatMap((x) => x.codes.map((c) => [c, x.id] as const)));
+/** Odpowiedź, która wyjaśnia dane ostrzeżenie. */
+export const entryFor = (code: string): string | null => BY_CODE.get(code) ?? null;
+
 const NUMBERS: Record<string, number> = { total: LIMITS.total, ceiling: LIMITS.totalWithoutA, older: LIMITS.b, disabled: LIMITS.c, under: AGE.householdExemption, healthy: AGE.healthy, sick: AGE.sick, adult: AGE.adult };
 /** Limity i wiek pochodzą z tych samych stałych co licznik, więc odpowiedź nie rozjedzie się z wynikiem. */
 export const fill = (text: string) => text.replace(/\{(\w+)\}/g, (whole, k: string) => (k in NUMBERS ? String(NUMBERS[k]) : whole));

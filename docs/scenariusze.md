@@ -247,6 +247,7 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-41 | Dane linkiem albo kodem QR | zaszyfrowane, po znaku #, bez hasła; przed zapisem widać, co dojdzie; za dużo danych na kod zostawia link i plik | E | M |
 | H-42 | Hasło z przycisku | 16 czytelnych znaków, kopiowanie, zmiana hasła chowa stary kod | E | M |
 | H-43 | Szukanie odpowiedzi w pomocy | wynik mimo literówki i braku polskich znaków, tekst nie wychodzi i nie trafia do adresu; brak odpowiedzi mówi to wprost; działa offline | R E | M |
+| H-44 | „Dlaczego?” przy ostrzeżeniu | odpowiedź w okienku na miejscu; Esc zamyka tylko ją, a wniosek jest bez zmian; oczywiste ostrzeżenia bez przycisku | E | M |
 
 ## Przypomnienia po utworzeniu PDF
 
