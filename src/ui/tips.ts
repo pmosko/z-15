@@ -8,5 +8,4 @@ export const TIPS = {
   pdf: tr('Pobiera ten sam plik jeszcze raz, bez zmian.'),
   remove: tr('Usuwa wniosek z historii. Jego dni przestaną się liczyć.'),
   profile: tr('Osoba zostaje w danych jako rodzic, a dni z jej wniosków w historii. Znikną jej adres, konto i pracodawca.'),
-  days: tr('Dni drugiego rodzica, innych krewnych albo Twoje sprzed używania tej strony.'),
 } as const;

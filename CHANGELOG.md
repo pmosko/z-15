@@ -2,11 +2,19 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
-## 1.5.0 – 2026-12-31
+## 1.5.0 – 2027-01-01
+
+### Nowe
+- Dopisane dni można zmienić, a nie tylko usunąć. Prowadzi do nich przycisk „Zobacz i popraw dni” na starcie.
 
 ### Zmienione
 - Pierwszy wniosek ma pięć krótszych kroków: dni, dziecko, Twoje dane, pracodawca i sprawdzenie druku.
+- Licznik na starcie pokazuje sumę dni, miejsce limitu i to, co znaczy jego przekroczenie, a także osobne limity na dziecko od 14 lat i dziecko z orzeczeniem, jeśli ktoś z nich korzystał.
+- Pomoc mówi, czego dokładnie nie wiadomo z przepisów, zamiast jednego ogólnego dopisku.
 - Przycisk bez podanych dat nazywa się „Kontynuuj bez dni”.
+
+### Poprawione
+- Na telefonie wybór stron druku mieści się w jednym rzędzie, a informacja ZUS jest pod drukiem.
 
 ## 1.4.2 – 2026-12-31
 

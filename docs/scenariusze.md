@@ -254,6 +254,9 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-48 | „Zgłoś błąd” | link w stopce; do zgłoszenia idzie tylko wersja, ekran i język; PESEL i konto są zasłaniane | R E | M |
 | H-49 | Zmiana w ustawie | automat zgłasza ją raz, a drugi raz 30 dni przed wejściem w życie; niczego sam nie zmienia | R | M |
 | H-50 | Karta otwarta na druku sprzed zmiany kroków | dawny adres `#/wniosek/4` otwiera druk, wpisane dane zostają | E | M |
+| H-51 | Zmiana dopisanych dni | formularz z danymi wpisu; zapis go podmienia, anulowanie zostawia; dni liczą się raz | E | M |
+| H-52 | Druk na telefonie | jeden rząd stron i lupa, także przy 320 px; informacja ZUS pod drukiem | E | M |
+| H-53 | Dni ponad limit na pulpicie | suma, kreska limitu, skutek i „Dlaczego?”; osobne limity tylko, gdy ktoś z nich korzystał | E | M |
 
 ## Przypomnienia po utworzeniu PDF
 

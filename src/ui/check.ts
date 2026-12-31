@@ -50,8 +50,17 @@ export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checke
 const PEOPLE = [['me', tr('Ty')], ['parent', tr('drugi rodzic')], ['other', tr('inni')]] as const;
 /** Pasek dni z podziałem na osoby; szerokości przez CSSOM, bo style w atrybutach są zablokowane. */
 export function daysBar(s: State, year: number, ceiling: number, now = 0): HTMLElement {
-  const u = usage(s, year), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${Math.min(100, (n / ceiling) * 100)}%`; return el; };
-  return h('div', { className: 'bar', role: 'img', 'aria-label': tr`Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
+  // Ponad limitem pasek pokazuje wszystkie dni, a kreska miejsce limitu.
+  const u = usage(s, year), all = Math.max(ceiling, u.all.total + now), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${(n / all) * 100}%`; return el; };
+  const mark = all > ceiling ? h('span', { className: 'mark-limit', 'aria-hidden': 'true' }, tr`limit ${ceiling}`) : null;
+  if (mark) mark.style.left = `${(ceiling / all) * 100}%`;
+  const bar = h('div', { className: 'bar', role: 'img', 'aria-label': tr`Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
+  return mark ? h('div', { className: 'bar-over' }, bar, mark) : bar;
+}
+/** Osobne limity druku: tylko te, z których ktoś w tym roku korzystał. */
+export function rowLimits(s: State, year: number): HTMLElement | null {
+  const { rows } = usage(s, year).all, list = ([['b', tr('Dziecko od 14 lat lub inna chora osoba')], ['c', tr('Dziecko z orzeczeniem')]] as const).filter(([r]) => rows[r]);
+  return list.length ? h('ul', { className: 'row-limits' }, ...list.map(([r, label]) => h('li', { className: rows[r] > LIMITS[r] ? 'over' : '' }, `${label}: `, h('strong', {}, tr`${rows[r]} z ${LIMITS[r]}`)))) : null;
 }
 export function legend(s: State, year: number, now = 0): HTMLElement {
   const u = usage(s, year), parents = s.parents.filter((p) => p.firstName);

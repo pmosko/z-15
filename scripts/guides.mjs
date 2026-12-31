@@ -7,7 +7,7 @@ const safe = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAl
 /** Pytania oznaczone jako najczęstsze. Dawny druk idzie pierwszy, bo tego ludzie szukają w sieci. */
 export function renderFaq(entries, words, unsure, lang) {
   const top = entries.filter((e) => e.top).sort((a, b) => Number(b.id === 'dawny-druk') - Number(a.id === 'dawny-druk'));
-  const all = top.map((e) => ({ q: words[e.id].q, a: e.sure ? words[e.id].a : `${words[e.id].a} ${unsure}` }));
+  const all = top.map((e) => ({ q: words[e.id].q, a: [words[e.id].a, words[e.id].doubt && `${words[e.id].doubt} ${unsure}`].filter(Boolean).join(' ') }));
   return {
     html: all.map(({ q, a }) => `<details><summary>${safe(q)}</summary><p>${safe(a)}</p></details>`).join('\n'),
     // Znak < zamknąłby skrypt na stronie.

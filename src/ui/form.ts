@@ -24,6 +24,7 @@ import { TIPS } from './tips';
 import { VIEWS } from './fields/index';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
 import { preview } from './pdf';
+import { magnifier } from './icons';
 import { PRINT, hashOf } from './router';
 import { STEPS, prevStep } from './session';
 import { correctingNote } from './steps';
@@ -68,7 +69,7 @@ export function renderForm(root: HTMLElement, app: App) {
   const aside = h('div', { className: 'stack' }), list = h('ul', { className: 'warnings' }), days = h('div', { className: 'counter' }), said = h('ul', { className: 'said' });
   const title = h('h2', { 'aria-live': 'polite' }), todo = h('ul', { className: 'todo' }), status = h('p', { role: 'status', className: 'status' });
   const image = h('img', { alt: '' }), layer = h('div', { className: 'layer' }), sheet = h('div', { className: 'sheet', lang: 'pl' }, image, layer), frame = h('div', { className: 'frame' }, sheet);
-  const count = h('span', { className: 'muted' }), where = h('span', { className: 'muted' });
+  const count = h('span', { className: 'muted count' }), where = h('span', { className: 'muted' });
   // Z dołu strony druku na początek następnej, bez przewijania w górę.
   const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); tabs[n - 1]!.focus({ preventScroll: true }); };
   const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else if (page < FORM) turn(page + 1); else void submit(true); }, 'btn primary');
@@ -122,7 +123,7 @@ export function renderForm(root: HTMLElement, app: App) {
     page = n; image.src = PAGES[n - 1]!;
     tabs.forEach((t, i) => { t.setAttribute('aria-label', tr`Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     const extra = n > FORM; count.textContent = where.textContent = extra ? tr`Informacja, strona ${n}` : tr`Strona ${n} z 5`; about.hidden = !extra; image.alt = extra ? tr`Strona ${n} druku: informacja ZUS. Tekst do odczytania jest w pliku PDF.` : '';
-    before.hidden = n === 1; after.textContent = n === FORM ? save.textContent : n === PAGES.length ? tr('Wróć do wniosku') : tr`Strona ${n + 1} →`; before.textContent = tr`← Strona ${n - 1}`; drawPage();
+    before.hidden = n === 1; more.hidden = extra; after.textContent = n === FORM ? save.textContent : n === PAGES.length ? tr('Wróć do wniosku') : tr`Strona ${n + 1} →`; before.textContent = tr`← Strona ${n - 1}`; drawPage();
   }
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   async function submit(below = false) {
@@ -143,7 +144,10 @@ export function renderForm(root: HTMLElement, app: App) {
     const near = [...layer.querySelectorAll<HTMLElement>('.f')].map((b) => { const r = b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom); return { b, d: Math.hypot(dx / 4, dy) }; }).sort((a, b) => a.d - b.d)[0];
     if (near && near.d < 40) edit(groupOf(near.b.dataset.key!).id, near.b.dataset.key!);
   });
-  const zoom = h('button', { type: 'button', className: 'btn phone', 'aria-pressed': 'false', onclick: () => { const on = frame.classList.toggle('zoom'); zoom.setAttribute('aria-pressed', String(on)); zoom.textContent = on ? tr('Pomniejsz') : tr('Powiększ'); } }, tr('Powiększ'));
+  // Na wąskim ekranie zostaje jeden rząd: strony wniosku i lupa. Informacja ZUS jest pod drukiem.
+  const zoom = h('button', { type: 'button', className: 'btn phone zoomer', onclick: () => zoomed(frame.classList.toggle('zoom')) });
+  const zoomed = (on: boolean) => { zoom.setAttribute('aria-label', on ? tr('Pomniejsz') : tr('Powiększ')); zoom.replaceChildren(magnifier(on)); };
+  zoomed(false);
 
   const back = prevStep(ses.path, PRINT), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
   root.append(h('div', { className: 'form' },
@@ -157,7 +161,9 @@ export function renderForm(root: HTMLElement, app: App) {
       h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn quiet') : h('span'), tip(button(tr('Zacznij od nowa'), () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper));
   const pages = h('div', { className: 'pages', role: 'group', 'aria-label': tr('Strony druku') }, ...tabs.slice(0, FORM), h('span', { className: 'info' }, tr('Informacja ZUS'), ...tabs.slice(FORM)), count, zoom);
+  const more = button(tr('Informacja ZUS (4 strony)'), () => turn(FORM + 1), 'btn quiet phone');
   paper.append(pages, about, frame, h('div', { className: 'turn' }, before, where, after),
+      more,
       h('div', { className: 'phone parts' }, h('h2', {}, tr('Części druku')), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, tr`str. ${g.page}`)))));
   aside.append(title, todo, list);
   app.live(() => { if (app.session) update(); });

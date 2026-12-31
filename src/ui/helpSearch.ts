@@ -1,3 +1,4 @@
+import templateUrl from '../assets/z15.pdf?url';
 import { formatPl } from '../domain/dates';
 import { ENTRIES, loadHelp, type Entry, type Topic, type Words } from '../help';
 import { cite } from '../help/refs';
@@ -11,7 +12,8 @@ const MAX = 8;
 /** Odpowiedź z podstawą prawną i przypisami. Przepisy podajemy po polsku w każdym języku, bo tak trzeba ich szukać. */
 export function answer(e: Entry, w: Words): Node[] {
   const { parts, refs } = cite(e.source ?? '');
-  return [h('p', {}, w.a), e.sure ? null : h('p', { className: 'unsure' }, tr('Przepisy nie mówią o tym w pełni wprost. Jeśli od tego zależą pieniądze, zapytaj kadry albo ZUS.')),
+  return [h('p', {}, w.a), w.doubt ? h('p', { className: 'unsure' }, `${w.doubt} `, tr('Jeśli od tego zależą pieniądze, zapytaj kadry albo ZUS.')) : null,
+    e.id === 'pelny-druk' ? h('p', {}, outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl)) : null,
     h('p', { className: 'basis' }, ...(e.source ? [tr('Podstawa: '), h('span', { lang: 'pl' }, ...parts.flatMap(([text, n]) => [text, n ? h('sup', {}, `[${n}]`) : null])), ' · '] : []), tr`sprawdzone ${formatPl(e.checkedAt)}`),
     refs.length ? h('ol', { className: 'refs', lang: 'pl' }, ...refs.map((r) => h('li', {}, outside(r.name, r.url)))) : null].filter((x) => x !== null);
 }

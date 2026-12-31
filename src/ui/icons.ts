@@ -15,6 +15,8 @@ const THEMES: Record<Theme, Part[]> = {
   system: [['circle', { cx: '12', cy: '12', r: '8.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }], ['path', { d: 'M12 3.5a8.5 8.5 0 0 1 0 17z', fill: 'currentColor' }]],
   dark: [['path', { d: 'M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7z', fill: 'currentColor' }]],
 };
+/** Lupa z plusem albo minusem. */
+export const magnifier = (out = false) => draw([['circle', { cx: '10.5', cy: '10.5', r: '7', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }], ['path', { d: `M15.7 15.7 21 21M7.5 10.5h6${out ? '' : 'M10.5 7.5v6'}`, stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' }]]);
 export const themeIcon = (t: Theme) => draw(THEMES[t]);
 const TEETH = Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, p = (r: number) => `${(12 + r * Math.cos(a)).toFixed(1)} ${(12 + r * Math.sin(a)).toFixed(1)}`; return `M${p(7)}L${p(10)}`; }).join('');
 export const gear = () => draw([['circle', { cx: '12', cy: '12', r: '5.6', fill: 'none', stroke: 'currentColor', 'stroke-width': '3' }], ['path', { d: TEETH, stroke: 'currentColor', 'stroke-width': '3.2', 'stroke-linecap': 'butt' }]]);

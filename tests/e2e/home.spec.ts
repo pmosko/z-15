@@ -18,7 +18,7 @@ test('pasek dni i trzy ostatnie wnioski', async ({ page }) => {
 test('limit 30, gdy wszystkie dzieci mają od 14 lat', async ({ page }) => {
   await open(page, baseState({ children: [child({ identity: { pesel: makePesel('2010-01-05'), birthDate: '', document: '' } })] })); await expect(page.locator('.left')).toHaveText('zostało 30 z 30');
 });
-test('limit przekroczony', async ({ page }) => { await open(page, baseState({ manual: [manual({ days: { a: 62, b: 0, c: 0 } })] })); await expect(page.locator('.left')).toHaveText('2 ponad limit 60'); });
+test('limit przekroczony', async ({ page }) => { await open(page, baseState({ manual: [manual({ days: { a: 62, b: 0, c: 0 } })] })); await expect(page.locator('.left')).toHaveText('62 z 60'); });
 test('B-15 B-18 poprawiony wniosek zastępuje stary, B-17 usunięcie przelicza', async ({ page }) => {
   await open(page, baseState({ applications: [record({ periods: [period('2027-01-04', '2027-01-06')] }, { id: 'stary' })] })); await menu(page, 'Dni opieki'); await expect(page.getByRole('row', { name: /^2027/ })).toHaveText('20273003');
   await page.getByRole('button', { name: 'Popraw' }).click(); await openPart(page, 'household'); await done(page); await page.getByRole('link', { name: 'Wstecz' }).click(); await last(page).fill('2027-01-05'); await next(page); await expect(page.locator('.warnings li')).toHaveCount(0);
@@ -32,7 +32,7 @@ test('H-03 użyj ponownie: odpowiedzi stare, okres pusty, dane bieżące (A-26)'
   expect((await create(page)).text).toContain('600700800');
 });
 test('G-11 ręczny wpis dni drugiego rodzica trafia na wniosek', async ({ page }) => {
-  await open(page, baseState()); await page.getByRole('link', { name: 'Dopisz dni spoza aplikacji' }).click();
+  await open(page, baseState()); await page.getByRole('link', { name: 'Zobacz i popraw dni' }).click();
   await page.getByText('Dopisz dni', { exact: true }).first().click(); await page.getByLabel(/^Liczba: dni na dzieci/).fill('6'); await page.getByRole('button', { name: 'Dopisz dni' }).click(); await expect(page.getByRole('row', { name: /^2027/ })).toHaveText('20270606');
   await menu(page, 'Start'); await toForm(page, '2027-01-07'); await openPart(page, 'parentCare'); await expect(dialog(page).getByRole('radio', { name: 'Tak' })).toBeChecked(); await expect(dialog(page).getByLabel(/^Drugi rodzic: dni na dzieci/)).toHaveValue('6');
 });

@@ -123,7 +123,7 @@ function render(moved: boolean) {
   else if (route.page === 'help') renderHelp(box, route.entry);
   document.title = [title(route) || tr('Wniosek Z-15 online: zasiłek opiekuńczy na dziecko'), tr('Z-15 w minutę')].filter(Boolean).join(' · ');
   backup(); trouble(); report.href = reportUrl(hashOf(route));
-  if (moved) { scrollTo(0, 0); const top = main.querySelector('h1'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); } }
+  if (moved) { scrollTo(0, 0); const top = main.querySelector<HTMLElement>(route.page === 'care' && route.manual ? '#dopisane' : 'h1'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); if (top.id) top.scrollIntoView(); } }
 }
 const report = outside(tr('Zgłoś błąd'), reportUrl(''));
 const reminder = h('p', { className: 'note', hidden: true });

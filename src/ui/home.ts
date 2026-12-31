@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { days, tr } from '../i18n';
 import { AGE } from '../domain/care';
 import { ageOn, formatPl, yearOf } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
@@ -7,7 +7,8 @@ import { firstDay } from '../domain/records';
 import type { State } from '../domain/types';
 import { today, type App } from './app';
 import { canCorrect, correct, describePeriods } from './care';
-import { daysBar, legend } from './check';
+import { daysBar, legend, rowLimits } from './check';
+import { whyButton } from './explain';
 import { downloadAgain } from './create';
 import { button, h, link, tip } from './dom';
 import { whoPicker } from './profiles';
@@ -19,6 +20,7 @@ export function yearLimit(s: State, year: number): number {
   const older = s.children.length > 0 && s.children.every((c) => { const b = birthDateOf(c.identity); return !!b && ageOn(b, `${year}-01-01`) >= AGE.sick; });
   return older && usage(s, year).all.rows.a === 0 ? LIMITS.totalWithoutA : LIMITS.total;
 }
+const overLimit = (n: number) => { const text = tr`${days(n)} ponad limit. Za te dni zasiłek może nie przysługiwać.`; return h('p', { className: 'note' }, text, ' ', whyButton('limit', text)); };
 export function renderHome(root: HTMLElement, app: App) {
   const s = app.store.get(), year = yearOf(today()), ses = app.session;
   const records = activeRecords(s).slice().sort((a, b) => firstDay(b.draft).localeCompare(firstDay(a.draft)));
@@ -34,8 +36,8 @@ export function renderHome(root: HTMLElement, app: App) {
   }), h('button', { type: 'button', className: 'tile add', onclick: () => begin(null) }, h('strong', {}, tr('Dodaj dziecko')))));
 
   const limit = yearLimit(s, year), used = usage(s, year).all.total;
-  root.append(h('section', { className: 'days', 'aria-labelledby': 'days' }, h('div', { className: 'actions between' }, h('h2', { id: 'days' }, tr`Dni opieki w ${year} r.`), h('p', { className: 'left' }, used > limit ? tr`${used - limit} ponad limit ${limit}` : tr('zostało '), used > limit ? null : h('strong', {}, tr`${limit - used} z ${limit}`))),
-    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), tip(link(tr('Dopisz dni spoza aplikacji'), '#/dni', 'btn'), TIPS.days))));
+  root.append(h('section', { className: 'days', 'aria-labelledby': 'days' }, h('div', { className: 'actions between' }, h('h2', { id: 'days' }, tr`Dni opieki w ${year} r.`), h('p', { className: used > limit ? 'left over' : 'left' }, used > limit ? null : tr('zostało '), h('strong', {}, used > limit ? tr`${used} z ${limit}` : tr`${limit - used} z ${limit}`))),
+    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), link(tr('Zobacz i popraw dni'), '#/dni/dopisane', 'btn')), rowLimits(s, year), used > limit ? overLimit(used - limit) : null));
 
   root.append(h('section', { 'aria-labelledby': 'recent' }, h('h2', { id: 'recent' }, tr('Ostatnie wnioski')), records.length ? h('ul', { className: 'entries' }, ...records.slice(0, 3).map((r) => h('li', {},
     h('div', {}, h('strong', {}, r.childName || tr('dziecko')), h('span', {}, tr`Opieka: ${describePeriods(r.draft)}`), h('span', { className: 'muted' }, tr`wniosek z ${formatPl(r.draft.date)}`)),
