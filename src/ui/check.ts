@@ -53,16 +53,18 @@ export function daysBar(s: State, year: number, ceiling: number, now = 0): HTMLE
   const u = usage(s, year), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${Math.min(100, (n / ceiling) * 100)}%`; return el; };
   return h('div', { className: 'bar', role: 'img', 'aria-label': tr`Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
 }
-export function legend(s: State, year: number): HTMLElement {
+export function legend(s: State, year: number, now = 0): HTMLElement {
   const u = usage(s, year), parents = s.parents.filter((p) => p.firstName);
   const name = (k: string, label: string) => (k === 'parent' && parents.length === 1 ? parents[0]!.firstName : label);
-  return h('p', { className: 'legend' }, ...PEOPLE.filter(([k]) => k !== 'other' || u.other.total).map(([k, label]) => h('span', { className: k }, `${name(k, label)}: ${u[k].total}`)));
+  return h('p', { className: 'legend' }, ...PEOPLE.filter(([k]) => k !== 'other' || u.other.total).map(([k, label]) => h('span', { className: k }, `${name(k, label)}: ${u[k].total}`)), now ? h('span', { className: 'now' }, tr`ten wniosek: ${now}`) : null);
 }
 export function counter({ s, d }: Checked): HTMLElement[] {
   const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
   if (!birth) return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
   const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
-  return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) =>
-    h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year}`), h('span', { className: 'total' }, tr`${y.after} z ${y.ceiling}`),
-      daysBar(s, y.year, y.ceiling, Math.max(0, y.after - usage(s, y.year).all.total)), legend(s, y.year)));
+  return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) => {
+    const now = Math.max(0, y.after - usage(s, y.year).all.total);
+    return h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year} r.`), h('span', { className: 'total' }, tr`${y.after} z ${y.ceiling}`),
+      daysBar(s, y.year, y.ceiling, now), legend(s, y.year, now));
+  });
 }

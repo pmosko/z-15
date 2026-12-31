@@ -3,8 +3,10 @@ import { activeRecords, samePayer } from '../domain/ledger';
 import { usePayer } from '../domain/payers';
 import { sharesDay } from '../domain/records';
 import type { App } from './app';
+import { isMissing, missingFields } from './groups';
 import { payerName, payersLeft } from './profiles';
 import { sessionFor } from './session';
+import { check } from './check';
 import { downloadAgain } from './create';
 import { button, h, link, outside } from './dom';
 
@@ -40,10 +42,13 @@ function twin(app: App): HTMLElement[] {
 }
 export function renderSign(root: HTMLElement, app: App) {
   const ses = app.session!, record = app.store.get().applications.find((r) => r.id === ses.recordId);
-  root.append(h('div', { className: 'done' }, h('h1', {}, tr('PDF gotowy. Teraz podpis')), h('p', { className: 'lead' }, tr('Plik jest w pobranych, a wniosek w historii. Podpisz go w jeden z dwóch sposobów i nie mieszaj ich: albo cały na papierze, albo cały elektronicznie.')),
+  const now = check(app), empty = missingFields(now.warnings, now.answers), wrong = now.warnings.filter((w) => w.level === 'warning' && !isMissing(w, now.answers)).length;
+  root.append(h('div', { className: 'done' }, h('h1', {}, empty.length ? tr('PDF gotowy, ale niepełny') : tr('PDF gotowy. Teraz podpis')),
+    empty.length + wrong ? h('div', { className: 'note incomplete', role: 'group', 'aria-label': tr('Do poprawy przed podpisem') }, empty.length ? h('p', {}, h('strong', {}, tr('Uzupełnij przed podpisaniem: ')), `${empty.map((m) => m.group.title).join(', ')}.`) : null, wrong ? h('p', {}, tr`Ostrzeżenia do sprawdzenia: ${wrong}.`) : null, link(tr('Wróć do druku i popraw'), '#/wniosek/4', 'btn primary')) : null,
+    h('p', { className: 'lead' }, tr('Plik jest w pobranych, a wniosek w historii. Podpisz go w jeden z dwóch sposobów i nie mieszaj ich: albo cały na papierze, albo cały elektronicznie.')),
     ses.corrects && h('p', { className: 'note' }, tr('Jeśli poprzednia wersja trafiła już do pracodawcy, daj mu znać o zmianie.')),
     ...twin(app),
     signing(),
     h('details', { className: 'card' }, h('summary', {}, tr('Jakie załączniki?')), attachments()),
-    h('div', { className: 'actions' }, record && button(tr('Pobierz PDF jeszcze raz'), () => void downloadAgain(app, record)), link(tr('Wróć do druku'), '#/wniosek/4', 'btn'), link(tr('Gotowe, na start'), '#/', 'btn primary'))));
+    h('div', { className: 'actions' }, record && button(tr('Pobierz PDF jeszcze raz'), () => void downloadAgain(app, record)), empty.length + wrong ? null : link(tr('Wróć do druku'), '#/wniosek/4', 'btn'), link(tr('Gotowe, na start'), '#/', 'btn primary'))));
 }

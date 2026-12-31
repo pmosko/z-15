@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { NIP, NIP2, PESEL, baseState, child, manual, period, record } from '../helpers/state';
-import { at, create, dialog, done, field, first, gaps, last, menu, next, open, openPart, setPeriod, stored, toForm, zla } from './helpers';
+import { at, create, dialog, done, field, first, gaps, last, menu, next, skipDays, open, openPart, setPeriod, stored, toForm, zla } from './helpers';
 
 const back = async (page: Page) => { await page.getByRole('link', { name: 'Wróć do druku' }).click(); await page.getByRole('link', { name: 'Wstecz' }).click(); };
 const active = async (page: Page) => (await stored(page)).applications.filter((r) => !r.replacedBy);
@@ -67,7 +67,7 @@ test('wniosek poprawiony w innej karcie nie wraca jako obowiązujący', async ({
   await page.getByRole('link', { name: 'Wróć do druku' }).click(); await create(page); expect(await active(page)).toHaveLength(1);
 });
 test('pierwsza wizyta: dziecko dodane w Danych nie powstaje drugi raz', async ({ page }) => {
-  await open(page); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: '+ Dodaj dziecko' }).click(); await page.getByLabel('Imię').fill('Ola'); await menu(page, 'Start'); await next(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('Ola'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Nazwisko').fill('Nowak'); expect((await stored(page)).children).toHaveLength(1);
+  await open(page); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: '+ Dodaj dziecko' }).click(); await page.getByLabel('Imię').fill('Ola'); await menu(page, 'Start'); await skipDays(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('Ola'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Nazwisko').fill('Nowak'); expect((await stored(page)).children).toHaveLength(1);
 });
 test('zmiana po PDF i wyjście: aplikacja pamięta, że coś zostało', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await create(page); await page.getByRole('link', { name: 'Wróć do druku' }).click(); await openPart(page, 'household'); await dialog(page).getByRole('radio', { name: 'Tak' }).check(); await done(page); await menu(page, 'Start'); await page.getByRole('button', { name: 'Wróć do niego' }).click(); await create(page);
@@ -78,7 +78,7 @@ test('wniosek z wczoraj dostaje dzisiejszą datę, chyba że ktoś ją wpisał',
   await page.getByLabel('Data wniosku').fill('2027-01-08'); await page.clock.setFixedTime(new Date('2027-01-10T10:00:00+01:00')); await page.reload(); await expect(page.getByLabel('Data wniosku')).toHaveValue('2027-01-08');
 });
 test('bez dziecka: „nie mam małżonka” jest na druku, a wniosek da się poprawić', async ({ page }) => {
-  await open(page); await next(page); await next(page); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await next(page); await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect(await gaps(page)).not.toContain('spouse'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click();
+  await open(page); await skipDays(page); await next(page); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await next(page); await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect(await gaps(page)).not.toContain('spouse'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click();
   await page.getByRole('link', { name: /Utworzone wnioski/ }).click(); await expect(page.getByRole('button', { name: 'Popraw' })).toBeVisible();
 });
 test('orzeczenie zmienione w tym samym wniosku nie udaje różnicy z poprzednim', async ({ page }) => {

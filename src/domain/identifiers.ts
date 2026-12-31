@@ -21,11 +21,11 @@ export function peselProblem(s: string): PeselProblem | null {
 }
 export const sexFromPesel = (s: string): 'male' | 'female' | null => (isValidPesel(s) ? (Number(s[9]) % 2 ? 'male' : 'female') : null);
 /** Jeden opis dla pola i dla druku; `whose` np. „dziecka”. */
-export function peselMessage(s: string, whose = ''): string | null {
-  const name = `PESEL${whose ? ` ${whose}` : ''}`;
+/** `name`: czyj to numer, np. „Twój PESEL”. */
+export function peselMessage(s: string, name = 'PESEL'): string | null {
   switch (peselProblem(s)) {
     case null: return null;
-    case 'length': return tr`${name} ma 11 cyfr, a wpisano ${s.length}.`;
+    case 'length': return tr`${name} powinien mieć 11 cyfr, a wpisano ${s.length}.`;
     case 'date': return tr`${name} zawiera datę, której nie ma w kalendarzu. Sprawdź pierwsze sześć cyfr.`;
     case 'checksum': return tr`${name}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`;
   }

@@ -25,7 +25,7 @@ import { VIEWS } from './fields/index';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
 import { preview } from './pdf';
 import { hashOf } from './router';
-import { prevStep } from './session';
+import { STEPS, prevStep } from './session';
 import { correctingNote } from './steps';
 
 /** Pięć stron wniosku, a dalej informacja ZUS, której nie dołączamy do PDF. */
@@ -101,7 +101,7 @@ export function renderForm(root: HTMLElement, app: App) {
     if (held) layer.querySelector<HTMLElement>(`[data-key="${held}"]`)?.focus({ preventScroll: true });
   }
   function drawAside() {
-    const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = [...now.warnings, ...fitted].filter((w) => w.level === 'warning').length;
+    const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = missing.length + other.filter((w) => w.level === 'warning').length;
     title.textContent = missing.length ? tr`Do uzupełnienia: ${missing.length}` : tr('Wszystko wypełnione');
     redraw(todo, missing.map((m) => m.key), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, tr`str. ${m.group.page}`)))));
     redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn show', 'aria-label': tr`Pokaż na druku: ${fieldName(w.field)}`, onclick: () => goTo(w.field!) }, tr('Pokaż')) : null)));
@@ -147,12 +147,12 @@ export function renderForm(root: HTMLElement, app: App) {
 
   const back = prevStep(ses.path, 4), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
   root.append(h('div', { className: 'form' },
-    h('div', { className: 'side' }, h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
+    h('div', { className: 'side' }, h('p', { className: 'progress' }, h('strong', {}, tr`Krok ${STEPS[ses.path].length} z ${STEPS[ses.path].length}`), h('span', {}, tr('Ostatni: sprawdzenie i pobranie'))), h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
       correctingNote(ses),
       h('p', { className: 'lead' }, tr('Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.')),
       language() === 'pl' ? null : h('p', { className: 'note' }, tr('Druk jest po polsku, bo czyta go polski urząd. Pokrewieństwo i uwagi wpisuj po polsku, a imiona tak jak w dokumencie.')),
       aside,
-      h('details', { className: 'more', open: true }, h('summary', {}, tr('Sprawdź odpowiedzi')), h('p', {}, tr('Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.')), said),
+      h('details', { className: 'more', open: true }, h('summary', {}, tr('Sprawdź odpowiedzi')), h('p', {}, tr('Podpowiedzi biorą się z Twoich danych i poprzedniego wniosku. Podpisujesz je jako swoje oświadczenie.')), said),
       days, date, save, status,
       h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn quiet') : h('span'), tip(button(tr('Zacznij od nowa'), () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper));

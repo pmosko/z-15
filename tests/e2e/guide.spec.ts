@@ -13,4 +13,4 @@ test('poradnik działa też po zainstalowaniu trybu offline', async ({ page, con
   await context.setOffline(true); await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Z-15 form/);
 });
 test('mapa witryny wymienia wszystkie strony', async ({ page }) => { const r = await page.request.get('./sitemap.xml'); expect(((await r.text()).match(/<loc>/g) ?? []).length).toBe(4); });
-test('z poradnika do wyszukiwarki w tym samym języku', async ({ page }) => { await page.goto('./uk/'); await page.locator('a.ask').click(); await expect(page.locator('.answers details')).toHaveCount(33); await expect(page.locator('html')).toHaveAttribute('lang', 'uk'); expect(page.url()).toMatch(/#\/pomoc$/); });
+test('z poradnika do wyszukiwarki w tym samym języku', async ({ page }) => { await page.goto('./uk/'); await page.locator('a.ask').click(); await expect(page.locator('.answers details')).toHaveCount(34); await expect(page.locator('html')).toHaveAttribute('lang', 'uk'); expect(page.url()).toMatch(/#\/pomoc$/); });

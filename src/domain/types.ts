@@ -17,6 +17,8 @@ export interface Child extends Person {
   relationship: string; sharedHousehold: boolean;
   otherParentId: string | null; otherParentUnknown: boolean;
   lastDisabilityAnswer: YesNo | null;
+  /** Ostatnia odpowiedź o domowniku; brak w starszych danych. */
+  lastHouseholdAnswer?: YesNo | null;
 }
 export interface Payer { nip: string; regon: string; pesel: string; document: string; name: string }
 

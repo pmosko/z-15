@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNT, NIP, PESEL, baseState, child } from '../helpers/state';
 import { makePesel } from '../helpers/ids';
-import { answer, zla, create, createButton, dialog, field, first, fits, gaps, last, menu, next, open, openPart, setPeriod, stored } from './helpers';
+import { answer, zla, create, createButton, dialog, field, first, fits, gaps, last, menu, next, skipDays, open, openPart, setPeriod, stored } from './helpers';
 
 const DISABILITY = /orzeczenie o znacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
@@ -17,7 +17,7 @@ test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await expect(page.getByText('Wybrane dni: 1')).toBeVisible(); await next(page);
   await expect(page.getByText('Krok 2 z 4')).toBeVisible();
   await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola]]); await page.getByRole('radio', { name: 'córka', exact: true }).check();
-  await answer(page, DISABILITY, 'Nie').check(); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]);
+  await answer(page, DISABILITY, 'Nie').check(); await expect(answer(page, /domownik, który/, 'Nie')).not.toBeChecked(); await answer(page, /domownik, który/, 'Nie').check(); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]);
   await expect(answer(page, PARENT, 'Nie')).toBeChecked(); expect(await fits(page)).toBe(true); await next(page);
   await expect(page.getByText('Krok 3 z 4')).toBeVisible();
   await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]);
@@ -29,9 +29,9 @@ test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
   const s = await stored(page); expect(s.children).toHaveLength(1); expect(s.parents).toHaveLength(1); expect(s.applicant.spouseId).toBe(s.parents[0]!.id);
 });
 test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
-  await open(page); await next(page); expect((await page.evaluate(() => localStorage.getItem('z15.state')))).toBeNull();
+  await open(page); await skipDays(page); expect((await page.evaluate(() => localStorage.getItem('z15.state')))).toBeNull();
   await expect(page.locator('.need')).toHaveCount(0); await next(page); await next(page);
-  expect(await gaps(page)).toEqual(['me', 'address', 'payer', 'period', 'child', 'disability']);
+  expect(await gaps(page)).toEqual(['me', 'address', 'payer', 'period', 'child', 'disability', 'household']);
   await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(card(page, 'Twoje dane').getByText('Uzupełnij albo zostaw do sprawdzenia na druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
   await next(page); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
 });
@@ -58,7 +58,7 @@ test('pytanie o wspólne gospodarstwo tylko przy dziecku od 14 lat', async ({ pa
   await fill(page, 'Dziecko', [['PESEL', makePesel('2010-01-05')]]); await expect(page.getByRole('group', { name: SHARED })).toBeVisible(); await expect(answer(page, SHARED, 'Tak')).toBeChecked();
 });
 test('nieznany drugi rodzic chowa pytanie o jego zasiłek', async ({ page }) => {
-  await open(page); await next(page); await page.getByRole('radio', { name: 'Nieznany' }).check(); await expect(page.getByRole('group', { name: PARENT })).toBeHidden(); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
+  await open(page); await skipDays(page); await page.getByRole('radio', { name: 'Nieznany' }).check(); await expect(page.getByRole('group', { name: PARENT })).toBeHidden(); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
 });
 test('C1 I10 zmiana dziecka: nowy wniosek bez numeru zwolnienia', async ({ page }) => {
   await open(page, baseState({ children: [child(), child({ id: 'jan', firstName: 'Jan', relationship: 'syn', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })] }));

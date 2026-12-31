@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { days, tr } from '../i18n';
 import { samePayer, usage } from '../domain/ledger';
 import { addPayer, removePayer, usePayer } from '../domain/payers';
 import { addProfile, familyRecords, hasProfile, removeProfile, switchTo } from '../domain/profiles';
@@ -30,7 +30,7 @@ export function profilesSection(app: App): HTMLElement[] {
     h('section', { className: 'card', 'aria-label': tr('Osoby z profilem') }, h('h2', {}, tr('Kto składa wnioski')),
       h('ul', { className: 'entries' }, ...people(s).map(({ id, name }) => h('li', { 'data-person': id }, h('div', {}, h('strong', {}, name), h('span', { className: 'muted' }, id === s.applicant.id ? tr('wybrana osoba') : tr('drugi profil')), app.waiting(id) ? h('span', {}, tr('ma zaczęty wniosek')) : null),
         id === s.applicant.id ? null : h('div', { className: 'actions' }, button(tr('Przełącz'), () => changePerson(app, id)), tip(confirmButton(tr('Usuń profil'), tr('Na pewno usunąć profil?'), () => { app.save((x) => removeProfile(x, id)); app.refresh(); }), TIPS.profile))))),
-      s.profiles?.length ? h('p', { className: 'muted' }, tr`W ${year} r. rodzina wykorzystała ${used.all.total} dni. Dzieci, dni i limit są wspólne, a wnioski, adres, konto i pracodawca osobne.`) : null),
+      s.profiles?.length ? h('p', { className: 'muted' }, tr`W ${year} r. rodzina wykorzystała ${days(used.all.total)}. Dzieci, dni i limit są wspólne, a wnioski, adres, konto i pracodawca osobne.`) : null),
     h('section', { className: 'card', 'aria-label': tr('Nowy profil') }, h('h2', {}, tr('Dodaj osobę')),
       h('p', { className: 'lead' }, tr('Gdy drugi rodzic też składa wnioski, daj mu profil. Dzieci i dni będą wspólne, więc jego wnioski same policzą się do limitu i trafią na Twój druk.')),
       free.length ? h('div', { className: 'actions' }, ...free.map((p) => button(`+ ${nameOf(s, p.id)}`, () => open(p.id), 'btn primary'))) : null,

@@ -47,4 +47,6 @@ The documentation is in Polish: [scenarios](docs/scenariusze.md), [hosting](docs
 
 Never post real personal data in issues or screenshots.
 
-Fonts Liberation Sans and Figtree: OFL licence (`src/assets/OFL.txt`, `src/assets/figtree/OFL.txt`). The Z-15 form comes from the ZUS website.
+**Licence:** the code is under [EUPL 1.2](LICENSE). You may use and change it, also commercially, but a changed version you make available (also as a website) must be published under the same licence.
+
+The fonts and the form are outside this licence. Fonts Liberation Sans and Figtree: OFL licence (`src/assets/OFL.txt`, `src/assets/figtree/OFL.txt`). The Z-15 form comes from the ZUS website.

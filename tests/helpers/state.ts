@@ -7,7 +7,7 @@ export const PESEL = { me: makePesel('1990-05-17', '1111'), parent: makePesel('1
 export const noDays = () => ({ a: 0, b: 0, c: 0 });
 export const child = (o: Partial<Child> = {}): Child => ({
   id: 'ola', firstName: 'Ola', lastName: 'Kowalska', identity: { pesel: PESEL.ola, birthDate: '', document: '' },
-  relationship: 'córka', sharedHousehold: true, otherParentId: 'ewa', otherParentUnknown: false, lastDisabilityAnswer: 'no', ...o,
+  relationship: 'córka', sharedHousehold: true, otherParentId: 'ewa', otherParentUnknown: false, lastDisabilityAnswer: 'no', lastHouseholdAnswer: 'no', ...o,
 });
 /** Wzór bazowy (WB) z docs/scenariusze.md. */
 export const baseState = (o: Partial<State> = {}): State => ({

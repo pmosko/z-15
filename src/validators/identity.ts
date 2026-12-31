@@ -8,12 +8,12 @@ import { info, warn, type Validator } from './context';
 
 const people: Validator = ({ state, child }) => {
   const parent = child && !child.otherParentUnknown ? state.parents.find((p) => p.id === child.otherParentId) : undefined;
-  const list: [string, string, Person | undefined][] = [['me', tr('Twój'), state.applicant], ['child', tr('dziecka'), child], ['parent', tr('drugiego rodzica'), parent]];
-  return list.flatMap(([key, whose, p]) => {
+  const list: [string, string, string, Person | undefined][] = [['me', tr('Twój PESEL'), tr('Brakuje Twojego numeru PESEL.'), state.applicant], ['child', tr('PESEL dziecka'), tr('Brakuje numeru PESEL dziecka.'), child], ['parent', tr('PESEL drugiego rodzica'), tr('Brakuje numeru PESEL drugiego rodzica.'), parent]];
+  return list.flatMap(([key, name, none, p]) => {
     if (!p) return [];
     const { pesel, birthDate, document } = p.identity;
-    if (digits(pesel)) { const bad = peselMessage(digits(pesel), whose); return bad ? [warn('checksum', `${key}.pesel`, bad)] : []; }
-    return birthDate && document.trim() ? [] : [warn('identity-missing', `${key}.pesel`, tr`Brakuje numeru PESEL (${whose}). Bez niego druk wymaga daty urodzenia i dokumentu tożsamości.`)];
+    if (digits(pesel)) { const bad = peselMessage(digits(pesel), name); return bad ? [warn('checksum', `${key}.pesel`, bad)] : []; }
+    return birthDate && document.trim() ? [] : [warn('identity-missing', `${key}.pesel`, `${none} ${tr('Bez niego druk wymaga daty urodzenia i dokumentu tożsamości.')}`)];
   });
 };
 const payer: Validator = ({ state: { payer: p } }) => {
@@ -47,7 +47,7 @@ const spouse: Validator = ({ state, child, draft }) => {
   const empty = s === 'notParent' ? firstMissing(draft, 'spouse') : null;
   return empty ? [warn('spouse-not-parent', empty, tr('Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.'))] : [];
 };
-const WHOSE: Record<ExtraPart, string> = { spouse: tr('małżonka'), rel1: tr('innego członka rodziny'), rel2: tr('innego członka rodziny') };
+const WHOSE: Record<ExtraPart, string> = { spouse: tr('PESEL małżonka'), rel1: tr('PESEL innego członka rodziny'), rel2: tr('PESEL innego członka rodziny') };
 const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => {
   const pesel = answers.text[`${part}.pesel`], out = pesel && !isValidPesel(pesel) ? [warn('checksum', `${part}.pesel`, peselMessage(pesel, WHOSE[part])!)] : [];
   const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));

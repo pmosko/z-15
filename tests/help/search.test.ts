@@ -6,7 +6,7 @@ import { search } from '../../src/help/search';
 const words = await loadHelp('pl'), find = (q: string) => search(q, ENTRIES, words);
 const FIRST: [string, string][] = [
   ['przedszkole', 'zamkniete-przedszkole'], ['zamknięty żłobek', 'zamkniete-przedszkole'], ['strajk w przedszkolu', 'zamkniete-przedszkole'], ['szkoła zamknięta 9 lat', 'zdrowe-starsze'], ['nastolatek', 'chory-nastolatek'], ['chory 15 lat', 'chory-nastolatek'],
-  ['niepełnosprawne dziecko', 'orzeczenie'], ['orzeczenie', 'orzeczenie'], ['niania chora', 'chory-opiekun'], ['żona w szpitalu', 'chory-opiekun'], ['urodziny', 'urodziny'], ['ile dni', 'limit-rodziny'], ['limit dni w roku', 'limit-rodziny'], ['weekend', 'weekendy'], ['czy sobota się liczy', 'weekendy'],
+  ['niepełnosprawne dziecko', 'orzeczenie'], ['orzeczenie', 'orzeczenie'], ['niania chora', 'chory-opiekun'], ['żona w szpitalu', 'chory-opiekun'], ['urodziny', 'urodziny'], ['ile dni', 'limit-rodziny'], ['ile dostanę pieniędzy', 'ile-wynosi'], ['ile procent', 'ile-wynosi'], ['wysokość zasiłku', 'ile-wynosi'], ['limit dni w roku', 'limit-rodziny'], ['weekend', 'weekendy'], ['czy sobota się liczy', 'weekendy'],
   ['bliźniaki', 'dwoje-dzieci'], ['przekroczony limit', 'ponad-limit'], ['nowy rok', 'przelom-roku'], ['babcia w domu', 'domownik'], ['nocna zmiana', 'domownik'], ['po rozwodzie', 'rodzice-osobno'], ['ojciec nieznany', 'nieznany-rodzic'], ['ojczym', 'malzonek-nie-rodzic'], ['zmiana pracodawcy', 'zmiana-pracodawcy'], ['dwa etaty', 'dwoch-pracodawcow'],
   ['numer zwolnienia', 'numer-zwolnienia'], ['załączniki', 'zalaczniki'], ['termin', 'termin'], ['mobywatel', 'jak-podpisac'], ['z-15a', 'dawny-druk'],
 ];

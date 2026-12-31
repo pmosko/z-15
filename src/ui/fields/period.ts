@@ -29,5 +29,5 @@ export const periodView: FieldView = (c) => {
     }), tip(button(tr('+ Dodaj kolejny okres'), () => { c.app.setDraft({ periods: [...list(), { from: '', to: '', zla: '' }] }); draw(); starts().at(-1)?.focus(); }, 'btn add'), TIPS.period));
   };
   draw();
-  return [box, choice(tr('Dlaczego?'), [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]], draftOf(c).kind, (v) => c.app.setDraft({ kind: v }), h('small', {}, tr('To nie trafia na druk. Zależy od tego, które limity obowiązują.'))).el];
+  return [box, choice(tr('Dlaczego?'), [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]], draftOf(c).kind, (v) => c.app.setDraft({ kind: v }), h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'))).el];
 };

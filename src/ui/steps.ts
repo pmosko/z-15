@@ -40,7 +40,8 @@ function childPick(app: App): HTMLElement | null {
     // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
     // Przy poprawianiu to nadal ten sam wniosek, tylko z właściwym dzieckiem.
     const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
-    app.setSession({ ...sessionFor({ ...newDraft(app.store.get(), id, old.date), periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household, householdDays: old.householdDays, kind: old.kind, notes: old.notes }), ...same, touched: true });
+    const fresh = newDraft(app.store.get(), id, old.date);
+    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household ?? fresh.household, householdDays: old.householdDays, kind: old.kind, notes: old.notes }), ...same, touched: true });
     app.refresh();
   }).el;
 }
@@ -70,11 +71,19 @@ export function stepForm(app: App, step: Form): HTMLElement {
       const list = c.warnings.filter((w) => w.field && GROUPS_IN[1].includes(groupOf(w.field).id) && (tried || !isMissing(w, c.answers) && w.code !== 'date-invalid'));
       days.replaceChildren(...counter(c)); days.hidden = !days.firstChild; redraw(told, list, () => list.map((w) => warningItem(w)));
     } else markFields(root, c, tried);
+    go.textContent = tried && noDays() ? tr('Dalej bez dni') : tr('Dalej');
   };
-  const back = prevStep(ses.path, step);
+  const back = prevStep(ses.path, step), noDays = () => step === 1 && check(app).warnings.some((w) => w.code === 'period-missing');
+  // Bez dat pierwsze kliknięcie tylko o nich przypomina, a drugie przechodzi dalej.
+  const go = button(tr('Dalej'), () => {
+    const now = app.session!, remind = noDays() && !now.tried.includes(1);
+    app.setSession({ ...now, touched: now.touched || (!remind && !now.recordId), tried: [...new Set([...now.tried, step])] });
+    if (remind) { mark(); root.querySelector<HTMLInputElement>('input[type=date]')?.focus(); return; }
+    app.go(nextStep(now.path, step));
+  }, 'btn primary big');
   root.append(h('p', { className: 'progress' }, h('strong', {}, tr`Krok ${at + 1} z ${steps.length}`), h('span', {}, tr`Dalej: ${after.join(', ')}`)),
     box, extra, h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn') : h('span'),
-      reset, button(tr('Dalej'), () => { const now = app.session!; app.setSession({ ...now, touched: now.touched || !now.recordId, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
+      reset, go));
   app.live(mark); mark();
   root.addEventListener('focusout', () => afterPress(mark));
   return root;

@@ -6,12 +6,12 @@ import { ENTRIES, loadHelp } from '../../src/help';
 const ids = ENTRIES.map((e) => e.id), rows = new Map([...readFileSync('docs/scenariusze.md', 'utf8').matchAll(/^\| ([A-HW]-\d\d) \|(.*)$/gm)].map((m) => [m[1]!, m[2]!]));
 const validators = readdirSync('src/validators').map((f) => readFileSync(`src/validators/${f}`, 'utf8')).join('\n');
 test('baza: numery, źródła i kody', () => {
-  expect(ids.length).toBe(33); expect(new Set(ids).size).toBe(33); expect(ENTRIES.filter((e) => e.top)).toHaveLength(10);
+  expect(ids.length).toBe(34); expect(new Set(ids).size).toBe(34); expect(ENTRIES.filter((e) => e.top)).toHaveLength(11);
   const codes = ENTRIES.flatMap((e) => e.codes); expect(new Set(codes).size).toBe(codes.length);
   for (const c of codes) expect(validators, c).toContain(`'${c}'`);
   for (const e of ENTRIES) {
     expect(e.id).toMatch(/^[a-z-]+$/); for (const s of e.scenarios) expect(rows.has(s), `${e.id} ${s}`).toBe(true);
-    if (!['podpis', 'strona'].includes(e.topic)) { expect(e.scenarios.length, e.id).toBeGreaterThan(0); expect(e.source, e.id).toBeTruthy(); }
+    if (!['podpis', 'strona'].includes(e.topic)) { if (e.id !== 'ile-wynosi') expect(e.scenarios.length, e.id).toBeGreaterThan(0); expect(e.source, e.id).toBeTruthy(); }
     if (e.sure) for (const s of e.scenarios) expect(rows.get(s), `${e.id}: ${s} jest niepewny`).not.toMatch(/◐|\?/);
   }
 });

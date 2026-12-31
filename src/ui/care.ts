@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { days, tr } from '../i18n';
 import { reuse } from '../domain/answers';
 import { formatPl, yearOf } from '../domain/dates';
 import { childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
@@ -34,7 +34,7 @@ export function renderCare(root: HTMLElement, app: App) {
   const records = [...s.applications].sort((a, b) => start(b).localeCompare(start(a)));
   root.append(h('section', { className: 'card' }, h('h2', {}, tr('Wnioski')),
     records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
-      h('div', {}, h('strong', {}, r.childName || tr('dziecko')), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? tr('zastąpiony, nie liczy się') : tr`${draftDays(r.draft, childBirth(s, r)).length} dni · z ${formatPl(r.draft.date)}`)),
+      h('div', {}, h('strong', {}, r.childName || tr('dziecko')), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? tr('zastąpiony, nie liczy się') : tr`${days(draftDays(r.draft, childBirth(s, r)).length)} · wniosek z ${formatPl(r.draft.date)}`)),
       h('div', { className: 'actions' },
         s.children.some((c) => c.id === r.draft.childId) && tip(button(tr('Użyj ponownie'), () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 1 }), 'btn quiet'), TIPS.reuse),
         !r.replacedBy && canCorrect(s, r) && tip(button(tr('Popraw'), () => correct(app, r), 'btn quiet'), TIPS.correct),
@@ -46,7 +46,7 @@ export function renderCare(root: HTMLElement, app: App) {
   root.append(h('section', { className: 'card' }, h('h2', {}, tr('Dni spoza aplikacji')),
     h('p', { className: 'lead' }, tr('Dopisz dni drugiego rodzica, innych członków rodziny albo swoje sprzed używania tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).')),
     s.manual.length ? h('ul', { className: 'entries' }, ...s.manual.map((m) => h('li', {}, h('div', {}, h('strong', {}, m.who === 'parent' ? s.parents.find((p) => p.id === m.personId)?.firstName || WHO.parent : m.label || WHO[m.who]),
-      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : tr`${total(m.days)} dni w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, tr('u poprzedniego pracodawcy')), unsure.has(m.id) && h('small', { className: 'need' }, tr('Ta osoba ma też wnioski z tego roku. Jeśli to te same dni, usuń ten wpis.'))),
+      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : tr`${days(total(m.days))} w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, tr('u poprzedniego pracodawcy')), unsure.has(m.id) && h('small', { className: 'need' }, tr('Ta osoba ma też wnioski z tego roku. Jeśli to te same dni, usuń ten wpis.'))),
       h('div', { className: 'actions' }, confirmButton(tr('Usuń'), tr('Na pewno usunąć?'), () => { app.save((x) => ({ ...x, manual: x.manual.filter((e) => e.id !== m.id) })); app.refresh(); }))))) : null,
     manualForm(app)));
 }

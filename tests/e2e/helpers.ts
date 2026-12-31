@@ -14,6 +14,8 @@ export const stored = (page: Page): Promise<State> => page.evaluate(() => JSON.p
 export const at = async (page: Page, hash: string) => { await page.evaluate((h) => { location.hash = h; }, hash); await expect(page).toHaveURL(new RegExp(`${hash.replace(/[/#]/g, '\\$&')}$`)); };
 export const menu = (page: Page, name: string) => page.getByRole('navigation', { name: 'Główna' }).getByRole('link', { name, exact: true }).click();
 export const next = (page: Page) => page.getByRole('button', { name: 'Dalej', exact: true }).click();
+/** Pierwsze „Dalej” bez dni tylko przypomina o dacie. */
+export const skipDays = async (page: Page) => { await next(page); await page.getByRole('button', { name: 'Dalej bez dni' }).click(); };
 export const answer = (page: Page, question: string | RegExp, option: string) => page.getByRole('group', { name: question }).getByRole('radio', { name: option, exact: true });
 export const first = (page: Page) => page.getByLabel('Pierwszy dzień', { exact: true });
 export const last = (page: Page) => page.getByLabel('Ostatni dzień', { exact: true });
@@ -28,7 +30,7 @@ export async function create(page: Page) {
   const wait = page.waitForEvent('download');
   await createButton(page).click();
   const r = await pdfFrom(await wait);
-  await expect(page.getByRole('heading', { name: 'PDF gotowy. Teraz podpis' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^PDF gotowy/ })).toBeVisible();
   return r;
 }
 export const field = (page: Page, key: string) => page.locator(`.layer [data-key="${key}"]`);

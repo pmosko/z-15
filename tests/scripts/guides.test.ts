@@ -5,7 +5,7 @@ import { guides, renderFaq } from '../../scripts/guides.mjs';
 test('poradnik ma te same odpowiedzi co aplikacja (npm run guides)', async () => {
   const pages: Record<string, string> = await guides((m: string) => import(/* @vite-ignore */ `../..${m}`));
   expect(Object.keys(pages)).toHaveLength(3);
-  for (const [file, text] of Object.entries(pages)) { expect(readFileSync(file, 'utf8') === text, `${file}: uruchom npm run guides`).toBe(true); expect(text.match(/<summary>/g)).toHaveLength(10); expect(JSON.parse(/ld\+json">(.*?)<\/script>/s.exec(text)![1]!).mainEntity).toHaveLength(10); }
+  for (const [file, text] of Object.entries(pages)) { expect(readFileSync(file, 'utf8') === text, `${file}: uruchom npm run guides`).toBe(true); expect(text.match(/<summary>/g)).toHaveLength(11); expect(JSON.parse(/ld\+json">(.*?)<\/script>/s.exec(text)![1]!).mainEntity).toHaveLength(11); }
 });
 test('znaki HTML są tekstem, a niepewna odpowiedź to mówi', () => {
   const r = renderFaq([{ id: 'x', top: true, sure: false }, { id: 'y', sure: true }], { x: { q: 'A & <b>?', a: '</script>' }, y: { q: 'nie', a: 'nie' } }, 'Zapytaj.', 'pl');

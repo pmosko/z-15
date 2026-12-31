@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ACCOUNT, baseState, child } from '../helpers/state';
-import { at, dialog, field, first, gaps, next, open, stored } from './helpers';
+import { at, dialog, field, first, gaps, next, skipDays, open, stored } from './helpers';
 
 test('konto: tylko cyfry, w grupach, najwyżej 26', async ({ page }) => {
   await open(page, baseState({ applicant: { ...baseState().applicant, account: '' } })); await at(page, '#/dane/ty'); const box = page.getByLabel('Numer konta'), card = page.getByRole('region', { name: 'Konto do wypłaty' });
@@ -31,7 +31,7 @@ test('małżonek jako rodzic dziecka da się wybrać, zanim wpisano jego dane', 
 test('kreator: Zacznij od nowa czyści wniosek, a na życzenie też wpisane dane', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola');
   await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wróć do niedokończonego' }).click(); await expect(page.getByText('Krok 2 z 4')).toBeVisible();
-  await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wyczyść też wpisane dane' }).click(); await expect(first(page)).toHaveValue(''); expect(await page.evaluate(() => localStorage.getItem('z15.state'))).toBeNull(); await next(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('');
+  await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wyczyść też wpisane dane' }).click(); await expect(first(page)).toHaveValue(''); expect(await page.evaluate(() => localStorage.getItem('z15.state'))).toBeNull(); await skipDays(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('');
 });
 test('kreator przy zapisanych danych czyści tylko wniosek', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await expect(dialog(page).getByRole('button', { name: /wpisane dane/ })).toHaveCount(0); await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); expect((await stored(page)).children).toHaveLength(1);
@@ -59,7 +59,7 @@ test('okresy są osobnymi kartami, daty obok siebie, usuwanie dotyczy właściwe
 test('PESEL oceniany od razu, także w Danych: płeć i data albo co poprawić', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/ty'); const card = page.getByRole('region', { name: 'Ty', exact: true }), box = card.getByLabel('PESEL', { exact: true }), note = card.locator('.judge');
   await expect(note).toHaveText('♂ mężczyzna, ur. 17.05.1990'); await box.fill('23333333333'); await expect(note).toHaveText(/datę, której nie ma w kalendarzu/); await expect(note).toHaveClass(/bad/); await expect(box).toHaveAttribute('aria-invalid', 'true');
-  await box.fill('900517'); await expect(note).toHaveCount(0); await box.blur(); await expect(note).toHaveText('PESEL ma 11 cyfr, a wpisano 6.');
+  await box.fill('900517'); await expect(note).toHaveCount(0); await box.blur(); await expect(note).toHaveText('PESEL powinien mieć 11 cyfr, a wpisano 6.');
   await at(page, '#/dane/dzieci'); await expect(page.locator('[data-child=ola] .judge')).toHaveText('♀ dziewczynka, ur. 01.06.2021');
 });
 test('konto: suma kontrolna i nazwa banku', async ({ page }) => {
@@ -70,7 +70,7 @@ test('konto: suma kontrolna i nazwa banku', async ({ page }) => {
 test('błędny PESEL jest na czerwono na druku, a „Pokaż” do niego prowadzi', async ({ page }) => {
   await open(page, baseState({ children: [child({ identity: { pesel: '23333333333', birthDate: '', document: '' } })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2', exact: true }).click();
   await expect(field(page, 'child.pesel')).toHaveClass(/wrong/); await expect(field(page, 'child.pesel')).toHaveAttribute('aria-label', /do poprawy/); await expect(page.locator('.said [data-group=shared]')).toContainText('czeka na PESEL dziecka');
-  await page.locator('.said [data-group=shared]').click(); await expect(dialog(page).getByText(/wyliczymy sami, gdy PESEL/)).toBeVisible(); await page.keyboard.press('Escape');
+  await page.locator('.said [data-group=shared]').click(); await expect(dialog(page).getByText(/wyliczymy, gdy podasz poprawny PESEL/)).toBeVisible(); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Pokaż na druku: PESEL dziecka' }).click(); await dialog(page).getByLabel('PESEL', { exact: true }).fill(baseState().children[0]!.identity.pesel); await page.keyboard.press('Escape'); await expect(field(page, 'child.pesel')).not.toHaveClass(/wrong/); await expect(page.locator('.said [data-group=shared]')).toContainText('NIE'); expect(await gaps(page)).toEqual([]);
 });
 test('dni małżonka spoza rodziców od razu wchodzą do licznika', async ({ page }) => {

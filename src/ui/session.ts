@@ -98,7 +98,7 @@ function revive(raw: unknown): Session | null {
     return { ...sessionFor(draft, s.path), ...s, year: s.year ?? null, draft: withPeriod(draft) };
   } catch { return null; }
 }
-const newDraftBlank: Draft = { childId: '', periods: [], kind: 'sick', date: '', household: 'no', householdDays: '', shared: null, payerChange: null, previousPayerDays: null, disability: null, parentReceived: null, parentDays: null, notes: '' };
+const newDraftBlank: Draft = { childId: '', periods: [], kind: 'sick', date: '', household: null, householdDays: '', shared: null, payerChange: null, previousPayerDays: null, disability: null, parentReceived: null, parentDays: null, notes: '' };
 export function saveSession(storage: Storage | null, s: Session | null): void {
   try { if (s) storage?.setItem(KEY, JSON.stringify(s)); else storage?.removeItem(KEY); } catch { /* pamięć zablokowana: sesja żyje do odświeżenia */ }
 }

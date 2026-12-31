@@ -13,7 +13,7 @@ function remembered(s: State, d: Draft, correcting: boolean): Partial<State> {
   if (correcting) return {};
   const year = careYear(d), v = d.payerChange;
   return {
-    children: s.children.map((c) => (c.id === d.childId && d.disability ? { ...c, lastDisabilityAnswer: d.disability } : c)),
+    children: s.children.map((c) => (c.id === d.childId ? { ...c, ...(d.disability && { lastDisabilityAnswer: d.disability }), ...(d.household && { lastHouseholdAnswer: d.household }) } : c)),
     payerChange: v === 'yes' || v === 'no' ? { year, answer: v } : v === 'unchanged' && s.payerChange?.year === year ? null : s.payerChange,
   };
 }

@@ -248,6 +248,10 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-42 | Hasło z przycisku | 16 czytelnych znaków, kopiowanie, zmiana hasła chowa stary kod | E | M |
 | H-43 | Szukanie odpowiedzi w pomocy | wynik mimo literówki i braku polskich znaków, tekst nie wychodzi i nie trafia do adresu; brak odpowiedzi mówi to wprost; działa offline | R E | M |
 | H-44 | „Dlaczego?” przy ostrzeżeniu | odpowiedź w okienku na miejscu; Esc zamyka tylko ją, a wniosek jest bez zmian; oczywiste ostrzeżenia bez przycisku | E | M |
+| H-45 | PDF pobrany mimo braków | ekran podpisu mówi na górze, które części są puste, i prowadzi z powrotem do druku | E | M |
+| H-46 | „Dalej” bez dni | pierwsze kliknięcie przypomina o dacie i zmienia przycisk na „Dalej bez dni”, drugie przechodzi dalej | E | M |
+| H-47 | Domownik bez gotowej odpowiedzi | pierwszy wniosek ma puste pole, kolejny podpowiada ostatnią odpowiedź | R E | M |
+| H-48 | „Zgłoś błąd” | link w stopce; do zgłoszenia idzie tylko wersja, ekran i język; PESEL i konto są zasłaniane | R E | M |
 
 ## Przypomnienia po utworzeniu PDF
 

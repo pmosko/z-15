@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { baseState, record } from '../helpers/state';
-import { at, dialog, first, menu, next, open, toForm } from './helpers';
+import { at, dialog, first, menu, next, skipDays, open, toForm } from './helpers';
 
 const ROUTES = ['#/', '#/wniosek/1', '#/dni', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/kopia', '#/ustawienia', '#/pomoc'];
 test('Wstecz wraca do poprzedniego ekranu, a fokus idzie na nagłówek', async ({ page }) => {
@@ -30,7 +30,7 @@ test('320 px: nic nie wystaje na żadnym ekranie', async ({ page }) => {
 });
 test('320 px: pierwsza wizyta i kroki', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 }); await open(page);
-  for (let i = 0; i < 4; i++) { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `krok ${i + 1}`).toBeLessThanOrEqual(0); if (i < 3) await next(page); }
+  for (let i = 0; i < 4; i++) { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `krok ${i + 1}`).toBeLessThanOrEqual(0); if (i < 3) await (i ? next : skipDays)(page); }
 });
 test('zmiana adresu zamyka okienko', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await page.locator('.side [data-group=household]').click(); await expect(dialog(page)).toBeVisible();

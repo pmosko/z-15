@@ -150,3 +150,13 @@ describe('nowy wniosek', () => {
   });
   test('resolve zapisuje wyliczone odpowiedzi', () => expect(resolve(baseState(), draft({ shared: null, payerChange: null }))).toMatchObject({ shared: 'no', payerChange: 'unchanged', parentReceived: 'no', parentDays: { a: 0, b: 0, c: 0 } }));
 });
+
+describe('H-47 podpowiedź o domowniku', () => {
+  test('pierwszy wniosek nie ma odpowiedzi', () => expect(newDraft(baseState({ children: [child({ lastHouseholdAnswer: null })] }), 'ola', '2027-02-01').household).toBeNull());
+  test('kolejny podpowiada ostatnią', () => expect(newDraft(baseState({ children: [child({ lastHouseholdAnswer: 'yes' })] }), 'ola', '2027-02-01').household).toBe('yes'));
+  test('ze starszych danych bierze ostatni wniosek na to dziecko', () => {
+    const kid = child(); delete kid.lastHouseholdAnswer;
+    const s = baseState({ children: [kid], applications: [record({ household: 'yes', date: '2027-01-20' }, { id: 'b' }), record({ household: 'no', date: '2027-01-02' }, { id: 'a' })] });
+    expect(newDraft(s, 'ola', '2027-02-01').household).toBe('yes');
+  });
+});

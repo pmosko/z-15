@@ -20,6 +20,7 @@ export const ENTRIES: readonly Entry[] = [
   e('kto', 'chory-opiekun', 'W-15', '', `art. 32 ust. 1 pkt 1 i 2b ${LAW}; § 36 i 38 rozporządzenia Dz.U. 2026 poz. 1316`, true),
   e('kto', 'urodziny', 'W-02 W-03', 'birthday', `art. 32 ust. 1 ${LAW}; art. 112 Kodeksu cywilnego`, false),
   e('dni', 'limit-rodziny', 'G-01 G-03 G-04 G-07', '', `art. 33 ${LAW}`, true, true),
+  e('dni', 'ile-wynosi', '', '', `art. 35 ust. 1 i art. 36 ust. 1 i 3 ${LAW}`, true, true),
   e('dni', 'weekendy', 'B-05', '', `art. 11 ust. 4 i art. 35 ust. 2 ${LAW}`, true, true),
   e('dni', 'dwoje-dzieci', 'G-08 G-09', '', `art. 33 ust. 3 ${LAW}`, false),
   e('dni', 'ponad-limit', 'G-02 G-13', 'limit', `art. 33 ${LAW}`, false),

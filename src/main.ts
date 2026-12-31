@@ -16,6 +16,7 @@ import { hashOf, parseRoute, type Route } from './ui/router';
 import { STEPS, belongs, freshDate, loadParked, loadSession, ownerNow, ready, saveParked, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
 import { takeLink } from './ui/linkIn';
 import { languageMenu } from './ui/language';
+import { reportUrl } from './ui/report';
 import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
 import { VERSION, releaseUrl } from './ui/version';
@@ -120,9 +121,10 @@ function render(moved: boolean) {
   else if (route.page === 'settings') renderSettings(box);
   else if (route.page === 'help') renderHelp(box, route.entry);
   document.title = [title(route) || tr('Wniosek Z-15 online: zasiłek opiekuńczy na dziecko'), tr('Z-15 w minutę')].filter(Boolean).join(' · ');
-  backup(); trouble();
+  backup(); trouble(); report.href = reportUrl(hashOf(route));
   if (moved) { scrollTo(0, 0); const top = main.querySelector('h1'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); } }
 }
+const report = outside(tr('Zgłoś błąd'), reportUrl(''));
 const reminder = h('p', { className: 'note', hidden: true });
 function backup() {
   let last: string | null = null;
@@ -162,7 +164,7 @@ const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageMenu(), theme))),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.name, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()])),
+  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.name, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()]), ' · ', report),
     h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {

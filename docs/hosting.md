@@ -26,6 +26,10 @@ Zmiana bez nowego numeru przechodzi testy, ale strony nie rusza. Numer bez wpisu
 
 **Zanim wyślesz kod:** `npm run guards` sprawdza, czy w repozytorium nie ma numeru PESEL ani konta. Swoje dane trzymaj wyłącznie w katalogu `prywatne/`, którego git nie widzi.
 
+### Zgłoszenia błędów
+
+Link **Zgłoś błąd** może prowadzić do formularza Google, który zakłada zadania: [zgloszenia.md](zgloszenia.md).
+
 ### Wiki
 
 Strony wiki powstają z `docs/wiki` przy każdej zmianie w `main`. Raz trzeba założyć pierwszą stronę ręcznie: zakładka **Wiki → Create the first page**, zapisz cokolwiek, a potem **Actions → Testy i publikacja → Run workflow**.

@@ -51,4 +51,6 @@ npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 
 Raz w tygodniu automat sprawdza, czy ZUS nie zmienił druku, odświeża listę banków i pyta rejestry firm, czy odpowiadają jak dotąd.
 
-Czcionki Liberation Sans i Figtree: licencja OFL (`src/assets/OFL.txt`, `src/assets/figtree/OFL.txt`). Druk Z-15 pochodzi ze strony ZUS.
+**Licencja:** kod na [EUPL 1.2](LICENSE). Możesz go używać i zmieniać, także zarobkowo, ale zmienioną wersję, którą udostępniasz (również jako stronę), musisz opublikować na tej samej licencji.
+
+Poza tą licencją są czcionki i druk. Czcionki Liberation Sans i Figtree: licencja OFL (`src/assets/OFL.txt`, `src/assets/figtree/OFL.txt`). Druk Z-15 pochodzi ze strony ZUS.

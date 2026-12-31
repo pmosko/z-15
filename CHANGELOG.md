@@ -2,6 +2,24 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.4.0 – 2026-12-31
+
+### Nowe
+- Gdy pobierzesz PDF z brakami, ekran podpisu mówi na górze, co uzupełnić, i prowadzi z powrotem do druku.
+- Odpowiedź „Ile wynosi zasiłek?” w pomocy i w poradniku.
+- Link „Zgłoś błąd” na dole strony.
+- Kod ma licencję EUPL 1.2.
+
+### Zmienione
+- Pytanie o domownika nie ma już z góry zaznaczonego „Nie”. Przy kolejnym wniosku podpowiadamy Twoją ostatnią odpowiedź.
+- „Dalej” bez dni najpierw przypomina o dacie, a drugie kliknięcie („Dalej bez dni”) przechodzi dalej.
+- Druk pokazuje, który to krok, a liczba braków jest taka sama na liście i na przycisku.
+- Start mówi, co przygotować, a link przy zdaniu o danych prowadzi prosto do odpowiedzi.
+- Licznik dni pokazuje osobno ten wniosek, a historia odróżnia dni opieki od daty wniosku.
+
+### Poprawione
+- Odmiana „1 dzień” oraz niezręczne komunikaty o numerze PESEL i limitach.
+
 ## 1.3.1 – 2026-12-31
 
 ### Zmienione

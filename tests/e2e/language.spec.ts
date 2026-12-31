@@ -10,7 +10,7 @@ const polish = (page: Page) => page.evaluate(() => {
   for (const e of document.querySelectorAll('[aria-label]')) if (!e.closest('[lang=pl]')) out.push(e.getAttribute('aria-label')!);
   return out.filter((t) => / z /.test(` ${t} `) || /[ąęłśżźćń]|\b(nie|dziecko|wniosek|dni|pracodawcy|strona|oraz|albo|jest)\b/i.test(t.replace(/\(NIE\)|oświadczenie|płatnik składek|zasiłek opiekuńczy|umowa uaktywniająca|Usługi|urzędowe/g, '')));
 });
-for (const [lang, words] of [['en', { days: 'First day', next: 'Next', title: "Who is today's application for?", ready: 'The PDF is ready. Now sign it' }], ['uk', { days: 'Перший день', next: 'Далі', title: 'На кого сьогодні заява?', ready: 'PDF готовий. Тепер підпис' }]] as const) {
+for (const [lang, words] of [['en', { days: 'First day', next: 'Next', title: "Who is today's application for?", ready: 'The PDF is ready, but incomplete' }], ['uk', { days: 'Перший день', next: 'Далі', title: 'На кого сьогодні заява?', ready: 'PDF готовий, але неповний' }]] as const) {
   test.describe(lang, () => {
     test.use({ locale: lang === 'en' ? 'en-GB' : 'uk-UA' });
     test(`H-38 ${lang}: cały interfejs, a PDF po polsku`, async ({ page }) => {

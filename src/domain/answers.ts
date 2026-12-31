@@ -14,10 +14,15 @@ const boxDate = (d: string) => digits(formatPl(d));
 
 export const childOf = (s: State, d: Draft): Child | undefined => s.children.find((c) => c.id === d.childId);
 
+/** Oświadczenie podpisuje rodzic, więc podpowiadamy tylko to, co sam ostatnio zaznaczył. */
+function lastHousehold(s: State, childId: string): YesNo | null {
+  const said = s.children.find((c) => c.id === childId)?.lastHouseholdAnswer;
+  return said ?? activeRecords(s).filter((r) => r.draft.childId === childId).sort((a, b) => a.draft.date.localeCompare(b.draft.date)).at(-1)?.draft.household ?? null;
+}
 export function newDraft(s: State, childId: string, today: IsoDate): Draft {
   const child = s.children.find((c) => c.id === childId), extra = carriedExtra(s, childId, yearOf(today));
   return {
-    childId, periods: [], kind: 'sick', date: today, household: 'no', householdDays: '', shared: null, payerChange: null, previousPayerDays: null,
+    childId, periods: [], kind: 'sick', date: today, household: lastHousehold(s, childId), householdDays: '', shared: null, payerChange: null, previousPayerDays: null,
     disability: child?.lastDisabilityAnswer ?? null, parentReceived: null, parentDays: null, notes: '', ...(extra ? { extra } : {}),
   };
 }

@@ -45,7 +45,7 @@ export const sharedView: FieldView = (c) => {
   c.live(() => {
     const { s, d } = resolved(c), child = childOf(s, d), birth = child ? birthDateOf(child.identity) : null, older = !!birth && d.periods.flatMap(eachDay).some((x) => ageOn(birth, x) >= AGE.sick);
     q.set(d.shared);
-    why.textContent = !birth ? tr('Odpowiedź wyliczymy sami, gdy PESEL albo data urodzenia dziecka będzie poprawna. Dla dziecka do 14 lat zaznacza się NIE.') : older ? tr('Dziecko ma co najmniej 14 lat, więc odpowiedź bierzemy z jego danych.') : tr('Dziecko nie ma 14 lat, więc pytanie go nie dotyczy i zaznaczamy NIE.');
+    why.textContent = !birth ? tr('Odpowiedź wyliczymy, gdy podasz poprawny PESEL albo datę urodzenia dziecka. Dla dziecka do 14 lat zaznacza się NIE.') : older ? tr('Dziecko ma co najmniej 14 lat, więc odpowiedź bierzemy z jego danych.') : tr('Dziecko nie ma 14 lat, więc pytanie go nie dotyczy i zaznaczamy NIE.');
   });
   return [q.el];
 };
