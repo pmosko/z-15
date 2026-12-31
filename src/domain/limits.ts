@@ -2,9 +2,9 @@ import { resolve, secondId } from './answers';
 import { yearOf } from './dates';
 import { birthDateOf } from './identifiers';
 import { allocate, careYear, draftDays, myDays, usage } from './ledger';
-import type { Draft, State } from './types';
+import type { Draft, RowDays, State } from './types';
 
-export interface YearLimit { year: number; usedBefore: number; after: number; accepted: number; over: number; ceiling: 30 | 60 }
+export interface YearLimit { year: number; usedBefore: number; after: number; accepted: number; over: number; ceiling: 30 | 60; /** Dni w wierszach druku razem z tym wnioskiem. */ rows: RowDays }
 /** Limit rodziny osobno dla każdego roku, na który przypada opieka z wniosku. */
 export function limitCheck(state: State, draft: Draft, exceptId: string | null = null): YearLimit[] {
   const s = withoutRecord(state, exceptId), child = s.children.find((c) => c.id === draft.childId);
@@ -16,7 +16,9 @@ export function limitCheck(state: State, draft: Draft, exceptId: string | null =
     const now = days.filter((x) => yearOf(x.day) === year && x.row !== null);
     const fresh = now.filter((x) => !mine.has(x.day, x.row!));
     const a = allocate(before, fresh.map((x) => x.row), fresh.map((x) => mine.has(x.day)));
-    return { year, usedBefore: before.total, after: before.total + now.filter((x) => !mine.has(x.day)).length, accepted: a.accepted + now.length - fresh.length, over: a.over, ceiling: a.ceiling };
+    const rows = { ...before.rows };
+    for (const x of fresh) rows[x.row!]++;
+    return { rows, year, usedBefore: before.total, after: before.total + now.filter((x) => !mine.has(x.day)).length, accepted: a.accepted + now.length - fresh.length, over: a.over, ceiling: a.ceiling };
   });
 }
 /** Stan bez wniosku, który właśnie jest poprawiany. */

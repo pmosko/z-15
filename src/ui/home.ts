@@ -40,7 +40,7 @@ export function renderHome(root: HTMLElement, app: App) {
 
   const limit = yearLimit(s, year), used = usage(s, year).all.total;
   root.append(h('section', { className: 'days', 'aria-labelledby': 'days' }, h('div', { className: 'actions between' }, h('h2', { id: 'days' }, tr`Dni opieki w ${year} r.`), h('p', { className: used > limit ? 'left over' : 'left' }, used > limit ? null : tr('zostało '), h('strong', {}, used > limit ? tr`${used} z ${limit}` : tr`${limit - used} z ${limit}`))),
-    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), link(tr('Zobacz i popraw dni'), '#/dni/dopisane', 'btn')), rowLimits(s, year), used > limit ? overLimit(used - limit) : null));
+    daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), link(tr('Zobacz i popraw dni'), '#/dni/dopisane', 'btn')), rowLimits(usage(s, year).all.rows), used > limit ? overLimit(used - limit) : null));
 
   root.append(h('section', { 'aria-labelledby': 'recent' }, h('h2', { id: 'recent' }, tr('Ostatnie wnioski')), records.length ? h('ul', { className: 'entries' }, ...records.slice(0, 3).map((r) => h('li', {},
     h('div', {}, h('strong', {}, r.childName || tr('dziecko')), h('span', {}, tr`Opieka: ${describePeriods(r.draft)}`), h('span', { className: 'muted' }, tr`wniosek z ${formatPl(r.draft.date)}`)),

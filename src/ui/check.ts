@@ -4,7 +4,7 @@ import { yearOf } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
 import { LIMITS, draftDays, usage } from '../domain/ledger';
 import { limitCheck } from '../domain/limits';
-import type { Draft, FormAnswers, State, Warning } from '../domain/types';
+import type { Draft, FormAnswers, RowDays, State, Warning } from '../domain/types';
 import { validate } from '../validators/index';
 import { today, type App } from './app';
 import { h, rejudge, uid } from './dom';
@@ -58,8 +58,8 @@ export function daysBar(s: State, year: number, ceiling: number, now = 0): HTMLE
   return mark ? h('div', { className: 'bar-over' }, bar, mark) : bar;
 }
 /** Osobne limity druku: tylko te, z których ktoś w tym roku korzystał. */
-export function rowLimits(s: State, year: number): HTMLElement | null {
-  const { rows } = usage(s, year).all, list = ([['b', tr('Dziecko od 14 lat lub inna chora osoba')], ['c', tr('Dziecko z orzeczeniem')]] as const).filter(([r]) => rows[r]);
+export function rowLimits(rows: RowDays): HTMLElement | null {
+  const list = ([['b', tr('Dziecko od 14 lat lub inna chora osoba')], ['c', tr('Dziecko z orzeczeniem')]] as const).filter(([r]) => rows[r]);
   return list.length ? h('ul', { className: 'row-limits' }, ...list.map(([r, label]) => h('li', { className: rows[r] > LIMITS[r] ? 'over' : '' }, `${label}: `, h('strong', {}, tr`${rows[r]} z ${LIMITS[r]}`)))) : null;
 }
 export function legend(s: State, year: number, now = 0): HTMLElement {
@@ -71,9 +71,9 @@ export function counter({ s, d }: Checked): HTMLElement[] {
   const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
   if (!birth && d.kind !== 'relative') return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
   const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
-  return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) => {
+  return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number, rows: usage(s, year).all.rows }]).map((y) => {
     const now = Math.max(0, y.after - usage(s, y.year).all.total);
     return h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year} r.`), h('span', { className: 'total' }, tr`${y.after} z ${y.ceiling}`),
-      daysBar(s, y.year, y.ceiling, now), legend(s, y.year, now));
+      daysBar(s, y.year, y.ceiling, now), legend(s, y.year, now), rowLimits(y.rows));
   });
 }

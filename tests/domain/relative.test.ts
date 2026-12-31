@@ -27,7 +27,7 @@ describe('W-18 inny członek rodziny', () => {
   test('komplet danych nie daje ostrzeżeń', () => expect(codes(withMum(), care()).filter((w) => w.level === 'warning').map((w) => `${w.code} ${w.message}`)).toEqual([]));
   test('limit 14 dni w roku, wspólny z innymi', () => {
     const s = withMum({ manual: [manual({ days: { a: 0, b: 10, c: 0 } })] }), d = care({ periods: [period('2027-01-07', '2027-01-12')] });
-    expect(limitCheck(s, d)).toMatchObject([{ accepted: 4, over: 2, ceiling: 30 }]);
+    expect(limitCheck(s, d)).toMatchObject([{ accepted: 4, over: 2, ceiling: 30, rows: { a: 0, b: 16, c: 0 } }]);
   });
   test('zapisany wniosek liczy się także po usunięciu osoby z danych', () => { const s = baseState({ applications: [record({ childId: 'mama', kind: 'relative', periods: [period('2027-01-04', '2027-01-06')] })] }); expect(usage(s, 2027).me.rows).toEqual({ a: 0, b: 3, c: 0 }); });
   test('druga osoba z rodziny widzi te dni, a pokrewieństwo podaje od nowa', () => {

@@ -18,7 +18,7 @@ test('G-15 dzieci w różnych wierszach: a 5, b 5, razem 5 (interpretacja)', () 
 test('G-10 kolejność wpisywania nie ma znaczenia', () => {
   const s = baseState({ applications: [record({ periods: [period('2027-03-01', '2027-04-09')] })] });
   const d = draft({ periods: [period('2027-02-01', '2027-02-25')], date: '2027-02-25' });
-  expect(limitCheck(s, d)).toEqual([{ year: 2027, usedBefore: 40, after: 65, accepted: 20, over: 5, ceiling: 60 }]);
+  expect(limitCheck(s, d)).toMatchObject([{ year: 2027, usedBefore: 40, after: 65, accepted: 20, over: 5, ceiling: 60 }]);
 });
 test('G-11 wpis ręczny liczbowy dolicza się właściwej osobie', () => {
   const u = usage(baseState({ manual: [manual({ who: 'me', days: { a: 6, b: 0, c: 0 } })] }), 2027);
@@ -30,7 +30,7 @@ test('C-02 dni przełomu roku należą do swoich lat', () => {
 });
 test('C-04 limit osobno dla każdego roku (interpretacja)', () => {
   const s = baseState({ manual: [manual({ who: 'me', year: 2026, days: { a: 58, b: 0, c: 0 } })] });
-  expect(limitCheck(s, draft({ periods: [period('2026-12-28', '2027-01-03')] }))).toEqual([
+  expect(limitCheck(s, draft({ periods: [period('2026-12-28', '2027-01-03')] }))).toMatchObject([
     { year: 2026, usedBefore: 58, after: 62, accepted: 2, over: 2, ceiling: 60 }, { year: 2027, usedBefore: 0, after: 3, accepted: 3, over: 0, ceiling: 60 }]);
 });
 test('B-15 zastąpiony wniosek nie liczy się drugi raz', () => expect(all({ applications: [record({}, { id: 'old', replacedBy: 'new' }), record({}, { id: 'new' })] }).total).toBe(1));
@@ -66,7 +66,7 @@ test('podpowiedź dni u poprzedniego płatnika: wnioski z innym NIP-em i wpisy r
 test('nowy wniosek na drugie dziecko w te same dni nie zużywa sumy drugi raz (interpretacja)', () => {
   const p = [period('2027-02-01', '2027-02-05')];
   const s = baseState({ applications: [record({ childId: 'jan', periods: p })], manual: [manual({ days: { a: 55, b: 0, c: 0 } })] });
-  expect(limitCheck(s, draft({ periods: p }))[0]).toEqual({ year: 2027, usedBefore: 60, after: 60, accepted: 5, over: 0, ceiling: 60 });
+  expect(limitCheck(s, draft({ periods: p }))[0]).toMatchObject({ year: 2027, usedBefore: 60, after: 60, accepted: 5, over: 0, ceiling: 60 });
 });
 test('dni drugiego rodzica wpisane tylko w tym wniosku też zużywają limit', () => {
   const d = draft({ periods: [period('2027-03-01', '2027-03-05')], date: '2027-03-05', parentReceived: 'yes', parentDays: { a: 58, b: 0, c: 0 } });

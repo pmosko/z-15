@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { typo } from '../../i18n/typo';
 import { withoutUnknownSpouse } from '../../domain/family';
 import type { Who } from '../../domain/identifiers';
 import type { Applicant, Child, Identity, Person } from '../../domain/types';
@@ -53,7 +54,7 @@ const kinLabel = (r: string) => (r === 'córka' ? tr('dorosła córka') : r === 
 const kinNote = (r: string) => (['córka', 'syn'].includes(r) ? tr('Dorosłe dziecko to dla ZUS „inny członek rodziny”, więc pytania o orzeczenie i drugiego rodzica zostawiamy puste. Druk nie mówi o tym wprost.')
   : ['wnuczka', 'wnuk'].includes(r) ? tr('Wnuk to dla ZUS „inny członek rodziny”, więc pytania o orzeczenie i drugiego rodzica zostawiamy puste. Jeśli wychowujesz i utrzymujesz wnuka, dodaj go jako dziecko.') : '');
 function kinField(value: string, commit: (v: string) => void): HTMLElement {
-  const now = value.trim().toLocaleLowerCase('pl'), note = h('p', { className: 'muted' }, kinNote(now)), show = (v: string) => { note.textContent = kinNote(v); note.hidden = !note.textContent; };
+  const now = value.trim().toLocaleLowerCase('pl'), note = h('p', { className: 'muted' }, kinNote(now)), show = (v: string) => { note.replaceChildren(typo(kinNote(v))); note.hidden = !note.textContent; };
   show(now);
   // Wpis spoza listy, np. z kopii danych, zostaje do wyboru bez zmian.
   const box = selectField(tr('Kim jest dla Ciebie?'), now, [['', tr('wybierz')], ...KIN.map((r) => [r, kinLabel(r)] as [string, string]), ...(now && !KIN.includes(now) ? [[now, now] as [string, string]] : [])], (v) => { commit(v); show(v); });

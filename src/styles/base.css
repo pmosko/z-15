@@ -44,7 +44,7 @@ a { color: var(--link); }
 .tile strong { font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; } .tile.t1 { background: #aac3ff; } .tile.add { background: none; color: var(--ink); border: 2px dashed var(--edge); } .tile.add strong { font-size: 1.1rem; align-self: end; }
 .days { display: grid; gap: .75rem; } .left strong { font-variant-numeric: tabular-nums; }
 .bar { display: flex; height: .85rem; border-radius: 1rem; background: var(--track); overflow: hidden; } .bar span { height: 100%; }
-.bar .me, .legend .me::before { background: var(--main); } .bar .parent, .legend .parent::before { background: var(--other); } .bar .other, .legend .other::before { background: var(--third); } .bar .now { background: repeating-linear-gradient(45deg, var(--main) 0 4px, transparent 4px 8px); }
+.bar .me, .legend .me::before { background: var(--main); } .bar .parent, .legend .parent::before { background: var(--other); } .bar .other, .legend .other::before { background: var(--third); } .bar .now, .legend .now::before { background: repeating-linear-gradient(45deg, var(--main) 0 4px, transparent 4px 8px); }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; } .legend span::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: .2rem; margin-right: .45rem; vertical-align: -.05rem; }
 .who { margin-block: -.25rem; } .resume { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); } th:first-child { text-align: left; } thead th { color: var(--muted); font-weight: 500; }
