@@ -46,8 +46,9 @@ npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 
 - [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md)
 - [Scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
-- [Hosting](docs/hosting.md) i [plany na przyszłość](docs/plany.md)
+- [Hosting](docs/hosting.md)
 - [Lista zmian](CHANGELOG.md)
+- [Wiki](https://github.com/pmosko/z-15/wiki): jak liczymy dni, skąd ostrzeżenia, co z danymi, jak pomóc
 
 **Tłumaczenia** są w `src/i18n/en.ts` i `src/i18n/uk.ts`. Kluczem jest polski tekst, a test wskaże brakujące. Poprawki od osób, dla których to pierwszy język, są mile widziane.
 

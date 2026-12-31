@@ -1,0 +1,19 @@
+# Nowy wzór druku
+
+Raz w tygodniu automat pobiera druk ze strony ZUS i porównuje go z tym w repozytorium. Gdy coś się różni, zakłada zgłoszenie w [Issues](https://github.com/pmosko/z-15/issues) z listą zmienionych pól. Do czasu poprawki strona wypełnia dotychczasowy druk.
+
+## Co zrobić
+
+1. Przeczytaj zgłoszenie i nowy druk. Sprawdź, czy zmienił się tylko wygląd, czy też pytania albo limity.
+2. Zapisz nowy plik „do wypełnienia i wydruku” jako `src/assets/z15.pdf`.
+3. Popraw położenie i nazwy pól w `src/pdf/pola-z15.json`. **Nie ufaj nazwom z druku:** na stronie 2 pole `Nazwisko` to stopień pokrewieństwa. Znaczenie pól opisuje [notatka o druku](https://github.com/pmosko/z-15/blob/main/docs/badania/druk.md).
+4. Odśwież obrazy stron: `npm run form-pages` (wymaga `poppler-utils`).
+5. Popraw zaznaczenia części druku w `src/ui/bands.ts`, jeśli coś się przesunęło.
+6. W `public/szablon.json` wpisz nowy skrót `sha256`, numer druku i daty.
+7. Gdy zmieniły się pytania, dopisz scenariusze do [katalogu](https://github.com/pmosko/z-15/blob/main/docs/scenariusze.md) i testy z ich numerami.
+8. Uruchom `npm run check`, obejrzyj gotowy PDF i przejdź [testy ręczne](https://github.com/pmosko/z-15/blob/main/docs/testy-reczne.md).
+9. Podbij wersję i dopisz wpis do [listy zmian](https://github.com/pmosko/z-15/blob/main/CHANGELOG.md). Strona opublikuje się sama po testach.
+
+## Gdy zmienią się przepisy, a druk nie
+
+Limity są w jednym miejscu, `LIMITS` w `src/domain/ledger.ts`, a granice wieku w `AGE` w `src/domain/care.ts`. Korzystają z nich licznik, ostrzeżenia i odpowiedzi w pomocy. Testy wskażą teksty, które trzeba poprawić, także tę wiki.

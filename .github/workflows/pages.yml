@@ -59,3 +59,27 @@ jobs:
           git tag "$v" "$GITHUB_SHA"
           git push origin "refs/tags/$v"
           gh release create "$v" --verify-tag --title "$v" --notes-file notes.md
+  wiki:
+    # Źródłem wiki jest docs/wiki. Bez numeru wersji, bo wiki nie zmienia strony.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          url="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git"
+          if ! git ls-remote "$url" > /dev/null 2>&1; then
+            echo "::warning::Wiki jeszcze nie istnieje. W zakładce Wiki kliknij Create the first page, zapisz cokolwiek i uruchom ten przepływ ponownie."
+            exit 0
+          fi
+          git clone --quiet "$url" wiki
+          rsync -a --delete --exclude .git docs/wiki/ wiki/
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then echo 'Wiki bez zmian.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Z docs/wiki, $GITHUB_SHA"
+          git push --quiet
