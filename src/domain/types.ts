@@ -53,9 +53,10 @@ export interface ManualEntry {
   period: Period | null; row: Row;    // okres w całości w jednym wierszu
   lastDay: IsoDate | null; atPreviousPayer: boolean;
 }
+export interface SavedPayer extends Payer { payerChange?: State['payerChange'] }
 /** To, co należy do osoby, gdy wniosek składa ktoś inny z rodziny. Imię i numery leżą wtedy w `parents`. */
 export interface Profile extends Omit<Applicant, keyof Person> {
-  id: string; payer: Payer; otherPayers?: Payer[]; payerChange: State['payerChange']; applications: ApplicationRecord[];
+  id: string; payer: Payer; otherPayers?: SavedPayer[]; payerChange: State['payerChange']; applications: ApplicationRecord[];
   children: Record<string, ChildLink>;
 }
 export type ChildLink = Pick<Child, 'relationship' | 'sharedHousehold' | 'otherParentId' | 'otherParentUnknown'>;
@@ -66,7 +67,7 @@ export interface State {
   payerChange: { year: number; answer: 'no' | 'yes' } | null;
   profiles?: Profile[];
   /** Pozostali obecni pracodawcy; `payer` to ten wybrany. */
-  otherPayers?: Payer[];
+  otherPayers?: SavedPayer[];
 }
 export interface Used { rows: RowDays; total: number } // total = różne dni, może być < sumy wierszy
 export interface Usage { me: Used; parent: Used; other: Used; all: Used }

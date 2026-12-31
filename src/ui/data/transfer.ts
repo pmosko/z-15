@@ -1,8 +1,8 @@
 import { LANG_KEY, tr } from '../../i18n';
-import { familyRecords } from '../../domain/profiles';
+import { samePayer } from '../../domain/ledger';
 import type { State } from '../../domain/types';
 import { MIN_PASSWORD, decryptState, encryptState } from '../../store/crypto';
-import { isEmpty, merge, sameOwner } from '../../store/transfer';
+import { doubtful, isEmpty, merge, sameOwner } from '../../store/transfer';
 import { isPhone, today, type App } from '../app';
 import { button, confirmButton, h, textField } from '../dom';
 import { download } from '../pdf';
@@ -26,7 +26,9 @@ function whatHappens(mine: State, file: State): string[] {
   else out.push(tr('To Twoje dane. Obecne imię, adres i konto zostają, a z pliku dojdzie to, czego tu nie ma.'));
   const more = records(next) - records(mine), kids = next.children.length - mine.children.length, days = next.manual.length - mine.manual.length;
   out.push(tr`Nowe wnioski: ${more}. Nowe dzieci: ${kids}. Nowe wpisy dni: ${days}.`);
-  if (next.manual.some((m) => !m.period && m.who === 'parent' && familyRecords(next).some((r) => r.personId === m.personId && r.record.draft.periods.some((p) => p.from.startsWith(String(m.year)))))) out.push(tr('Dni drugiego rodzica są też wpisane ręcznie samą liczbą. Sprawdź w Dniach opieki, czy nie liczą się podwójnie.'));
+  if (doubtful(next).length > doubtful(mine).length) out.push(tr('Część dni jest wpisana samą liczbą, a te osoby mają też wnioski z tego roku. Sprawdź w Dniach opieki, czy nie liczą się podwójnie.'));
+  const lost = file.payer.name.trim();
+  if (sameOwner(mine, file) && lost && ![next.payer, ...(next.otherPayers ?? [])].some((p) => samePayer(p, file.payer))) out.push(tr`Pracodawcy z pliku (${lost}) nie dołączymy, bo masz tu innego. Jeśli nadal tam pracujesz, dodaj go w dziale Pracodawca.`);
   return out;
 }
 export function transferCard(app: App): HTMLElement {

@@ -12,9 +12,9 @@ export function withOwnId(s: State, id: string = crypto.randomUUID()): State {
   return s.applicant.id === 'me' ? { ...s, applicant: { ...s.applicant, id } } : s;
 }
 /** Rodzic dziecka z punktu widzenia drugiej osoby: rodzic wspólnego dziecka ma to samo pokrewieństwo, a u reszty pytamy. */
-function linkFor(c: Child, id: string, from: string): ChildLink {
+function linkFor(c: Child, id: string, from: string, married: boolean): ChildLink {
   const common = c.otherParentId === id && !c.otherParentUnknown, own = ['syn', 'córka'].includes(c.relationship);
-  return { relationship: common && own ? c.relationship : '', sharedHousehold: c.sharedHousehold, otherParentId: common ? from : null, otherParentUnknown: false };
+  return { relationship: common && own ? c.relationship : '', sharedHousehold: married ? c.sharedHousehold : true, otherParentId: common ? from : null, otherParentUnknown: false };
 }
 const blankProfile = (id: string): Profile => ({
   id, address: { street: '', house: '', flat: '', postcode: '', city: '', country: '' }, phone: '', account: '', marital: null, spouseId: null, payer: blankPayer(), payerChange: null, applications: [], children: {},
@@ -43,7 +43,7 @@ export function switchTo(state: State, id: string): State {
     ...s, applicant: { ...person(p), ...own }, payer, otherPayers: otherPayers ?? [], payerChange, applications,
     // Kolejność osób zostaje, żeby przełączenie tam i z powrotem niczego nie zmieniało.
     parents: s.parents.map((x) => (x.id === id ? person(me) : x)),
-    children: s.children.map((c) => ({ ...c, ...(children[c.id] ?? linkFor(c, id, me.id)) })),
+    children: s.children.map((c) => ({ ...c, ...(children[c.id] ?? linkFor(c, id, me.id, me.marital === 'married' && me.spouseId === id)) })),
     manual: s.manual.map((m) => turn(m, me.id, id)), profiles: (s.profiles ?? []).some((x) => x.id === id) ? s.profiles!.map((x) => (x.id === id ? parked : x)) : [...(s.profiles ?? []), parked],
   });
 }

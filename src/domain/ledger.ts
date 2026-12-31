@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 import { rowForDay } from './care';
 import { eachDay, yearOf } from './dates';
 import { birthDateOf } from './identifiers';
-import type { ApplicationRecord, Draft, IsoDate, ManualEntry, Payer, Row, RowDays, State, Usage, Used } from './types';
+import type { ApplicationRecord, Draft, IsoDate, ManualEntry, Payer, Profile, Row, RowDays, State, Usage, Used } from './types';
 
 /** Limity z art. 33 ustawy zasiłkowej, stan na 2026/2027. */
 export const LIMITS = { a: 60, b: 14, c: 30, total: 60, totalWithoutA: 30 } as const;
@@ -59,7 +59,9 @@ const norm = (s: string) => s.toLocaleLowerCase('pl').replace(/[^\p{L}\p{N}]/gu,
 export function samePayer(a: Payer, b: Payer): boolean {
   if (norm(a.name) && norm(a.name) === norm(b.name)) return true;
   const id = (p: Payer) => norm(p.nip) || norm(p.regon) || norm(p.pesel) || norm(p.document);
-  return id(a) === id(b);
+  const [x, y] = [id(a), id(b)];
+  // Dwie firmy bez numeru to nadal dwie firmy; tylko całkiem puste wpisy są tym samym.
+  return x || y ? x === y : !norm(a.name) && !norm(b.name);
 }
 export const activeRecords = (s: State, exceptId?: string | null) => s.applications.filter((r) => !r.replacedBy && r.id !== exceptId);
 /** Bieżące dane dziecka mają pierwszeństwo: poprawiony PESEL naprawia też stare wnioski. */
@@ -93,8 +95,9 @@ export function myDays(s: State, year: number, o: UsageOptions = {}): Days {
 }
 /** Moje dni u innych płatników niż `payer`, znane z historii. */
 function daysAtOthers(s: State, year: number, payer: Payer, o: UsageOptions): RowDays {
-  const d = new Days();
-  for (const r of activeRecords(s, o.exceptId)) if (!samePayer(r.payer, payer)) addRecord(s, d, r, year, o);
+  const d = new Days(), now = [s.payer, ...(s.otherPayers ?? [])], listed = (p: Payer) => now.some((x) => samePayer(x, p));
+  // Drugi obecny pracodawca nie jest „poprzednim”.
+  for (const r of activeRecords(s, o.exceptId)) if (!samePayer(r.payer, payer) && !(listed(payer) && listed(r.payer))) addRecord(s, d, r, year, o);
   for (const m of s.manual) if (m.who === 'me' && m.atPreviousPayer) addManual(d, m, year, o);
   return d.used().rows;
 }
@@ -112,6 +115,16 @@ export function previousPayerDays(s: State, year: number, until?: IsoDate): RowD
   const o = until ? { until } : {};
   return typedOn(s, year, o).filter((p) => samePayer(p.payer, s.payer)).reduce((m, p) => maxDays(m, typedPrevious(p) ?? m), daysAtOthers(s, year, s.payer, o));
 }
+/** Dni u poprzednich pracodawców wpisane tylko na wniosku. */
+const previousTyped = (s: State, year: number, o: UsageOptions): RowDays => typedOn(s, year, o).reduce((m, p) => { const t = typedPrevious(p); return t ? maxDays(m, missing(t, daysAtOthers(s, year, p.payer, o))) : m; }, zeroDays());
+/** Te same dane widziane oczami osoby z profilem, na tyle, ile trzeba do policzenia jej wniosków. */
+const asProfile = (s: State, p: Profile): State => ({
+  ...s, applicant: { ...s.applicant, id: p.id, marital: p.marital, spouseId: p.spouseId }, payer: p.payer, otherPayers: p.otherPayers ?? [], applications: p.applications,
+  children: s.children.map((c) => ({ ...c, ...p.children[c.id] })), manual: s.manual.filter((m) => m.who === 'parent' && m.personId === p.id).map((m) => ({ ...m, who: 'me' as const, personId: null })),
+  profiles: [...(s.profiles ?? []).filter((x) => x.id !== p.id), { ...p, id: s.applicant.id, applications: [] }],
+});
+/** Co inne osoby wpisały na swoich wnioskach o dniach tej osoby. */
+const typedAbout = (s: State, year: number, id: string, o: UsageOptions): RowDays[] => (s.profiles ?? []).filter((p) => p.id !== id).flatMap((p) => typedOn(asProfile(s, p), year, { ...(o.until ? { until: o.until } : {}) }).filter((x) => x.parentId === id).map(typedParent).filter((x) => x !== null));
 /** Dni jednej osoby: wpisy w historii albo większa liczba podana na którymś wniosku. */
 function personUsed(s: State, year: number, who: 'parent' | 'other', key: string, o: UsageOptions): Used {
   const d = new Days();
@@ -120,8 +133,9 @@ function personUsed(s: State, year: number, who: 'parent' | 'other', key: string
   if (who === 'parent') for (const p of s.profiles ?? []) if (p.id === key) for (const r of activeRecords({ ...s, applications: p.applications })) addRecord(s, d, r, year, o);
   const known = d.used();
   if (who === 'other') return known;
-  const typed = typedOn(s, year, o).filter((p) => (p.parentId ?? '') === key).reduce((m, p) => maxDays(m, typedParent(p) ?? m), zeroDays());
-  return withExtra(known, missing(typed, known.rows));
+  const mine = s.profiles?.find((p) => p.id === key), all = mine ? withExtra(known, previousTyped(asProfile(s, mine), year, o)) : known;
+  const typed = typedAbout(s, year, key, o).reduce((m, p) => maxDays(m, p), typedOn(s, year, o).filter((p) => (p.parentId ?? '') === key).reduce((m, p) => maxDays(m, typedParent(p) ?? m), zeroDays()));
+  return withExtra(all, missing(typed, all.rows));
 }
 const personKey = (m: ManualEntry) => (m.who === 'other' ? norm(m.label) : (m.personId ?? ''));
 export const parentUsed = (s: State, year: number, parentId: string, o: UsageOptions = {}): Used => personUsed(s, year, 'parent', parentId, o);
@@ -145,11 +159,10 @@ const others = (s: State, year: number, o: UsageOptions) => plus(...[...new Set(
 export const relativesKnown = (s: State, year: number): boolean => others(s, year, {}).total > 0;
 export function usage(s: State, year: number, o: UsageOptions = {}): Usage {
   const typed = typedOn(s, year, o);
-  const extra = typed.reduce((m, p) => { const t = typedPrevious(p); return t ? maxDays(m, missing(t, daysAtOthers(s, year, p.payer, o))) : m; }, zeroDays());
-  const me = withExtra(myDays(s, year, o).used(), extra);
+  const own = withExtra(myDays(s, year, o).used(), previousTyped(s, year, o)), me = withExtra(own, missing(typedAbout(s, year, s.applicant.id, o).reduce(maxDays, zeroDays()), own.rows));
   const keys = new Set([...s.manual.filter((m) => m.who === 'parent').map(personKey), ...(s.profiles ?? []).map((p) => p.id), ...typed.filter(typedParent).map((p) => p.parentId ?? '')]);
   const parent = plus(...[...keys].map((k) => personUsed(s, year, 'parent', k, o))), known = others(s, year, o);
   // Druk podaje sumę od początku roku, więc z kilku wniosków bierzemy największą, a dni znanych z historii nie dodajemy drugi raz.
-  const declared = typed.reduce((m, p) => maxDays(m, typedOthers(s, p)), zeroDays()), other = withExtra(known, missing(declared, known.rows));
+  const declared = [{ s, typed }, ...(s.profiles ?? []).map((p) => { const x = asProfile(s, p); return { s: x, typed: typedOn(x, year, {}) }; })].reduce((all, v) => v.typed.reduce((m, p) => maxDays(m, typedOthers(v.s, p)), all), zeroDays()), other = withExtra(known, missing(declared, known.rows));
   return { me, parent, other, all: plus(me, parent, other) };
 }

@@ -1,7 +1,6 @@
 import { language, tr } from './i18n';
 import { daysBetween, formatPl } from './domain/dates';
 import { openStore } from './store/store';
-import { samePerson } from './store/transfer';
 import { ZUS_PAGE, today, type App } from './ui/app';
 import { renderCare } from './ui/care';
 import { LAST_EXPORT } from './ui/data/transfer';
@@ -13,7 +12,7 @@ import { renderHelp } from './ui/help';
 import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
 import { hashOf, parseRoute, type Route } from './ui/router';
-import { STEPS, freshDate, loadSession, ready, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
+import { STEPS, belongs, freshDate, loadSession, ready, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
 import { languageSelect } from './ui/language';
 import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
@@ -28,7 +27,7 @@ const store = openStore(storage), listeners = new Set<() => void>();
 const toast = h('div', { className: 'toast', role: 'status' }), main = h('main', { id: 'tresc', tabIndex: -1 });
 let route: Route = parseRoute(location.hash), toastTimer = 0;
 /** Jedyne miejsce zapisu sesji: zawsze zgodna z bieżącymi danymi. */
-const keep = (s: Session | null) => { app.session = s && sync(store.get(), s); saveSession(tabStorage, app.session); };
+const keep = (s: Session | null) => { app.session = s && belongs(store.get(), s) ? sync(store.get(), s) : null; saveSession(tabStorage, app.session); };
 const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [[tr('Start'), { page: 'home' }, ['home', 'step', 'sign']], [tr('Dni opieki'), { page: 'care' }, ['care']], [tr('Dane'), { page: 'data', section: 'ty' }, ['data']], [tr('Jak to działa'), { page: 'help' }, ['help']], [tr('Ustawienia'), { page: 'settings' }, ['settings']]];
@@ -46,7 +45,7 @@ const app: App = {
   notify(text) { toast.textContent = text; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toast.classList.remove('on'), 7000); },
   save(fn) {
     const r = store.update(fn);
-    if (r === 'conflict') { app.refresh(); app.notify(tr('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.')); return false; }
+    if (r === 'conflict') { const foreign = !!app.session && !belongs(store.get(), app.session); app.refresh(); if (!foreign) app.notify(tr('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.')); return false; }
     if (r === 'memory-only') app.notify(tr('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.'));
     if (app.session) keep(app.session);
     emit();
@@ -81,7 +80,14 @@ function title(r: Route): string {
   if (r.page === 'step') return r.step === 4 ? tr('Druk') : tr`Krok ${r.step}`;
   return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Jak to działa'), settings: tr('Ustawienia') }[r.page];
 }
+/** W innej karcie mogła zostać wybrana inna osoba, a sesja przeżywa odświeżenie strony. */
+function dropForeign(): boolean {
+  if (!app.session || belongs(store.get(), app.session)) return false;
+  keep(null); app.notify(tr('W innej karcie wybrano inną osobę, więc zaczęty tu wniosek został zamknięty.'));
+  return true;
+}
 function render(moved: boolean) {
+  dropForeign();
   listeners.clear(); closeDialogs();
   const lost = (route.page === 'step' && route.step > 1 && !app.session) || (route.page === 'sign' && !app.session?.recordId);
   if (lost) { route = { page: 'home' }; history.replaceState(null, '', hashOf(route)); }
@@ -155,13 +161,10 @@ try { render(false); } catch (e) {
 }
 addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
 addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { 
-  const before = store.get().applicant;
   store.reload();
-  const now = store.get().applicant;
-  // Zaczęty wniosek należał do osoby, która była wybrana.
-  if (app.session && now.id !== before.id && !(before.id === 'me' && samePerson(before, now))) { keep(null); app.refresh(); app.notify(tr('W innej karcie wybrano inną osobę, więc zaczęty tu wniosek został zamknięty.')); return; }
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
   if (reach(() => window.localStorage)?.getItem('z15.state') == null) { keep(null); app.refresh(); return; }
+  if (app.session && !belongs(store.get(), app.session)) { app.refresh(); return; }
   if (app.session) keep(app.session);
   if (dialogOpen()) emit(); else app.refresh();
 } });

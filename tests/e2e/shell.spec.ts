@@ -21,7 +21,7 @@ test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ 
   await at(page, '#/ustawienia'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme'); await expect(now).toHaveAttribute('aria-label', 'Jak w systemie');
   expect(await page.evaluate(() => localStorage.getItem('z15.theme'))).toBeNull();
 });
-test('font jest z naszej strony', async ({ page }) => { await open(page, baseState()); expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.includes('Figtree') && f.status === 'loaded'); })).toBe(true); });
+test('font jest z naszej strony', async ({ page }) => { await open(page, baseState()); await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Figtree') && f.status === 'loaded'))).toBe(true); });
 test('320 px: nic nie wystaje na żadnym ekranie', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 }); await open(page, baseState({ applications: [record({})] }));
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

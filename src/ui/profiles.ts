@@ -7,6 +7,7 @@ import type { State } from '../domain/types';
 import { newId, today, type App } from './app';
 import { describePeriods } from './care';
 import { button, choice, confirmButton, h, textField, tip } from './dom';
+import { sessionFor } from './session';
 import { TIPS } from './tips';
 
 const nameOf = (s: State, id: string) => { const p = id === s.applicant.id ? s.applicant : s.parents.find((x) => x.id === id); return [p?.firstName, p?.lastName].filter(Boolean).join(' ') || tr('osoba bez imienia'); };
@@ -53,19 +54,25 @@ export function familyList(app: App): HTMLElement | null {
 }
 
 export const payerName = (p: { name: string; nip: string }) => p.name.trim() || p.nip || tr('bez nazwy');
+/** Inny pracodawca to inny wniosek: gotowy PDF dla poprzedniego zostaje w historii, a odpowiedzi o zmianie pracy pytamy od nowa. */
+function changePayer(app: App, fn: (s: State) => State) {
+  if (!app.save(fn) || !app.session || app.session.payer) return;
+  const { draft, path, step, tried, touched, recordId } = app.session;
+  app.setSession({ ...sessionFor({ ...draft, payerChange: null, previousPayerDays: null }, path), step, tried, touched: touched || !!recordId });
+}
 /** Wybór pracodawcy, gdy jest ich kilku. */
 export function payerPicker(app: App, done: () => void): HTMLElement | null {
   const s = app.store.get(), all = [s.payer, ...(s.otherPayers ?? [])];
   if (all.length < 2) return null;
   const order = all.map((p, i) => ({ i, name: payerName(p) })).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-  return choice(tr('U którego pracodawcy?'), order.map((p) => [String(p.i), p.name] as [string, string]), '0', (v) => { app.save((x) => usePayer(x, Number(v) - 1)); done(); }, h('small', {}, tr('Każdy pracodawca dostaje osobny wniosek. Te same dni liczą się raz.'))).el;
+  return choice(tr('U którego pracodawcy?'), order.map((p) => [String(p.i), p.name] as [string, string]), '0', (v) => { changePayer(app, (x) => usePayer(x, Number(v) - 1)); done(); }, h('small', {}, tr('Każdy pracodawca dostaje osobny wniosek. Te same dni liczą się raz.'))).el;
 }
 export function payersSection(app: App, fields: () => HTMLElement[]): HTMLElement[] {
   const s = app.store.get(), many = !!s.otherPayers?.length;
   return [
     ...(many ? [h('section', { className: 'card', 'aria-label': tr('Pracodawcy') }, payerPicker(app, () => app.refresh()))] : []),
-    h('section', { className: 'card', 'aria-label': tr('Pracodawca') }, ...(many ? [h('h2', {}, payerName(s.payer))] : []), ...fields(), many ? confirmButton(tr('Usuń tego pracodawcę'), tr('Na pewno usunąć?'), () => { app.save(removePayer); app.refresh(); }) : null),
-    h('div', {}, button(tr('+ Dodaj drugiego pracodawcę'), () => { app.save((x) => addPayer(x)); app.refresh(); app.notify(tr('Wpisz dane drugiego pracodawcy. Pierwszy zostaje na liście.')); }, 'btn add'),
+    h('section', { className: 'card', 'aria-label': tr('Pracodawca') }, ...(many ? [h('h2', {}, payerName(s.payer))] : []), ...fields(), many ? confirmButton(tr('Usuń tego pracodawcę'), tr('Na pewno usunąć?'), () => { changePayer(app, removePayer); app.refresh(); }) : null),
+    h('div', {}, button(tr('+ Dodaj drugiego pracodawcę'), () => { changePayer(app, (x) => addPayer(x)); app.refresh(); app.notify(tr('Wpisz dane drugiego pracodawcy. Pierwszy zostaje na liście.')); }, 'btn add'),
       h('small', {}, tr('Tylko gdy pracujesz w dwóch miejscach naraz. Po zmianie pracy zmień dane obecnego pracodawcy.'))),
   ];
 }

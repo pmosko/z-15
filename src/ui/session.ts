@@ -12,7 +12,7 @@ export type Path = 'first' | 'child' | 'short';
 export const STEPS: Record<Path, readonly Step[]> = { first: [1, 2, 3, 4], child: [1, 2, 4], short: [1, 4] };
 /** `payer` jest ustawiony tylko przy poprawianiu: wniosek zostaje u pracodawcy, u którego był złożony. */
 export interface Session {
-  id: string; path: Path; step: Step; tried: Step[];
+  id: string; /** Czyj to wniosek; brak = jeszcze nie zapisany. */ who?: string; path: Path; step: Step; tried: Step[];
   /** Są zmiany, których nie ma jeszcze w utworzonym PDF. */
   touched: boolean;
   draft: Draft; recordId: string | null; corrects: string | null; payer: Payer | null;
@@ -51,13 +51,15 @@ export function repeats(s: State, ses: Session): boolean {
   const r = s.applications.find((x) => x.id === ses.recordId);
   return !!r && sharesDay(r.draft, effective(ses));
 }
+/** Zaczęty wniosek nie może otworzyć się u innej osoby. */
+export const belongs = (s: State, ses: Session): boolean => !ses.who || ses.who === s.applicant.id;
 export const touch = (ses: Session, patch: Partial<Draft>): Session => ({ ...ses, touched: true, draft: { ...ses.draft, ...patch } });
 const forgetDays = { payerChange: null, previousPayerDays: null, parentReceived: null, parentDays: null } as const;
 
 /** Po każdej zmianie danych: odpowiedź o dniach należy do konkretnej osoby, a krótka ścieżka wymaga danych. */
 export function sync(s: State, ses: Session): Session {
   const child = s.children.find((c) => c.id === ses.draft.childId), parentId = child && !child.otherParentUnknown ? child.otherParentId : null;
-  let next = ses;
+  let next: Session = ses.who ? ses : { ...ses, who: s.applicant.id };
   if (parentId !== ses.parentId) next = { ...next, parentId, draft: ses.parentId === undefined || (ses.draft.parentReceived === null && ses.draft.parentDays === null) ? next.draft : { ...next.draft, parentReceived: null, parentDays: null } };
   if (next.path !== 'first' && !ready(s) && !next.corrects) next = { ...next, path: 'first' };
   return next;

@@ -4,6 +4,7 @@ import { formatPl, yearOf } from '../domain/dates';
 import { childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
 import { deleteRecord, firstDay } from '../domain/records';
 import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domain/types';
+import { doubtful } from '../store/transfer';
 import { newId, today, type App } from './app';
 import { downloadAgain } from './create';
 import { button, choice, confirmButton, h, numberField, selectField, textField, tip } from './dom';
@@ -23,7 +24,7 @@ export const canCorrect = (s: State, r: ApplicationRecord) => r.draft.childId ==
 export const correct = (app: App, r: ApplicationRecord) => app.begin({ ...sessionFor(toCorrect(r)), step: 4, corrects: r.id, payer: { ...r.payer }, parentId: r.parentId }, { page: 'step', step: 4 });
 
 export function renderCare(root: HTMLElement, app: App) {
-  const s = app.store.get();
+  const s = app.store.get(), unsure = new Set(doubtful(s).map((m) => m.id));
   const years = [...new Set([yearOf(today()), ...s.applications.flatMap((r) => r.draft.periods.flatMap((p) => [yearOf(p.from), yearOf(p.to)])), ...s.manual.map((m) => (m.period ? yearOf(m.period.from) : m.year))])].filter((y) => y > 1900).sort((a, b) => b - a);
   root.append(h('h1', {}, tr('Dni opieki')), h('section', { className: 'card' }, h('h2', {}, tr('Wykorzystane dni')),
     h('table', {}, h('thead', {}, h('tr', {}, ...[tr('Rok'), tr('Ty'), tr('Drugi rodzic'), tr('Inni'), tr('Razem')].map((t) => h('th', { scope: 'col' }, t)))),
@@ -45,7 +46,7 @@ export function renderCare(root: HTMLElement, app: App) {
   root.append(h('section', { className: 'card' }, h('h2', {}, tr('Dni spoza aplikacji')),
     h('p', { className: 'lead' }, tr('Dopisz dni drugiego rodzica, innych członków rodziny albo swoje sprzed używania tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).')),
     s.manual.length ? h('ul', { className: 'entries' }, ...s.manual.map((m) => h('li', {}, h('div', {}, h('strong', {}, m.who === 'parent' ? s.parents.find((p) => p.id === m.personId)?.firstName || WHO.parent : m.label || WHO[m.who]),
-      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : tr`${total(m.days)} dni w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, tr('u poprzedniego pracodawcy'))),
+      h('span', {}, m.period ? `${formatPl(m.period.from)}–${formatPl(m.period.to)}` : tr`${total(m.days)} dni w ${m.year} r.`), m.atPreviousPayer && h('span', { className: 'muted' }, tr('u poprzedniego pracodawcy')), unsure.has(m.id) && h('small', { className: 'need' }, tr('Ta osoba ma też wnioski z tego roku. Jeśli to te same dni, usuń ten wpis.'))),
       h('div', { className: 'actions' }, confirmButton(tr('Usuń'), tr('Na pewno usunąć?'), () => { app.save((x) => ({ ...x, manual: x.manual.filter((e) => e.id !== m.id) })); app.refresh(); }))))) : null,
     manualForm(app)));
 }

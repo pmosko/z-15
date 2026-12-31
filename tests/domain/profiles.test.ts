@@ -73,5 +73,5 @@ describe('łączenie plików', () => {
   test('obca osoba bez wspólnych ludzi dochodzi jako osobny profil', () => {
     const b = baseState({ applicant: { ...baseState().applicant, firstName: 'Olga', identity: { pesel: '', birthDate: '', document: 'X' }, spouseId: null, marital: 'single' }, parents: [], children: [] }); const m = merge(mine(), b); expect(m.applicant.firstName).toBe('Adam'); expect(m.profiles).toHaveLength(1); expect(m.children).toHaveLength(1);
   });
-  test('pracodawcy z pliku dochodzą do listy', () => { const m = merge(baseState(), { ...baseState(), payer: other }); expect(m.payer.name).toBe('Firma Testowa sp. z o.o.'); expect(m.otherPayers).toEqual([other]); });
+  test('pracodawca z pliku wchodzi tylko na puste miejsce', () => { expect(merge(baseState(), { ...baseState(), payer: other }).otherPayers).toBeUndefined(); expect(merge({ ...baseState(), payer: { ...other, nip: '', name: '' } }, { ...baseState(), payer: other }).payer).toEqual(other); });
 });
