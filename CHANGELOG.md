@@ -8,7 +8,7 @@ Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). K
 - Prostsze teksty w całej aplikacji, m.in. „Powód opieki”, „Miejsce podpisania”, „Wróć na start”.
 - Pytanie o zmianę pracodawcy ma odpowiedzi pasujące do każdego: „Nie było”, „Była, bez zasiłku”, „Była, z zasiłkiem”.
 - Wszędzie mowa o kopii danych zamiast eksportu, a przy polach, które można pominąć, stoi „Nieobowiązkowe”.
-- Numer zwolnienia: podpowiadamy, że jest w aplikacji mojeIKP albo na pacjent.gov.pl.
+- Numer zwolnienia: podpowiadamy, że jest w aplikacji mojeIKP, na pacjent.gov.pl albo na zus.pl.
 - Wiki: lista ostrzeżeń zaczyna się od komunikatu ze strony, jest też krótka strona po ukraińsku.
 
 ### Poprawione

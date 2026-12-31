@@ -16,7 +16,7 @@ export const periodView: FieldView = (c) => {
         if (follow) setDate(to, v);
       }, { type: 'date', key: i ? undefined : 'period' });
       const to: HTMLElement = textField(tr('Ostatni dzień'), p.to, (v) => change({ to: v }), { type: 'date' });
-      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP albo na pacjent.gov.pl') });
+      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP, na pacjent.gov.pl albo na zus.pl') });
       const more = tip(button(tr('+ Dodaj numer zwolnienia'), () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet'), TIPS.zla);
       zla.hidden = !p.zla; more.hidden = !!p.zla;
       const remove = many && button(tr('✕ Usuń'), () => {

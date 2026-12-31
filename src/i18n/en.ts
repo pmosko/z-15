@@ -336,7 +336,7 @@ const words: Dictionary = {
   'Nieznany': 'Unknown',
   'Druk pyta o niego także wtedy, gdy nie mieszkacie razem. „Nieznany” wybierz tylko wtedy, gdy to prawda.': 'The form asks about them even if you do not live together. Choose “Unknown” only if that is true.',
   'Seria i numer zwolnienia': 'Series and number of the sick note',
-  'Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP albo na pacjent.gov.pl': 'Optional. You will find it in the mojeIKP app or on pacjent.gov.pl',
+  'Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP, na pacjent.gov.pl albo na zus.pl': 'Optional. You will find it in the mojeIKP app, on pacjent.gov.pl or on zus.pl',
   '+ Dodaj numer zwolnienia': '+ Add the sick note number',
   '✕ Usuń': '✕ Delete',
   'Usuń okres {0}': 'Delete period {0}',

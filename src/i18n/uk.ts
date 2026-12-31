@@ -336,7 +336,7 @@ const words: Dictionary = {
   'Nieznany': 'Невідомий',
   'Druk pyta o niego także wtedy, gdy nie mieszkacie razem. „Nieznany” wybierz tylko wtedy, gdy to prawda.': 'Бланк запитує про нього й тоді, коли ви не живете разом. «Невідомий» вибирайте, лише якщо це правда.',
   'Seria i numer zwolnienia': 'Серія та номер лікарняного',
-  'Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP albo na pacjent.gov.pl': 'Необов’язково. Його можна знайти в застосунку mojeIKP або на pacjent.gov.pl',
+  'Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP, na pacjent.gov.pl albo na zus.pl': 'Необов’язково. Його можна знайти в застосунку mojeIKP, на pacjent.gov.pl або на zus.pl',
   '+ Dodaj numer zwolnienia': '+ Додати номер лікарняного',
   '✕ Usuń': '✕ Видалити',
   'Usuń okres {0}': 'Видалити період {0}',
