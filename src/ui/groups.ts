@@ -54,7 +54,7 @@ const NAMES: Record<string, string> = {
 };
 const OWNER: Record<string, string> = { payer: tr('pracodawcy'), child: tr('dziecka'), parent: tr('drugiego rodzica'), spouse: tr('małżonka'), rel1: tr('krewnego (część 1)'), rel2: tr('krewnego (część 2)'), 'decl.payer': tr('u poprzedniego pracodawcy') };
 const WHOLE: Record<string, string> = {
-  account: tr('Numer konta'), period: tr('Okres opieki'), notes: tr('Uwagi'), date: tr('Data wniosku'), 'date.place': tr('Miejscowość podpisania'), 'spouse.none': tr('Nie mam małżonka'), 'parent.unknown': tr('Drugi rodzic nieznany'),
+  account: tr('Numer konta'), period: tr('Okres opieki'), notes: tr('Uwagi'), date: tr('Data wniosku'), 'date.place': tr('Miejsce podpisania'), 'spouse.none': tr('Nie mam małżonka'), 'parent.unknown': tr('Drugi rodzic nieznany'),
   'child.disability.yes': tr('Orzeczenie dziecka, TAK'), 'child.disability.no': tr('Orzeczenie dziecka, NIE'), 'decl.household.yes': tr('Domownik może zapewnić opiekę, TAK'), 'decl.household.no': tr('Domownik może zapewnić opiekę, NIE'), 'decl.household.days': tr('Dni domownika'),
   'decl.shared.yes': tr('Wspólne gospodarstwo, TAK'), 'decl.shared.no': tr('Wspólne gospodarstwo, NIE'), 'decl.payer.yes': tr('Zmiana pracodawcy, był zasiłek'), 'decl.payer.no': tr('Zmiana pracodawcy, bez zasiłku'), 'decl.payer.unchanged': tr('Pracodawca bez zmian'),
 };

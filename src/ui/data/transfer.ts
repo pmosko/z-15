@@ -26,7 +26,7 @@ function whatHappens(mine: State, file: State): string[] {
   const next = merge(mine, file), records = (s: State) => s.applications.length + (s.profiles ?? []).reduce((n, p) => n + p.applications.length, 0), out: string[] = [];
   if (isEmpty(mine)) return [tr('Ta przeglądarka jest pusta, więc wczytamy wszystko.')];
   if (!sameOwner(mine, file)) out.push(tr`To dane innej osoby. Dołączymy je jako profil: ${fullName(file.applicant)}. Twoje zostają bez zmian.`);
-  else out.push(tr('To Twoje dane. Obecne imię, adres i konto zostają, a z pliku dojdzie to, czego tu nie ma.'));
+  else out.push(tr('To Twoje dane. Obecne imię, adres i konto zostają, a z pliku dodamy to, czego tu nie ma.'));
   const more = records(next) - records(mine), kids = next.children.length - mine.children.length, days = next.manual.length - mine.manual.length;
   out.push(tr`Nowe wnioski: ${more}. Nowe dzieci: ${kids}. Nowe wpisy dni: ${days}.`);
   if (doubtful(next).length > doubtful(mine).length) out.push(tr('Część dni jest wpisana samą liczbą, a te osoby mają też wnioski z tego roku. Sprawdź w Dniach opieki, czy nie liczą się podwójnie.'));
@@ -40,7 +40,7 @@ function incoming(app: App, read: (password: string) => Promise<Decrypted>, wron
   const msg = h('p', { role: 'status', className: 'status' }), preview = h('div', { className: 'stack' });
   const clear = () => { preview.replaceChildren(); msg.textContent = ''; };
   const load = async (password: string) => {
-    preview.replaceChildren(); msg.textContent = tr('Odszyfrowuję…');
+    preview.replaceChildren(); msg.textContent = tr('Odszyfrowywanie…');
     const r = await read(password);
     if (!r.ok) { msg.textContent = r.reason === 'newer' ? tr('Dane pochodzą z nowszej wersji aplikacji. Odśwież stronę i spróbuj ponownie. Twoje dane są bez zmian.') : wrong[r.reason]; return; }
     const st = r.state, apply = (fn: (x: State) => State, fresh: boolean) => {
@@ -62,15 +62,15 @@ export function linkCard(app: App): HTMLElement | null {
   if (!code) return null;
   let pass = '';
   const into = incoming(app, (p) => decryptLink(code, p), { password: tr('Złe hasło albo niepełny link. Twoje dane są bez zmian.'), corrupt: tr('Ten link jest niepełny albo zmieniony. Twoje dane są bez zmian.') }, dropLink);
-  return h('section', { className: 'card', 'aria-label': tr('Dane z linku') }, h('h2', {}, tr('Dane z linku')), h('p', { className: 'lead' }, tr('W linku są zaszyfrowane dane do wniosków. Wpisz hasło, które do nich ustawiono. Zanim cokolwiek się zmieni, zobaczysz, co dojdzie.')),
+  return h('section', { className: 'card', 'aria-label': tr('Dane z linku') }, h('h2', {}, tr('Dane z linku')), h('p', { className: 'lead' }, tr('W linku są zaszyfrowane dane do wniosków. Wpisz hasło, które do nich ustawiono. Zanim cokolwiek się zmieni, zobaczysz, co zostanie dodane.')),
     passwordField(tr('Hasło do linku'), (v) => { pass = v; }), h('div', { className: 'actions' }, button(tr('Wczytaj dane'), () => void into.load(pass), 'btn primary'), button(tr('Odrzuć'), () => { dropLink(); app.refresh(); }, 'btn quiet')), into.msg, into.preview);
 }
 export function transferCard(app: App): HTMLElement {
   let out = '', inn = '', file: File | null = null;
   const chosen = h('small', {}, tr('nie wybrano')), picker = h('input', { id: 'import', className: 'sr', type: 'file', accept: '.z15,application/json', onchange: () => take(picker.files?.[0] ?? null) });
-  const into = incoming(app, async (p) => decryptState(await file!.text(), p), { password: tr('Złe hasło albo zmieniony plik. Twoje dane są bez zmian.'), corrupt: tr('To nie jest poprawny plik eksportu. Twoje dane są bez zmian.') }, () => { /* plik zostaje u użytkownika */ });
+  const into = incoming(app, async (p) => decryptState(await file!.text(), p), { password: tr('Złe hasło albo zmieniony plik. Twoje dane są bez zmian.'), corrupt: tr('To nie jest poprawny plik z kopią. Twoje dane są bez zmian.') }, () => { /* plik zostaje u użytkownika */ });
   const take = (f: File | null) => { file = f; chosen.textContent = f?.name ?? tr('nie wybrano'); into.clear(); };
-  const importFile = () => { into.clear(); if (file) void into.load(inn); else into.msg.textContent = tr('Wybierz plik eksportu.'); };
+  const importFile = () => { into.clear(); if (file) void into.load(inn); else into.msg.textContent = tr('Wybierz plik z kopią.'); };
 
   const msg = h('p', { role: 'status', className: 'status' }), shown = h('div', { className: 'stack' });
   // Kod powstał ze starym hasłem, więc po zmianie hasła znika.
@@ -85,7 +85,7 @@ export function transferCard(app: App): HTMLElement {
   /** Gotowy, zaszyfrowany plik albo null, gdy hasło jest za krótkie. */
   const make = async (): Promise<File | null> => {
     if (!long()) return null;
-    msg.textContent = tr('Szyfruję…');
+    msg.textContent = tr('Szyfrowanie…');
     return new File([await encryptState(app.store.get(), out)], `z15-dane-${today()}-${timeNow()}.z15`, { type: 'application/json' });
   };
   const done = (text: string) => { try { localStorage.setItem(LAST_EXPORT, today()); } catch { /* pamięć zablokowana */ } msg.textContent = text; };
@@ -94,7 +94,7 @@ export function transferCard(app: App): HTMLElement {
   const share = async () => { const f = await make(); if (!f) return; try { await navigator.share({ files: [new File([f], f.name.replace(/z15$/, 'json'), { type: f.type })] }); done(tr('Plik wysłany.')); } catch { msg.textContent = tr('Nie wysłano. Możesz zapisać plik i wysłać go samodzielnie.'); } };
   const makeLink = async () => {
     if (!long()) return;
-    msg.textContent = tr('Szyfruję…');
+    msg.textContent = tr('Szyfrowanie…');
     const pass = out, url = linkFor(await encryptLink(app.store.get(), pass)), code = url.length > MAX_QR ? null : await qrCode(url, tr('Kod QR z zaszyfrowanymi danymi'));
     if (pass !== out) return;
     const field = textField(tr('Link do danych'), url, () => { /* tylko do odczytu */ }), text = field.querySelector('input')!; text.readOnly = true; field.querySelector('.clear')?.remove();
@@ -110,7 +110,7 @@ export function transferCard(app: App): HTMLElement {
     h('p', { className: 'lead' }, tr('Zaszyfrowany plik, link albo kod QR przeniesie dane na telefon, drugi komputer albo do drugiego rodzica. Przeglądarka może kiedyś wyczyścić dane, więc warto mieć też kopię w pliku. Zapomnianego hasła nie da się odzyskać.')),
     h('h3', {}, tr('Zapisz')), secret, h('div', { className: 'actions' }, button(tr('Wygeneruj hasło'), generate), button(tr('Kopiuj hasło'), copyPassword)),
     h('div', { className: 'actions' }, button(tr('Zapisz plik'), () => void save(), 'btn primary'), canShare && button(tr('Wyślij plik'), () => void share()), button(tr('Pokaż link i kod QR'), () => void makeLink())), msg, shown,
-    h('h3', {}, tr('Wczytaj')), h('div', { className: 'field file' }, h('label', { htmlFor: 'import' }, tr('Plik eksportu')), picker, h('label', { htmlFor: 'import', className: 'btn', 'aria-hidden': 'true' }, tr('Wybierz plik')), chosen),
+    h('h3', {}, tr('Wczytaj')), h('div', { className: 'field file' }, h('label', { htmlFor: 'import' }, tr('Plik z kopią')), picker, h('label', { htmlFor: 'import', className: 'btn', 'aria-hidden': 'true' }, tr('Wybierz plik')), chosen),
     passwordField(tr('Hasło do pliku'), (v) => { inn = v; }), h('div', { className: 'actions' }, button(tr('Wczytaj plik'), importFile)), into.msg, into.preview, h('small', {}, tr('Masz link albo kod QR? Wystarczy go otworzyć w tej przeglądarce.')));
   // Upuszczenie pliku poza kartą otworzyłoby go zamiast strony.
   card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('over'); });

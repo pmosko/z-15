@@ -3,7 +3,7 @@ import { ACCOUNT, NIP, PESEL, baseState, child } from '../helpers/state';
 import { makePesel } from '../helpers/ids';
 import { answer, zla, create, createButton, dialog, field, first, fits, gaps, last, menu, next, skipDays, open, openPart, setPeriod, stored } from './helpers';
 
-const DISABILITY = /orzeczenie o znacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
+const DISABILITY = /orzeczenie o\sznacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const fill = async (page: Page, name: string, values: [string, string][]) => { for (const [l, v] of values) await card(page, name).getByLabel(l, { exact: true }).fill(v); };
 
@@ -32,12 +32,12 @@ test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
   await open(page); await skipDays(page); expect((await page.evaluate(() => localStorage.getItem('z15.state')))).toBeNull();
   await expect(page.locator('.need')).toHaveCount(0); await next(page); await next(page);
   expect(await gaps(page)).toEqual(['me', 'address', 'payer', 'period', 'child', 'disability', 'household']);
-  await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(card(page, 'Twoje dane').getByText('Uzupełnij albo zostaw do sprawdzenia na druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(card(page, 'Twoje dane').getByText('Uzupełnij teraz albo później, na podglądzie druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
   await next(page); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
 });
 test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
-  await expect(box.locator('.judge')).toHaveText(/suma kontrolna|w kalendarzu/); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveCount(0);
+  await expect(box.locator('.judge')).toHaveText(/suma kontrolna|w\skalendarzu/); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveCount(0);
 });
 test('nowe dziecko: dni, dziecko, druk', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Krok 1 z 3')).toBeVisible(); await setPeriod(page, '2027-01-07'); await next(page);

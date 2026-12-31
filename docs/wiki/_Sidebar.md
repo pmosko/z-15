@@ -5,5 +5,6 @@
 - [Nowy wzór druku](Nowy-wzór-druku)
 - [Jak pomóc](Jak-pomóc)
 - [English](English)
+- [Українська](Українська)
 
 [Otwórz stronę](https://pmosko.github.io/z-15/)

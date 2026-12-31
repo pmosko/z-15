@@ -30,7 +30,7 @@ export const meView: FieldView = (c) => {
   return [h('div', { className: 'grid' }, ...personFields(c, 'me', app.store.get().applicant, edit, () => 'me'))];
 };
 export const accountView: FieldView = ({ app }) => [
-  numberField(tr('Numer konta'), app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { judge: judgeAccount, refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? tr('Druk mieści tylko polski numer konta (26 cyfr), więc zagranicznego nie wpisałem. Ustal z pracodawcą, jak go podać.') : null), hint: tr('Dobrowolny. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.'), wide: true, key: 'account' })];
+  numberField(tr('Numer konta'), app.store.get().applicant.account, [2, 4, 4, 4, 4, 4, 4], (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, account: v } })), { judge: judgeAccount, refuse: (raw) => (/^\s*(?!pl)[a-z]{2}\s*\d/i.test(raw) ? tr('Druk mieści tylko polski numer konta (26 cyfr), więc zagraniczny nie został wpisany. Ustal z pracodawcą, jak go podać.') : null), hint: tr('Nieobowiązkowe. Bez konta zasiłek z ZUS przychodzi przekazem pocztowym.'), wide: true, key: 'account' })];
 
 const RELATIONS = ['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej'];
 const OTHER = 'Inne, wpiszę';
@@ -57,7 +57,7 @@ export const childView: FieldView = (c) => {
 /** Małżonek, który miał być tym rodzicem, nie może nim być, skoro rodzic jest nieznany. */
 export function dropSpouse(app: App) {
   if (withoutUnknownSpouse(app.store.get()) === app.store.get()) return;
-  app.save(withoutUnknownSpouse); app.notify(tr('Drugi rodzic jest nieznany, więc w pytaniu o małżonka zaznaczyłem „ktoś inny niż rodzic dziecka”.'));
+  app.save(withoutUnknownSpouse); app.notify(tr('Drugi rodzic jest nieznany, więc w pytaniu o małżonka zaznaczyliśmy „ktoś inny niż rodzic dziecka”.'));
 }
 /** Kto jest drugim rodzicem tego dziecka. Wpisana osoba zostaje w Danych i można ją wybrać przy kolejnym dziecku. */
 export const parentView: FieldView = (c) => {

@@ -51,8 +51,8 @@ export const sharedView: FieldView = (c) => {
 };
 export const payerChangeView: FieldView = (c) => {
   const days = h('div');
-  const q = choice(tr('Czy w tym roku zmieniłeś pracodawcę (płatnika składek)?'), [['unchanged', tr('Nie zmieniałem')], ['no', tr('Zmieniłem, zasiłku nie brałem')], ['yes', tr('Zmieniłem i brałem zasiłek')]], null, (v) => c.app.setDraft({ payerChange: v, previousPayerDays: null }),
-    h('small', {}, tr('NIE na druku znaczy: zmieniłem pracodawcę, ale u poprzedniego nie brałem zasiłku.')), 'decl.payer', { ...SUGGESTED, given: () => draftOf(c).payerChange !== null, act: () => c.app.setDraft({ payerChange: null, previousPayerDays: null }) });
+  const q = choice(tr('Czy w tym roku była zmiana pracodawcy (płatnika składek)?'), [['unchanged', tr('Nie było')], ['no', tr('Była, bez zasiłku')], ['yes', tr('Była, z zasiłkiem')]], null, (v) => c.app.setDraft({ payerChange: v, previousPayerDays: null }),
+    h('small', {}, tr('NIE na druku znaczy: pracodawca się zmienił, ale u poprzedniego nie było zasiłku.')), 'decl.payer', { ...SUGGESTED, given: () => draftOf(c).payerChange !== null, act: () => c.app.setDraft({ payerChange: null, previousPayerDays: null }) });
   c.live(() => {
     const { d } = resolved(c), own = draftOf(c).previousPayerDays;
     q.set(d.payerChange);
@@ -76,7 +76,7 @@ export const parentCareView: FieldView = (c) => {
 export const notesView: FieldView = (c) => [areaField(tr('Uwagi na druku'), draftOf(c).notes, (v) => c.app.setDraft({ notes: v }))];
 export const dateView: FieldView = (c) => {
   const day = textField(tr('Data wniosku'), draftOf(c).date, (v) => c.app.setDraft({ date: v }), { type: 'date', key: 'date', hint: tr('Dzień podpisania') });
-  const place = textField(tr('Miejscowość podpisania'), placeOf(state(c), draftOf(c)), (v) => c.app.setDraft({ place: v }), { key: 'date.place', hint: tr('Stanie przy podpisie. Bierzemy ją z adresu, możesz ją zmienić albo wyczyścić.') }), input = place.querySelector('input')!;
+  const place = textField(tr('Miejsce podpisania'), placeOf(state(c), draftOf(c)), (v) => c.app.setDraft({ place: v }), { key: 'date.place', hint: tr('Pojawi się obok podpisu. Bierzemy je z adresu, możesz je zmienić albo wyczyścić.') }), input = place.querySelector('input')!;
   c.live(() => { if (!day.contains(document.activeElement)) setDate(day, draftOf(c).date); if (document.activeElement !== input) input.value = placeOf(state(c), draftOf(c)); });
   return [day, place];
 };

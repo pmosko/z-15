@@ -16,7 +16,7 @@ export function companySearch(use: (c: Company) => void): HTMLElement {
   };
   const take = (c: Company) => guard(async (signal) => {
     results.replaceChildren(); let nip = c.nip;
-    if (!nip && c.krs) { say(tr('Sprawdzam NIP w KRS…')); nip = await nipOf(c.krs, signal).catch((e) => { if (wasAborted(e)) throw e; return ''; }); }
+    if (!nip && c.krs) { say(tr('Sprawdzanie NIP-u w KRS…')); nip = await nipOf(c.krs, signal).catch((e) => { if (wasAborted(e)) throw e; return ''; }); }
     if (!box.isConnected || signal.aborted) return;
     use({ ...c, nip }); say(nip ? tr`Wpisano: ${c.name}. Sprawdź, czy to na pewno Twój pracodawca.` : tr('Nazwa wpisana. NIP-u nie ma w rejestrze, przepisz go z paska wypłaty.'));
   });
@@ -24,7 +24,7 @@ export function companySearch(use: (c: Company) => void): HTMLElement {
     results.replaceChildren(); const q = understand(query);
     if (q.kind === 'short') return say(tr('Wpisz nazwę firmy albo NIP.'));
     if (q.kind === 'badNip') return say(tr('Ten NIP jest błędny. Powinien mieć 10 cyfr i poprawną sumę kontrolną.'));
-    say(tr('Szukam…'));
+    say(tr('Szukanie…'));
     const list = q.kind === 'nip' ? await byNip(q.nip, today(), signal) : await byName(q.name, signal);
     if (!box.isConnected) return;
     say(list.length ? tr`Znalezione firmy: ${list.length}. Wybierz swoją.` : NOTHING);

@@ -19,7 +19,7 @@ const TITLE: Record<Form, string> = { 1: tr('Kiedy zajmujesz się dzieckiem?'), 
 const LEAD: Record<Form, string> = {
   1: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.'),
   2: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.'),
-  3: tr('Ostatnie dane do druku. Zostają w tej przeglądarce i nie wpiszesz ich drugi raz.'),
+  3: tr('Ostatnie dane do druku. Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.'),
 };
 const NEXT: Record<Step, string> = { 1: tr('dni'), 2: tr('dziecko'), 3: tr('Ty i pracodawca'), 4: tr('sprawdzenie druku') };
 
@@ -46,7 +46,7 @@ function childPick(app: App): HTMLElement | null {
   }).el;
 }
 
-export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, tr`Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? tr` Zostaje u pracodawcy: ${ses.payer.name || tr('z tamtego dnia')}.` : ''}`) : null);
+export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, tr`Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${!ses.payer ? '' : ses.payer.name ? tr` Pracodawca pozostaje taki jak w poprzednim wniosku: ${ses.payer.name}.` : tr(' Pracodawca pozostaje taki jak w poprzednim wniosku.')}`) : null);
 /** Sam formularz kroku; strona startowa używa go razem z opisem aplikacji. */
 export function stepForm(app: App, step: Form): HTMLElement {
   const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);

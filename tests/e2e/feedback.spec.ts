@@ -20,7 +20,7 @@ test('PESEL i NIP też przyjmują tylko cyfry', async ({ page }) => {
 });
 test('pokrewieństwo: gotowe odpowiedzi albo własna', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/dzieci'); const g = page.getByRole('group', { name: 'Stopień pokrewieństwa' }); await expect(g.getByRole('radio', { name: 'córka' })).toBeChecked(); await expect(g.locator('.option')).toHaveText(['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej', 'Inne, wpiszę']);
-  await g.getByRole('radio', { name: 'Inne, wpiszę' }).check(); await page.getByLabel('Wpisz stopień pokrewieństwa').fill('wnuczka'); expect((await stored(page)).children[0]!.relationship).toBe('wnuczka'); await expect(page.getByText(/do 14 dni w roku/)).toBeVisible();
+  await g.getByRole('radio', { name: 'Inne, wpiszę' }).check(); await page.getByLabel('Wpisz stopień pokrewieństwa').fill('wnuczka'); expect((await stored(page)).children[0]!.relationship).toBe('wnuczka'); await expect(page.getByText(/do 14 dni w\sroku/)).toBeVisible();
   await page.reload(); await expect(g.getByRole('radio', { name: 'Inne, wpiszę' })).toBeChecked(); await expect(page.getByLabel('Wpisz stopień pokrewieństwa')).toHaveValue('wnuczka');
 });
 test('małżonek jako rodzic dziecka da się wybrać, zanim wpisano jego dane', async ({ page }) => {
@@ -58,7 +58,7 @@ test('okresy są osobnymi kartami, daty obok siebie, usuwanie dotyczy właściwe
 });
 test('PESEL oceniany od razu, także w Danych: płeć i data albo co poprawić', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/ty'); const card = page.getByRole('region', { name: 'Ty', exact: true }), box = card.getByLabel('PESEL', { exact: true }), note = card.locator('.judge');
-  await expect(note).toHaveText('♂ mężczyzna, ur. 17.05.1990'); await box.fill('23333333333'); await expect(note).toHaveText(/datę, której nie ma w kalendarzu/); await expect(note).toHaveClass(/bad/); await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await expect(note).toHaveText('♂ mężczyzna, ur. 17.05.1990'); await box.fill('23333333333'); await expect(note).toHaveText(/datę, której nie ma w\skalendarzu/); await expect(note).toHaveClass(/bad/); await expect(box).toHaveAttribute('aria-invalid', 'true');
   await box.fill('900517'); await expect(note).toHaveCount(0); await box.blur(); await expect(note).toHaveText('PESEL powinien mieć 11 cyfr, a wpisano 6.');
   await at(page, '#/dane/dzieci'); await expect(page.locator('[data-child=ola] .judge')).toHaveText('♀ dziewczynka, ur. 01.06.2021');
 });

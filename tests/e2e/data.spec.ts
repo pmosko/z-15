@@ -25,7 +25,7 @@ test('H-05 H-06 eksport, pusta przeglądarka, import', async ({ page, browser },
   await page.getByLabel(/^Hasło do nowego pliku/).fill('bardzo długie hasło');
   const wait = page.waitForEvent('download'); await page.getByRole('button', { name: 'Zapisz plik' }).click(); const file = { name: 'dane.z15', mimeType: 'application/json', buffer: readFileSync(await (await wait).path()) };
   const ctx = await browser.newContext({ baseURL: info.project.use.baseURL! }), other = await ctx.newPage(); await open(other); await other.getByRole('link', { name: 'Mam już dane, wczytaj plik' }).click();
-  await other.getByLabel('Plik eksportu').setInputFiles(file); await other.getByLabel('Hasło do pliku').fill('nie to hasło wcale'); await other.getByRole('button', { name: 'Wczytaj plik' }).click(); await expect(other.getByText(/Złe hasło/)).toBeVisible();
+  await other.getByLabel('Plik z kopią').setInputFiles(file); await other.getByLabel('Hasło do pliku').fill('nie to hasło wcale'); await other.getByRole('button', { name: 'Wczytaj plik' }).click(); await expect(other.getByText(/Złe hasło/)).toBeVisible();
   await other.getByLabel('Hasło do pliku').fill('bardzo długie hasło'); await other.getByRole('button', { name: 'Wczytaj plik' }).click(); await other.getByRole('button', { name: 'Dołącz do obecnych' }).click(); await expect(other.getByText('Dane wczytane.')).toBeVisible();
   expect(await stored(other)).toEqual(await stored(page)); expect(await other.evaluate(() => sessionStorage.getItem('z15.session'))).toBeNull();
   await menu(other, 'Start'); await expect(other.getByRole('button', { name: /^Ola/ })).toBeVisible(); await ctx.close();
@@ -43,8 +43,8 @@ test('H-12 usuń wszystko', async ({ page }) => {
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('z15')))).toEqual([]);
 });
 test('I12 zapis z nowszej wersji nie jest nadpisywany', async ({ page }) => {
-  await open(page, { ...baseState(), version: 3 } as unknown as ReturnType<typeof baseState>); await expect(page.getByText(/z nowszej wersji/)).toBeVisible(); await at(page, '#/dane/ty'); await page.getByLabel('Telefon', { exact: true }).fill('1'); expect((await stored(page)).version).toBe(3);
+  await open(page, { ...baseState(), version: 3 } as unknown as ReturnType<typeof baseState>); await expect(page.getByText(/z\snowszej wersji/)).toBeVisible(); await at(page, '#/dane/ty'); await page.getByLabel('Telefon', { exact: true }).fill('1'); expect((await stored(page)).version).toBe(3);
 });
 test('C6 usunięcie rodzica uprzedza o jego wpisach', async ({ page }) => {
-  await open(page, baseState({ manual: [manual({ days: { a: 5, b: 0, c: 0 } })] })); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: 'Usuń osobę' }).click(); await page.getByRole('button', { name: /razem z wpisami dni: 1/ }).click(); expect((await stored(page)).manual).toEqual([]);
+  await open(page, baseState({ manual: [manual({ days: { a: 5, b: 0, c: 0 } })] })); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: 'Usuń osobę' }).click(); await page.getByRole('button', { name: /razem z\swpisami dni: 1/ }).click(); expect((await stored(page)).manual).toEqual([]);
 });

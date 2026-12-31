@@ -35,7 +35,7 @@ export function helpSearch(wanted?: string): HTMLElement {
       return;
     }
     const ids = search(q, ENTRIES, words).slice(0, MAX);
-    count.textContent = ids.length ? tr`Odpowiedzi: ${ids.length}` : tr('Nie mam na to odpowiedzi.');
+    count.textContent = ids.length ? tr`Odpowiedzi: ${ids.length}` : tr('Nie mamy na to odpowiedzi.');
     out.replaceChildren(...(ids.length ? ids.map((id, i) => item(byId(id), words[id]!, i === 0)) : [h('p', {}, tr('Spróbuj innym słowem albo zapytaj kadry lub '), outside('ZUS', ZUS_PAGE), '.')]));
   };
   const field = textField(tr('Czego szukasz?'), '', show, { hint: tr('Np. zamknięte przedszkole, weekend, drugi rodzic. Tekst zostaje w Twojej przeglądarce.'), autocomplete: 'off' });

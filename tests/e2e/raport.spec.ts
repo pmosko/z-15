@@ -23,7 +23,7 @@ test('H-47 domownik: puste za pierwszym razem, potem ostatnia odpowiedź', async
   await open(page, baseState({ children: [child({ lastHouseholdAnswer: null })] })); await toForm(page, '2027-01-07');
   await expect(page.getByRole('heading', { name: 'Do uzupełnienia: 1' })).toBeVisible(); await expect(createButton(page)).toHaveText('Pobierz mimo ostrzeżeń: 1');
   await openPart(page, 'household'); await dialog(page).getByRole('radio', { name: 'Nie', exact: true }).check(); await done(page); await create(page);
-  await page.getByRole('link', { name: 'Gotowe, na start' }).click(); await expect(page.getByText('wniosek z 07.01.2027')).toBeVisible(); await expect(page.getByText('Opieka: 07.01.2027')).toBeVisible();
+  await page.getByRole('link', { name: 'Wróć na start' }).click(); await expect(page.getByText('wniosek z 07.01.2027')).toBeVisible(); await expect(page.getByText('Opieka: 07.01.2027')).toBeVisible();
   await toForm(page, '2027-02-04'); await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible();
 });
 test('liczba braków na liście i na przycisku jest ta sama, a druk mówi, który to krok', async ({ page }) => {

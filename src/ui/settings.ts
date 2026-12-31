@@ -15,6 +15,6 @@ export function renderSettings(root: HTMLElement) {
     card(tr('Wygląd'), choice<Theme>(tr('Motyw'), [['light', tr('Jasny')], ['system', tr('Jak w systemie')], ['dark', tr('Ciemny')]], readTheme(), setTheme).el),
     card(tr('Język'), languageChoice(), h('p', { className: 'muted' }, tr('Druk i PDF są zawsze po polsku, bo czyta je polski urząd.'))),
     card(tr('Podpowiedzi adresów'), hintsSwitch(), h('p', { className: 'muted' }, tr('Rejestr widzi też adres IP, tak jak każda strona. Nazwisko, PESEL, numer lokalu i dane dziecka nie są wysyłane.'))),
-    card(tr('Dane i kopia'), h('p', {}, tr('Kopia, przenoszenie i usuwanie danych są w '), link(tr('Danych'), '#/dane/kopia'), '.')),
-    card(tr('Wersja'), h('p', {}, outside(VERSION.name, releaseUrl), ` (${VERSION.date})`))));
+    card(tr('Dane i kopia'), h('p', {}, tr('Kopię, przenoszenie i usuwanie danych znajdziesz w dziale '), link(tr('Dane'), '#/dane/kopia'), '.')),
+    card(tr('Wersja'), h('p', {}, outside(VERSION.number, releaseUrl), ` (${VERSION.date})`))));
 }

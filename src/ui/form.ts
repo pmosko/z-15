@@ -57,7 +57,7 @@ function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
   const d = resolve(s, draft), child = childOf(s, d), v = (x: YesNo | null) => (x ? SAID[x] : tr('brak odpowiedzi'));
   return [
     ['disability', tr('Dziecko ma orzeczenie'), v(d.disability)], ['household', tr('Domownik może się zająć dzieckiem'), v(d.household)], ['shared', tr('Wspólne gospodarstwo z dzieckiem powyżej 14 lat'), d.shared === null && child ? tr('czeka na PESEL dziecka') : v(d.shared)],
-    ['payerChange', tr`Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? tr('brak odpowiedzi') : { unchanged: tr('nie zmieniałem'), no: tr('zmieniłem, bez zasiłku'), yes: tr('zmieniłem i brałem zasiłek') }[d.payerChange]],
+    ['payerChange', tr`Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? tr('brak odpowiedzi') : { unchanged: tr('nie było'), no: tr('była, bez zasiłku'), yes: tr('była, z zasiłkiem') }[d.payerChange]],
     ['parentCare', tr`Drugi rodzic brał zasiłek w ${careYear(d)}\u00a0r.`, child?.otherParentUnknown ? tr('nie dotyczy') : v(d.parentReceived)],
   ];
 }
@@ -127,7 +127,7 @@ export function renderForm(root: HTMLElement, app: App) {
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   async function submit(below = false) {
     // Zmiana w trakcie nie trafiłaby już do tego PDF.
-    save.disabled = paper.inert = aside.inert = said.inert = date.inert = true; status.textContent = tr('Tworzę PDF…');
+    save.disabled = paper.inert = aside.inert = said.inert = date.inert = true; status.textContent = tr('Tworzenie PDF…');
     try {
       const r = await createPdf(app, fitted);
       status.textContent = r === 'check' ? tr('Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.') : '';

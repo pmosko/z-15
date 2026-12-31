@@ -34,16 +34,16 @@ const toForm2 = async (page: Page) => { await at(page, '#/'); await toForm(page,
 test('odpowiedzi da się cofnąć: własna znika, podpowiedziana wraca', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07');
   await openPart(page, 'disability'); await dialog(page).getByRole('button', { name: 'Wyczyść odpowiedź' }).click(); await expect(dialog(page).locator('input:checked')).toHaveCount(0); await done(page); expect(await gaps(page)).toEqual(['disability']);
-  await openPart(page, 'payerChange'); await expect(dialog(page).getByRole('button', { name: 'Przywróć podpowiedź' })).toBeHidden(); await dialog(page).getByRole('radio', { name: 'Zmieniłem i brałem zasiłek' }).check(); await dialog(page).getByRole('button', { name: 'Przywróć podpowiedź' }).click(); await expect(dialog(page).getByRole('radio', { name: 'Nie zmieniałem' })).toBeChecked(); await done(page);
-  await expect(page.locator('.said [data-group=payerChange]')).toContainText('nie zmieniałem');
+  await openPart(page, 'payerChange'); await expect(dialog(page).getByRole('button', { name: 'Przywróć podpowiedź' })).toBeHidden(); await dialog(page).getByRole('radio', { name: 'Była, z zasiłkiem' }).check(); await dialog(page).getByRole('button', { name: 'Przywróć podpowiedź' }).click(); await expect(dialog(page).getByRole('radio', { name: 'Nie było' })).toBeChecked(); await done(page);
+  await expect(page.locator('.said [data-group=payerChange]')).toContainText('nie było');
 });
 test('strona 5: dni to tylko cyfry, a krzyżyk znika razem z nimi', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await show(page, 5); await field(page, 'rel2.row.a').click(); const d = dialog(page), days = d.getByLabel('Dni na dzieci do 14 lat'); await expect(days).toBeFocused();
-  await days.pressSequentially('ss'); await expect(days).toHaveValue(''); await expect(field(page, 'rel2.row.a')).toHaveText(''); await days.pressSequentially('7x55'); await expect(days).toHaveValue('75'); await expect(d.getByText(/limit w tym wierszu to 60 dni/)).toBeVisible(); await expect(field(page, 'rel2.row.a')).toHaveText('✕');
+  await days.pressSequentially('ss'); await expect(days).toHaveValue(''); await expect(field(page, 'rel2.row.a')).toHaveText(''); await days.pressSequentially('7x55'); await expect(days).toHaveValue('75'); await expect(d.getByText(/limit w\stym wierszu to 60 dni/)).toBeVisible(); await expect(field(page, 'rel2.row.a')).toHaveText('✕');
   await clear(page, 'Dni na dzieci do 14 lat').click(); await expect(field(page, 'rel2.row.a')).toHaveText(''); await days.fill('5'); await d.getByLabel('Imię').fill('Iga'); await d.getByRole('button', { name: 'Wyczyść tę część' }).click(); await expect(d.getByLabel('Imię')).toHaveValue(''); await done(page); expect(await gaps(page)).toEqual([]);
 });
 test('H-33 miejscowość przy podpisie: z adresu, własna, pusta, na ekranie i w PDF', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await show(page, 5); const place = page.getByLabel('Miejscowość podpisania', { exact: true }); await expect(place).toHaveValue('Warszawa'); await expect(field(page, 'date.place')).toHaveText('WARSZAWA');
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await show(page, 5); const place = page.getByLabel('Miejsce podpisania', { exact: true }); await expect(place).toHaveValue('Warszawa'); await expect(field(page, 'date.place')).toHaveText('WARSZAWA');
   await place.fill('Żory'); await expect(field(page, 'date.place')).toHaveText('ŻORY'); expect((await create(page)).pieces.filter((p) => p.page === 5).map((p) => p.text)).toContain('ŻORY'); expect((await stored(page)).applicant.address.city).toBe('Warszawa');
 });
 test('H-34 strony 6–9 druku są pod ręką, ale nie w PDF', async ({ page }) => {
@@ -59,4 +59,4 @@ test('zaznaczenie obejmuje podpis pod polem', async ({ page }, info) => {
   test.skip(info.project.name.endsWith('telefon'), 'na telefonie okienko leży na dole'); await open(page, baseState({ children: [child({ identity: id(PESEL.ola) })] })); await toForm(page, '2027-01-07'); await show(page, 5); await field(page, 'rel2.caregiverRelation').click();
   const spot = (await page.locator('.spot').boundingBox())!, s = (await page.locator('.sheet').boundingBox())!; expect(((s.y + s.height - spot.y - spot.height) / s.height) * 841.89).toBeCloseTo(393.1, 0);
 });
-test('dni kalendarzowe są nazwane po imieniu', async ({ page }) => { await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await expect(page.getByText(/dni kalendarzowe, więc także weekendy/)).toBeVisible(); await at(page, '#/pomoc/weekendy'); await expect(page.getByText(/kalendarzowe, a nie robocze/)).toBeVisible(); });
+test('dni kalendarzowe są nazwane po imieniu', async ({ page }) => { await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await expect(page.getByText(/dni kalendarzowe, więc także weekendy/)).toBeVisible(); await at(page, '#/pomoc/weekendy'); await expect(page.getByText(/kalendarzowe, a\snie robocze/)).toBeVisible(); });

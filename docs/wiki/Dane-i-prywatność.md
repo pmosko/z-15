@@ -19,7 +19,7 @@ Nie ma konta, serwera z danymi, ciasteczek ani statystyk. Dane w przeglądarce *
 | klikasz „Zgłoś błąd” | formularz Google | wersja strony, nazwa ekranu i język; resztę wpisujesz samodzielnie |
 | otwierasz stronę | GitHub Pages | zwykłe zapytanie o pliki, bez danych z wniosku |
 
-Podpowiedzi adresów wyłączysz w Ustawieniach. Każdy z tych serwerów widzi adres IP, jak przy każdej stronie. Twoje imię, nazwisko, PESEL, numer konta i dane dziecka nigdy nie wychodzą. Jeśli pracodawcą jest osoba i szukasz jej po nazwisku, rejestry dostaną to, co wpiszesz w szukanie.
+Podpowiedzi adresów wyłączysz w Ustawieniach. Każdy z tych serwerów widzi adres IP, jak przy każdej stronie. Twoje imię, nazwisko, PESEL, numer konta i dane dziecka nigdy nie wychodzą. Jeśli pracodawcą jest osoba i szukasz jej po nazwisku, rejestry dostaną to, co wpiszesz w wyszukiwarkę.
 
 Pilnują tego trzy rzeczy: reguła wpisana w stronę (CSP), która dopuszcza tylko te cztery rejestry, testy podglądające ruch w sieci i otwarty kod.
 
@@ -27,7 +27,7 @@ Pilnują tego trzy rzeczy: reguła wpisana w stronę (CSP), która dopuszcza tyl
 
 Wszystkie trzy sposoby używają tego samego szyfrowania: AES-256-GCM z kluczem z hasła (PBKDF2-SHA-256, 600 tysięcy powtórzeń). Hasło ma co najmniej 12 znaków. Nie ma go w pliku, w linku ani w kodzie i nikt go nie odzyska.
 
-Dane w linku stoją po znaku `#`. Przeglądarka nie wysyła tej części adresu do serwera, a strona od razu usuwa ją z paska adresu. Link może jednak zostać w komunikatorze, którym go wyślesz, dlatego hasło podaj inną drogą.
+Dane w linku znajdują się po znaku `#`. Przeglądarka nie wysyła tej części adresu do serwera, a strona od razu usuwa ją z paska adresu. Link może jednak zostać w komunikatorze, którym go wyślesz, dlatego hasło podaj inną drogą.
 
 ## Znane ograniczenie
 

@@ -25,7 +25,7 @@ export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { c
 
 /** Te błędy pole z numerem opisuje samo, także poza wnioskiem. */
 const JUDGED = new Set(['checksum', 'zus-account', 'foreign-account', 'duplicate-pesel', 'age', 'days-range', 'days-limit']);
-const HINT = tr('Uzupełnij albo zostaw do sprawdzenia na druku');
+const HINT = tr('Uzupełnij teraz albo później, na podglądzie druku');
 /** Uwagi przy polach. `missing` włącza też te o pustych polach. Pola, w którym ktoś właśnie pisze, nie poprawiamy. */
 export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checked, 'answers' | 'warnings'>, missing: boolean) {
   rejudge(root);

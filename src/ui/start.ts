@@ -5,7 +5,7 @@ import { whoPicker } from './profiles';
 import { ensureSession, stepForm } from './steps';
 
 export const HOW: [string, string][] = [
-  [tr('Dni'), tr('Pytamy tylko o to, co jest na druku, i podpowiadamy, co zwykle się zaznacza.')],
+  [tr('Podajesz dni'), tr('Pytamy tylko o to, co jest na druku, i podpowiadamy, co zwykle się zaznacza.')],
   [tr('Dane podajesz raz'), tr('Ty, dziecko, drugi rodzic i pracodawca. Prosimy o nie dopiero wtedy, gdy trafiają na druk.')],
   [tr('Sprawdzasz druk'), tr('Widzisz gotowy wniosek. Klikasz pole, które chcesz zmienić.')],
   [tr('Podpisujesz'), tr('Na papierze albo za darmo w mObywatelu. Pokażemy, jak to zrobić.')],

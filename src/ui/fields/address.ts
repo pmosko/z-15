@@ -75,5 +75,5 @@ export const addressView: FieldView = ({ app }) => {
   const changed = () => { if (!town.isConnected) return removeEventListener(HINTS_EVENT, changed); refresh(); if (on()) codeAsk.soon(0); };
   addEventListener(HINTS_EVENT, changed); refresh();
   return [h('div', { className: 'grid' }, h('div', {}, town, which), street, house, field(tr('Numer lokalu'), 'flat', () => { /* zostaje w przeglądarce */ }), post, country,
-    textField(tr('Telefon'), app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: tr('Dobrowolny'), key: 'me.phone', inputMode: 'tel', clean: (raw) => raw.replace(/[^\d+ ()-]/g, '') })), note, source];
+    textField(tr('Telefon'), app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: tr('Nieobowiązkowe'), key: 'me.phone', inputMode: 'tel', clean: (raw) => raw.replace(/[^\d+ ()-]/g, '') })), note, source];
 };

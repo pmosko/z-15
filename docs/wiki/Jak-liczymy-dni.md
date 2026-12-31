@@ -8,9 +8,9 @@ Każdy dzień opieki trafia do jednego wiersza. Decyduje wiek dziecka w tym dniu
 
 | Wiersz | Kogo dotyczy | Limit w roku |
 |---|---|---|
-| **a** | chore dziecko do 14 lat i zdrowe do 8 lat, np. gdy zamknięto przedszkole | 60 |
-| **b** | chore dziecko od 14 lat bez orzeczenia i inny chory członek rodziny | 14 |
-| **c** | dziecko z orzeczeniem: chore od 14 do 18 lat albo zdrowe od 8 do 18 lat, gdy choruje, rodzi lub jest w szpitalu rodzic lub małżonek wnioskodawcy, który stale się nim opiekuje | 30 |
+| **a** (pierwszy) | chore dziecko do 14 lat i zdrowe do 8 lat, np. gdy zamknięto przedszkole | 60 |
+| **b** (drugi) | chore dziecko od 14 lat bez orzeczenia i inny chory członek rodziny | 14 |
+| **c** (trzeci) | dziecko z orzeczeniem: chore od 14 do 18 lat albo zdrowe od 8 do 18 lat, gdy choruje, rodzi lub jest w szpitalu rodzic lub małżonek wnioskodawcy, który stale się nim opiekuje | 30 |
 
 Dzień urodzin należy już do starszej grupy. Zdrowe dziecko od 8 lat bez orzeczenia nie daje prawa do zasiłku, więc jego dni nie trafiają do żadnego wiersza.
 
@@ -32,12 +32,12 @@ Dzień urodzin należy już do starszej grupy. Zdrowe dziecko od 8 lat bez orzec
 
 | Wykorzystane | Nowy wniosek | Wynik |
 |---|---|---|
-| a 55 | a 5 | 60, mieści się |
-| a 56 | a 5 | 4 dni w limicie, 1 ponad |
-| b 14 | b 1 | ponad limit wiersza b, choć razem to 15 dni |
-| a 50 | b 12 | 10 dni w limicie, bo razem może być 60 |
-| c 20 | b 12 | 10 dni w limicie, bo bez wiersza a razem może być 30 |
-| ja a 40, drugi rodzic a 20 | a 1 | nic nie zostało |
+| wiersz a: 55 dni | wiersz a: 5 dni | razem 60 dni, mieści się |
+| wiersz a: 56 dni | wiersz a: 5 dni | 4 dni w limicie, 1 dzień ponad |
+| wiersz b: 14 dni | wiersz b: 1 dzień | ponad limit wiersza b, choć razem to 15 dni |
+| wiersz a: 50 dni | wiersz b: 12 dni | 10 dni w limicie, bo razem może być 60 |
+| wiersz c: 20 dni | wiersz b: 12 dni | 10 dni w limicie, bo bez wiersza a razem może być 30 |
+| wiersz a: ja 40 dni, drugi rodzic 20 dni | wiersz a: 1 dzień | nic nie zostało |
 
 ## Czego przepisy nie mówią wprost
 

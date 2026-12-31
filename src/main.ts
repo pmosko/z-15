@@ -61,8 +61,8 @@ const app: App = {
   save(fn) {
     const before = store.get(), r = store.update(fn), put = follow(before);
     if (put) app.notify(tr('Zaczęty wniosek czeka. Wróci, gdy znów wybierzesz tamtą osobę.'));
-    if (r === 'conflict') { app.refresh(); if (!put) app.notify(tr('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.')); return false; }
-    if (r === 'memory-only') app.notify(tr('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.'));
+    if (r === 'conflict') { app.refresh(); if (!put) app.notify(tr('Dane zmieniły się w innej karcie. Są już wczytane, powtórz ostatnią zmianę.')); return false; }
+    if (r === 'memory-only') app.notify(tr('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób kopię.'));
     emit();
     return true;
   },
@@ -137,7 +137,7 @@ const alarm = h('p', { className: 'note', role: 'alert', hidden: true });
 function trouble() {
   const p = store.problem();
   alarm.hidden = !p;
-  if (p) alarm.replaceChildren(p.kind === 'newer' ? tr('Dane w tej przeglądarce są z nowszej wersji aplikacji. Odśwież stronę. Do tego czasu nic nie zapisuję, żeby ich nie zepsuć. ') : tr('Nie udało się odczytać zapisanych danych. Pobierz ich kopię, zanim wpiszesz nowe. '),
+  if (p) alarm.replaceChildren(p.kind === 'newer' ? tr('Dane w tej przeglądarce są z nowszej wersji aplikacji. Odśwież stronę. Do tego czasu nic nie zapisujemy, żeby ich nie zepsuć. ') : tr('Nie udało się odczytać zapisanych danych. Pobierz ich kopię, zanim wpiszesz nowe. '),
     button(tr('Pobierz kopię'), () => download(p.raw, 'z15-kopia-nieczytelnych-danych.txt', 'text/plain'), 'btn quiet'));
 }
 
@@ -164,7 +164,7 @@ const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageMenu(), theme))),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.name, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()]), ' · ', report),
+  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.number, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()]), ' · ', report),
     h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {

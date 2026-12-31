@@ -16,7 +16,7 @@ export const periodView: FieldView = (c) => {
         if (follow) setDate(to, v);
       }, { type: 'date', key: i ? undefined : 'period' });
       const to: HTMLElement = textField(tr('Ostatni dzień'), p.to, (v) => change({ to: v }), { type: 'date' });
-      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe, zwykle jest w aplikacji IKP') });
+      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP albo na pacjent.gov.pl') });
       const more = tip(button(tr('+ Dodaj numer zwolnienia'), () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet'), TIPS.zla);
       zla.hidden = !p.zla; more.hidden = !!p.zla;
       const remove = many && button(tr('✕ Usuń'), () => {
@@ -29,5 +29,5 @@ export const periodView: FieldView = (c) => {
     }), tip(button(tr('+ Dodaj kolejny okres'), () => { c.app.setDraft({ periods: [...list(), { from: '', to: '', zla: '' }] }); draw(); starts().at(-1)?.focus(); }, 'btn add'), TIPS.period));
   };
   draw();
-  return [box, choice(tr('Dlaczego?'), [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]], draftOf(c).kind, (v) => c.app.setDraft({ kind: v }), h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'))).el];
+  return [box, choice(tr('Powód opieki'), [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]], draftOf(c).kind, (v) => c.app.setDraft({ kind: v }), h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'))).el];
 };

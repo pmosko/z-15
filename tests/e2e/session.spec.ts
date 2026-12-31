@@ -11,7 +11,7 @@ test('H-22 odświeżenie w trakcie wniosku zachowuje dni i odpowiedzi', async ({
 test('Popraw, odświeżenie, PDF: jeden obowiązujący wniosek z dawnym pracodawcą', async ({ page }) => {
   const old = baseState().payer;
   await open(page, baseState({ payer: { ...old, nip: NIP2, name: 'Nowa Firma' }, applications: [record({ periods: [period('2027-01-04', '2027-01-06')] }, { id: 'a', payer: old })] }));
-  await page.getByRole('button', { name: 'Popraw' }).click(); await expect(page.getByText(/Zostaje u pracodawcy: Firma Testowa/)).toBeVisible(); await page.reload();
+  await page.getByRole('button', { name: 'Popraw' }).click(); await expect(page.getByText(/Pracodawca pozostaje taki jak w\spoprzednim wniosku: Firma Testowa/)).toBeVisible(); await page.reload();
   expect((await create(page)).text).toContain('FIRMA TESTOWA');
   const s = await stored(page); expect(s.applications.filter((r) => !r.replacedBy)).toHaveLength(1); expect(s.applications.find((r) => !r.replacedBy)!.payer.nip).toBe(NIP);
 });
@@ -23,7 +23,7 @@ test('B-16 PDF, odświeżenie, poprawka, PDF: jeden wpis', async ({ page }) => {
   const s = await stored(page); expect(s.applications).toHaveLength(1); expect(s.applications[0]!.draft.periods[0]!.to).toBe('2027-01-05');
 });
 test('PDF, start, nowy wniosek: drugi wpis', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-04'); await create(page); await page.getByRole('link', { name: 'Gotowe, na start' }).click(); await expect.poll(() => slot(page)).toBeNull();
+  await open(page, baseState()); await toForm(page, '2027-01-04'); await create(page); await page.getByRole('link', { name: 'Wróć na start' }).click(); await expect.poll(() => slot(page)).toBeNull();
   await toForm(page, '2027-01-05'); await create(page); expect((await stored(page)).applications).toHaveLength(2);
 });
 test('H-23 nowy wniosek przy niedokończonym pyta, czy go porzucić', async ({ page }) => {

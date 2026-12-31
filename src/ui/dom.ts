@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { typo } from '../i18n/typo';
 type Child = Node | string | null | undefined | false;
 type Props = Record<string, unknown>;
 /** Tworzy element. Tekst zawsze trafia jako tekst, nigdy jako HTML. */
@@ -10,7 +11,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
     else if (k in el && !k.includes('-') && k !== 'list' && k !== 'form') (el as unknown as Props)[k] = v;
     else el.setAttribute(k, v === true ? '' : String(v));
   }
-  el.append(...children.filter((c): c is Node | string => !!c));
+  el.append(...children.filter((c): c is Node | string => !!c).map((c) => (typeof c === 'string' ? typo(c) : c)));
   return el;
 }
 const bubble = h('div', { className: 'tip', role: 'tooltip', popover: 'manual' });
