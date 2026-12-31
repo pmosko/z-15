@@ -1,4 +1,4 @@
-name: Sprawdzenie druku ZUS, listy banków i rejestrów
+name: Sprawdzenie druku ZUS, ustaw, listy banków i rejestrów
 on:
   workflow_dispatch:
   schedule:
@@ -80,4 +80,29 @@ jobs:
           if [ -n "$open" ]; then gh issue comment "$open" --body-file registers-report.md; else gh issue create --title "$TITLE" --body-file registers-report.md; fi
       - if: steps.registers.outputs.status == 'same'
         env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Rejestr firm lub adresów odpowiada inaczej' }
+        run: gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment 'Kolejne sprawdzenie wypadło dobrze, zamykam.'; done
+  laws:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      # Liczą się tylko zgłoszenia automatu: tytuł wpisany przez kogoś innego nie może wyciszyć zmiany prawa.
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh issue list --state all --limit 1000 --json title,author --jq '.[] | select(.author.is_bot) | .title' > "$RUNNER_TEMP/titles.txt"
+      - id: laws
+        run: node scripts/check-laws.mjs "$RUNNER_TEMP/titles.txt" "$RUNNER_TEMP/laws"
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for t in "$RUNNER_TEMP"/laws/*.title; do
+            [ -e "$t" ] || continue
+            gh issue create --title "$(cat "$t")" --body-file "${t%.title}.md"
+          done
+      - if: steps.laws.outputs.status == 'error'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Nie udało się sprawdzić zmian w ustawach' }
+        run: |
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file laws-report.md; else gh issue create --title "$TITLE" --body-file laws-report.md; fi
+      - if: steps.laws.outputs.status == 'same'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Nie udało się sprawdzić zmian w ustawach' }
         run: gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment 'Kolejne sprawdzenie wypadło dobrze, zamykam.'; done

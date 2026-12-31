@@ -49,7 +49,7 @@ npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 
 **Tłumaczenia** są w `src/i18n/en.ts` i `src/i18n/uk.ts`. Kluczem jest polski tekst, a test wskaże brakujące. Poprawki od osób, dla których to pierwszy język, są mile widziane.
 
-Raz w tygodniu automat sprawdza, czy ZUS nie zmienił druku, odświeża listę banków i pyta rejestry firm, czy odpowiadają jak dotąd.
+Raz w tygodniu automat sprawdza, czy ZUS nie zmienił druku, a Sejm ustaw, odświeża listę banków i pyta rejestry firm, czy odpowiadają jak dotąd.
 
 **Licencja:** kod na [EUPL 1.2](LICENSE). Możesz go używać i zmieniać, także zarobkowo, ale zmienioną wersję, którą udostępniasz (również jako stronę), musisz opublikować na tej samej licencji.
 

@@ -1,0 +1,21 @@
+{
+  "DU/1999/636": {
+    "name": "ustawa zasiłkowa",
+    "cited": "ustawy zasiłkowej",
+    "ignore": [],
+    "known": {
+      "DU/2026/26": "obowiązuje od 13.04.2026, sprzed uruchomienia automatu",
+      "DU/2026/441": "obowiązuje od 1.07.2026, sprzed uruchomienia automatu",
+      "DU/2026/854": "tekst jednolity, do którego linkuje pomoc",
+      "DU/2026/1123": "art. 9: nowe brzmienie art. 32 ust. 1 pkt 1 lit. a, dochodzi m.in. punkt opieki dziennej. Od 1.01.2028 popraw odpowiedzi „zamkniete-przedszkole” i „chory-opiekun”",
+      "DU/2026/1752": "art. 3: podstawa zasiłku doktorantów (art. 49 i 50). Zasady opieki bez zmian"
+    }
+  },
+  "DU/2026/1316": { "name": "rozporządzenie o dokumentach do zasiłków", "cited": "rozporządzenia Dz\\.U\\. 2026 poz\\. 1316", "ignore": [], "known": {} },
+  "DU/1964/93": {
+    "name": "Kodeks cywilny",
+    "cited": "Kodeksu cywilnego",
+    "ignore": ["Akty wykonawcze", "Inf. o tekście jednolitym", "Przepisy wprowadzające"],
+    "known": { "DU/2026/184": "sprzed uruchomienia automatu", "DU/2026/507": "nieczytana. Korzystamy tylko z art. 112" }
+  }
+}

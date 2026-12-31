@@ -252,6 +252,7 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-46 | „Dalej” bez dni | pierwsze kliknięcie przypomina o dacie i zmienia przycisk na „Dalej bez dni”, drugie przechodzi dalej | E | M |
 | H-47 | Domownik bez gotowej odpowiedzi | pierwszy wniosek ma puste pole, kolejny podpowiada ostatnią odpowiedź | R E | M |
 | H-48 | „Zgłoś błąd” | link w stopce; do zgłoszenia idzie tylko wersja, ekran i język; PESEL i konto są zasłaniane | R E | M |
+| H-49 | Zmiana w ustawie | automat zgłasza ją raz, a drugi raz 30 dni przed wejściem w życie; niczego sam nie zmienia | R | M |
 
 ## Przypomnienia po utworzeniu PDF
 

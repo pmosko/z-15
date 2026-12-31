@@ -16,4 +16,6 @@ Raz w tygodniu automat pobiera druk ze strony ZUS i porównuje go z tym w repozy
 
 ## Gdy zmienią się przepisy, a druk nie
 
+Ten sam automat pyta co tydzień API Sejmu o nowelizacje i zakłada zgłoszenie, gdy pojawi się nowa, a potem 30 dni przed jej wejściem w życie. Przeczytaną zmianę dopisz do `scripts/laws.json`.
+
 Limity są w jednym miejscu, `LIMITS` w `src/domain/ledger.ts`, a granice wieku w `AGE` w `src/domain/care.ts`. Korzystają z nich licznik, ostrzeżenia i odpowiedzi w pomocy. Testy wskażą strony wiki z limitami, które trzeba poprawić. Opisy na stronie „Skąd ostrzeżenia” przejrzyj samodzielnie.

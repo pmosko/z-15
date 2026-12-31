@@ -6,7 +6,7 @@ Strona to zwykłe pliki statyczne. Domyślnie stoi na GitHub Pages i nic nie kos
 
 1. Wejdź na stronę repozytorium i kliknij **Fork** (albo wyślij kod do własnego **publicznego** repozytorium).
 2. **Settings → Pages → Build and deployment → Source:** wybierz **GitHub Actions**.
-3. W zakładce **Actions** włącz przepływy, jeśli GitHub o to zapyta. W forku włącz osobno **Sprawdzenie druku ZUS, listy banków i rejestrów**.
+3. W zakładce **Actions** włącz przepływy, jeśli GitHub o to zapyta. W forku włącz osobno **Sprawdzenie druku ZUS, ustaw, listy banków i rejestrów**.
 4. **Settings → General → Features:** zaznacz **Issues**. Forki mają je zwykle wyłączone, a tam trafia alarm o zmianie druku.
 5. **Actions → Testy i publikacja → Run workflow**, gałąź `main`. Trwa kilka minut.
 6. Strona jest pod `https://<konto>.github.io/<repozytorium>/`.
@@ -36,7 +36,7 @@ Strony wiki powstają z `docs/wiki` przy każdej zmianie w `main`. Raz trzeba za
 
 ## 2. Pilnowanie druku ZUS
 
-Przepływ **Sprawdzenie druku ZUS, listy banków i rejestrów** działa w każdy poniedziałek rano. Sprawdzono 30.12.2026: ZUS pozwala pobierać druk z serwerów GitHuba.
+Przepływ **Sprawdzenie druku ZUS, ustaw, listy banków i rejestrów** działa w każdy poniedziałek rano. Sprawdzono 30.12.2026: ZUS pozwala pobierać druk z serwerów GitHuba.
 
 - **Bez zmian:** raz w miesiącu zapisuje datę sprawdzenia. Widać ją na dole strony. Ten commit chroni też harmonogram, bo GitHub wyłącza go w publicznych repozytoriach po 60 dniach bez aktywności.
 - **Druk zmieniony albo niedostępny:** zakłada zgłoszenie w zakładce **Issues** z listą różnic. GitHub wysyła o tym mail, jeśli obserwujesz repozytorium (**Watch → All activity**).
@@ -52,6 +52,15 @@ To samo zadanie pobiera z NBP wykaz numerów rozliczeniowych, z którego strona 
 ### Rejestry firm i adresów
 
 To samo zadanie pyta GUGiK, GLEIF, KRS i wykaz VAT o znane przykłady. Gdy któryś odpowiada inaczej albo przestaje wpuszczać zapytania ze stron, zakłada zgłoszenie. GUGiK nie odpowiada serwerom GitHuba, więc jego trzeba sprawdzić samemu, z komputera w Polsce: `node scripts/check-registers.mjs`.
+
+### Zmiany w ustawach
+
+To samo zadanie pyta API Sejmu o ustawę zasiłkową, rozporządzenie o dokumentach i Kodeks cywilny. Listę aktów i notatki o przeczytanych zmianach trzyma `scripts/laws.json`.
+
+- **Nowa nowelizacja, tekst jednolity, rozporządzenie albo wyrok TK:** zakłada zgłoszenie z datą, linkiem i listą odpowiedzi, które powołują się na ten akt.
+- **30 dni przed wejściem w życie:** zakłada drugie zgłoszenie, z notatką z `laws.json`.
+- Limitów ani tekstów sam nie zmienia. Zmian w praktyce ZUS nie widzi.
+- Ręcznie: `node scripts/check-laws.mjs`.
 
 ### Gdy ZUS zmieni druk
 
