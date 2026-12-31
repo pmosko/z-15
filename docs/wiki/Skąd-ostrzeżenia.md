@@ -2,6 +2,8 @@
 
 Strona sprawdza wniosek, ale niczego nie blokuje: PDF zawsze da się pobrać, a decyzja należy do Ciebie. Kod w pierwszej kolumnie to nazwa reguły w `src/validators`. Przy ostrzeżeniach, które wymagają wyjaśnienia, na stronie jest przycisk „Dlaczego?”.
 
+Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.sejm.gov.pl/eli/acts/DU/2026/854/text/U/D20260854Lj.pdf).
+
 ## Prawo do zasiłku i limit
 
 | Kod | Kiedy się pojawia | Podstawa |

@@ -2,6 +2,12 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.3.1 – 2026-12-31
+
+### Zmienione
+- Podstawa prawna przy odpowiedziach ma przypisy z linkami do ustawy, rozporządzenia i druku.
+- Wyszukiwarka odpowiedzi jest tylko w „Pomocy”, bez pola na stronie startowej.
+
 ## 1.3.0 – 2026-12-31
 
 ### Nowe

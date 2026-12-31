@@ -1,6 +1,6 @@
 # Jak liczymy dni
 
-Podstawą jest ustawa z 25 czerwca 1999 r. o świadczeniach pieniężnych z ubezpieczenia społecznego w razie choroby i macierzyństwa (tu: „ustawa zasiłkowa”), głównie art. 32 i 33. Ostatecznie dni liczy ZUS albo pracodawca.
+Podstawą jest [ustawa z 25 czerwca 1999 r. o świadczeniach pieniężnych z ubezpieczenia społecznego w razie choroby i macierzyństwa](https://api.sejm.gov.pl/eli/acts/DU/2026/854/text/U/D20260854Lj.pdf) (tu: „ustawa zasiłkowa”), głównie art. 32 i 33. Ostatecznie dni liczy ZUS albo pracodawca.
 
 ## Trzy wiersze druku
 
