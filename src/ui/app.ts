@@ -37,3 +37,5 @@ export const timeNow = () => { const d = new Date(); return `${String(d.getHours
 /** Ten sam warunek co w form.css: wąski ekran albo telefon trzymany poziomo. */
 export const isPhone = () => matchMedia('(max-width: 719.98px), (max-height: 500px) and (pointer: coarse)').matches;
 export const newId = () => crypto.randomUUID();
+/** Zwykłe strony obok aplikacji, po jednej na język. */
+export const GUIDE = { pl: './poradnik/', en: './en/', uk: './uk/' };

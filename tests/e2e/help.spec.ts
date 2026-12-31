@@ -5,7 +5,7 @@ import { at, done, fits, menu, next, open, openPart, pickLanguage, setPeriod, to
 const box = (page: Page) => page.getByRole('region', { name: 'Pytania i odpowiedzi' });
 const ask = (page: Page, q: string) => page.getByLabel('Czego szukasz?').fill(q);
 test('H-43 szukanie odpowiedzi: na miejscu, bez wysyłania i bez śladu w adresie', async ({ page }) => {
-  await open(page, baseState()); await menu(page, 'Jak to działa'); await expect(box(page).locator('details')).toHaveCount(33); await expect(box(page).locator('details[open]')).toHaveCount(0);
+  await open(page, baseState()); await menu(page, 'Pomoc'); await expect(box(page).locator('details')).toHaveCount(33); await expect(box(page).locator('details[open]')).toHaveCount(0);
   const sent: string[] = []; page.on('request', (r) => sent.push(r.url())); await ask(page, 'zamkniete przedszkola'); const first = box(page).locator('details').first(); await expect(first).toHaveAttribute('data-entry', 'zamkniete-przedszkole'); await expect(first).toHaveAttribute('open', ''); await expect(first).toContainText('Podstawa: art. 32'); await expect(box(page).getByText(/^Odpowiedzi: \d$/)).toBeVisible();
   expect(sent).toEqual([]); expect(page.url()).toMatch(/#\/pomoc$/); expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('przedszkola'); expect(await fits(page)).toBe(true);
   await ask(page, 'rower'); await expect(box(page).getByText('Nie mam na to odpowiedzi.')).toBeVisible(); await expect(box(page).getByRole('link', { name: 'ZUS' })).toBeVisible(); await ask(page, '<b>&'); await expect(box(page).locator('details')).toHaveCount(0); await ask(page, ''); await expect(box(page).locator('details')).toHaveCount(33);
@@ -41,4 +41,8 @@ test('H-44 krok 1: klawiatura trafia w „Dlaczego?”, a fokus wraca na przycis
 test('H-44 dwuklik i wolne wczytywanie dają jedno okno, a po zmianie ekranu żadnego', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07', '2027-03-20'); const why = page.locator('[data-code=limit] .why'); await why.evaluate((b: HTMLButtonElement) => { b.click(); b.click(); b.click(); }); await expect(page.locator('dialog.why-box')).toHaveCount(1); await page.waitForTimeout(300); await expect(page.locator('dialog.why-box')).toHaveCount(1); await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
   await why.click(); await expect(page.locator('dialog.why-box')).toHaveCount(1); await page.keyboard.press('Escape'); await why.evaluate((b: HTMLButtonElement) => { b.click(); b.remove(); }); await page.waitForTimeout(300); await expect(page.locator('dialog.why-box')).toHaveCount(0);
+});
+for (const [name, state] of [['pierwsza wizyta', null], ['pulpit', baseState()]] as const) test(`H-43 szukanie na starcie: ${name}`, async ({ page }) => {
+  await open(page, ...(state ? [state] : [])); const ask = page.getByRole('region', { name: 'Masz pytanie?' }); await expect(ask.locator('details')).toHaveCount(0); await ask.getByLabel('Czego szukasz?').fill('przedszkole zamknięte'); await expect(ask.locator('details').first()).toHaveAttribute('data-entry', 'zamkniete-przedszkole'); expect(await ask.locator('details').count()).toBeLessThanOrEqual(4); expect(await fits(page)).toBe(true);
+  await expect(ask.getByRole('link', { name: /poradnik/ })).toHaveAttribute('href', './poradnik/'); await ask.getByRole('link', { name: 'Wszystkie pytania: 33' }).click(); await expect(box(page).locator('details')).toHaveCount(33);
 });

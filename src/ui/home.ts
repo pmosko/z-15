@@ -10,6 +10,7 @@ import { canCorrect, correct, describePeriods } from './care';
 import { daysBar, legend } from './check';
 import { downloadAgain } from './create';
 import { button, h, link, tip } from './dom';
+import { helpSearch } from './helpSearch';
 import { whoPicker } from './profiles';
 import { TIPS } from './tips';
 import { startSession, unfinished } from './session';
@@ -37,7 +38,7 @@ export function renderHome(root: HTMLElement, app: App) {
   root.append(h('section', { className: 'days', 'aria-labelledby': 'days' }, h('div', { className: 'actions between' }, h('h2', { id: 'days' }, tr`Dni opieki w ${year}`), h('p', { className: 'left' }, used > limit ? tr`${used - limit} ponad limit ${limit}` : tr('zostało '), used > limit ? null : h('strong', {}, tr`${limit - used} z ${limit}`))),
     daysBar(s, year, limit), h('div', { className: 'actions between' }, legend(s, year), tip(link(tr('Dopisz dni spoza aplikacji'), '#/dni', 'btn'), TIPS.days))));
 
-  root.append(h('section', { 'aria-labelledby': 'recent' }, h('h2', { id: 'recent' }, tr('Ostatnie wnioski')), records.length ? h('ul', { className: 'entries' }, ...records.slice(0, 3).map((r) => h('li', {},
+  root.append(helpSearch(undefined, true), h('section', { 'aria-labelledby': 'recent' }, h('h2', { id: 'recent' }, tr('Ostatnie wnioski')), records.length ? h('ul', { className: 'entries' }, ...records.slice(0, 3).map((r) => h('li', {},
     h('div', {}, h('strong', {}, r.childName || tr('dziecko')), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, tr`z ${formatPl(r.draft.date)}`)),
     h('div', { className: 'actions' }, canCorrect(s, r) && tip(button(tr('Popraw'), () => correct(app, r)), TIPS.correct), tip(button('PDF', () => void downloadAgain(app, r)), TIPS.pdf))))) : h('p', { className: 'muted' }, tr('Tu pojawią się wnioski, które utworzysz.'))));
 }

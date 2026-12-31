@@ -2,7 +2,9 @@
 
 Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15** (wniosek o zasiłek opiekuńczy) na dziecko. Za pierwszym razem odpowiadasz na kilka pytań, potem podajesz już tylko dni.
 
-### [Otwórz stronę](https://pmosko.github.io/z-15/) · [Poradnik](https://pmosko.github.io/z-15/poradnik/) · [English](https://pmosko.github.io/z-15/en/) · [Українська](https://pmosko.github.io/z-15/uk/)
+**Polski** · [English](README.en.md) · [Українська](README.uk.md)
+
+### [Otwórz stronę](https://pmosko.github.io/z-15/) · [Poradnik](https://pmosko.github.io/z-15/poradnik/)
 
 ![Pulpit: wybór osoby i dziecka, licznik dni i ostatnie wnioski](docs/obrazy/start.png)
 
@@ -12,17 +14,12 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 - **Oboje rodzice.** Dwa profile ze wspólnymi dziećmi i dniami. Wniosek jednego rodzica sam pojawia się na druku drugiego.
 - **Licznik dni.** Pilnuje rocznego limitu rodziny, także gdy pracujesz u dwóch pracodawców.
 - **Podpowiedzi.** Nazwa i NIP pracodawcy, ulica, kod pocztowy, nazwa banku, płeć i data z numeru PESEL.
-- **Ostrzeżenia zamiast blokad.** Mówi, co może być nie tak, ale PDF zawsze powstaje.
+- **Ostrzeżenia zamiast blokad.** Mówi, co może być nie tak i dlaczego, ale PDF zawsze powstaje.
+- **Odpowiedzi pod ręką.** Wyszukiwarka pytań o zasiłek, z podstawą prawną.
 - **Trzy języki.** Polski, angielski i ukraiński. Druk zostaje po polsku.
 - **Offline i na telefonie.** Po pierwszym otwarciu działa bez internetu.
 
 ![Druk z otwartym okienkiem edycji dziecka](docs/obrazy/druk.png)
-
-| Polski | English | Українська |
-|---|---|---|
-| ![Ekran na telefonie po polsku](docs/obrazy/telefon-pl.png) | ![Ekran na telefonie po angielsku](docs/obrazy/telefon-en.png) | ![Ekran na telefonie po ukraińsku](docs/obrazy/telefon-uk.png) |
-
-Na zrzutach są zmyślone osoby i numery.
 
 ## Gdzie są moje dane
 

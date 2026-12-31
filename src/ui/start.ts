@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import type { App } from './app';
 import { h, link } from './dom';
+import { helpSearch } from './helpSearch';
 import { whoPicker } from './profiles';
 import { ensureSession, stepForm } from './steps';
 
@@ -22,5 +23,5 @@ export function renderStart(root: HTMLElement, app: App) {
       h('p', {}, link(tr('Mam już dane, wczytaj plik'), '#/dane/kopia')),
       app.store.get().applications.length ? h('p', {}, link(tr`Utworzone wnioski: ${app.store.get().applications.length}`, '#/dni')) : null),
     h('section', { className: 'card first', 'aria-labelledby': 'first' }, h('h2', { id: 'first' }, tr('Kiedy zajmujesz się dzieckiem?')), stepForm(app, 1))),
-  h('section', { className: 'band' }, h('h2', {}, tr('Cztery kroki do druku')), howItWorks()));
+  helpSearch(undefined, true), h('section', { className: 'band' }, h('h2', {}, tr('Cztery kroki do druku')), howItWorks()));
 }

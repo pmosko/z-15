@@ -2,7 +2,15 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
-## 1.2.1 – 2026-12-31
+## 1.3.0 – 2026-12-31
+
+### Nowe
+- Wyszukiwarka odpowiedzi jest też na stronie startowej, pod „Masz pytanie?”. Obok jest link do poradnika.
+- Opis projektu na GitHubie po angielsku i ukraińsku oraz [wiki](https://github.com/pmosko/z-15/wiki).
+
+### Zmienione
+- „Jak to działa” w menu nazywa się teraz „Pomoc”.
+- Pytania w poradniku są zwinięte, a obok jest przejście do wyszukiwarki.
 
 ### Poprawione
 - „Dlaczego?” w pierwszym kroku działa z klawiatury, a dwuklik nie otwiera dwóch okien.

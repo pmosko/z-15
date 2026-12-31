@@ -2,7 +2,7 @@ import { language, tr } from './i18n';
 import { daysBetween, formatPl } from './domain/dates';
 import type { State } from './domain/types';
 import { openStore } from './store/store';
-import { ZUS_PAGE, today, type App } from './ui/app';
+import { GUIDE, ZUS_PAGE, today, type App } from './ui/app';
 import { renderCare } from './ui/care';
 import { LAST_EXPORT } from './ui/data/transfer';
 import { SECTION_NAMES, renderData } from './ui/data/index';
@@ -44,7 +44,7 @@ function follow(before: State): boolean {
 }
 const emit = () => [...listeners].forEach((f) => f());
 
-const MENU: [string, Route, Route['page'][]][] = [[tr('Start'), { page: 'home' }, ['home', 'step', 'sign']], [tr('Dni opieki'), { page: 'care' }, ['care']], [tr('Dane'), { page: 'data', section: 'ty' }, ['data']], [tr('Jak to działa'), { page: 'help' }, ['help']], [tr('Ustawienia'), { page: 'settings' }, ['settings']]];
+const MENU: [string, Route, Route['page'][]][] = [[tr('Start'), { page: 'home' }, ['home', 'step', 'sign']], [tr('Dni opieki'), { page: 'care' }, ['care']], [tr('Dane'), { page: 'data', section: 'ty' }, ['data']], [tr('Pomoc'), { page: 'help' }, ['help']], [tr('Ustawienia'), { page: 'settings' }, ['settings']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
 // Na telefonie pięć napisów nie mieści się w jednej linii, więc ustawienia mają tam samą ikonę.
 menu.at(-1)!.replaceChildren(h('span', {}, tr('Ustawienia')), gear()); menu.at(-1)!.setAttribute('aria-label', tr('Ustawienia')); menu.at(-1)!.className = 'gear';
@@ -94,7 +94,7 @@ const app: App = {
 function title(r: Route): string {
   if (r.page === 'data') return SECTION_NAMES[r.section];
   if (r.page === 'step') return r.step === 4 ? tr('Druk') : tr`Krok ${r.step}`;
-  return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Jak to działa'), settings: tr('Ustawienia') }[r.page];
+  return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Pomoc'), settings: tr('Ustawienia') }[r.page];
 }
 function render(moved: boolean) {
   // W innej karcie mogła zostać wybrana inna osoba, a sesja przeżywa odświeżenie strony.
@@ -158,12 +158,11 @@ async function watchUpdates() {
   // Karta otwarta od wielu dni sama nie sprawdza, czy jest coś nowego.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { /* bez sieci */ }); });
 }
-const GUIDE = { pl: './poradnik/', en: './en/', uk: './uk/' }[language()];
 const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageMenu(), theme))),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.name, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE)),
+  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.name, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()])),
     h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {

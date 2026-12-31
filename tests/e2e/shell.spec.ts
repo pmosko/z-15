@@ -5,7 +5,7 @@ import { at, dialog, first, menu, next, open, toForm } from './helpers';
 const ROUTES = ['#/', '#/wniosek/1', '#/dni', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/kopia', '#/ustawienia', '#/pomoc'];
 test('Wstecz wraca do poprzedniego ekranu, a fokus idzie na nagłówek', async ({ page }) => {
   await open(page, baseState()); await menu(page, 'Dane'); await expect(page.getByRole('heading', { level: 1, name: 'Ty' })).toBeFocused(); await expect(page).toHaveTitle('Ty · Z-15 w minutę');
-  await menu(page, 'Jak to działa'); await page.goBack(); await expect(page.getByRole('heading', { level: 1, name: 'Ty' })).toBeVisible();
+  await menu(page, 'Pomoc'); await page.goBack(); await expect(page.getByRole('heading', { level: 1, name: 'Ty' })).toBeVisible();
 });
 test('nieznany adres i kroki bez wniosku otwierają start', async ({ page }) => {
   await open(page, baseState());

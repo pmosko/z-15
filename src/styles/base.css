@@ -60,3 +60,5 @@ footer { color: var(--muted); font-size: .9rem; padding-block: 1.5rem 2rem; disp
 @media (prefers-reduced-motion: no-preference) { .toast { transition: translate .2s; } }
 .answers section + section { margin-top: 1.25rem; } .answers h3 { margin: 0 0 .25rem; } .answer { border-top: 1px solid var(--edge); } .answer summary { font-weight: 600; } .answer p { color: var(--ink); } .answer .basis { color: var(--muted); font-size: .875rem; } .answer .unsure { padding-left: .75rem; border-left: 3px solid var(--edge); }
 input[type=search]::-webkit-search-cancel-button { display: none; }
+.links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; } .links a { padding: .5rem 0; }
+.found > p { margin: 0; } .found > p:not(:empty) { margin-bottom: 1rem; }

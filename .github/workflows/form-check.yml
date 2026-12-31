@@ -31,6 +31,9 @@ jobs:
         run: |
           open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
           if [ -n "$open" ]; then gh issue comment "$open" --body-file report.md; else gh issue create --title "$TITLE" --body-file report.md; fi
+      - if: steps.form.outputs.status == 'same'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Nie udało się sprawdzić druku Z-15' }
+        run: gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment 'Kolejne sprawdzenie wypadło dobrze, zamykam.'; done
   banks:
     # Po druku, żeby dwa zadania nie wypychały zmian naraz; działa też wtedy, gdy tamto zawiedzie.
     needs: check
@@ -59,6 +62,9 @@ jobs:
         run: |
           open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
           if [ -n "$open" ]; then gh issue comment "$open" --body-file banks-report.md; else gh issue create --title "$TITLE" --body-file banks-report.md; fi
+      - if: steps.banks.outputs.status == 'same' || steps.banks.outputs.status == 'updated'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Nie udało się odświeżyć listy banków' }
+        run: gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment 'Kolejne sprawdzenie wypadło dobrze, zamykam.'; done
   registers:
     runs-on: ubuntu-latest
     steps:
@@ -72,3 +78,6 @@ jobs:
         run: |
           open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
           if [ -n "$open" ]; then gh issue comment "$open" --body-file registers-report.md; else gh issue create --title "$TITLE" --body-file registers-report.md; fi
+      - if: steps.registers.outputs.status == 'same'
+        env: { GH_TOKEN: '${{ github.token }}', TITLE: 'Rejestr firm lub adresów odpowiada inaczej' }
+        run: gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment 'Kolejne sprawdzenie wypadło dobrze, zamykam.'; done

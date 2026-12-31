@@ -9,7 +9,7 @@ export function renderFaq(entries, words, unsure, lang) {
   const top = entries.filter((e) => e.top).sort((a, b) => Number(b.id === 'dawny-druk') - Number(a.id === 'dawny-druk'));
   const all = top.map((e) => ({ q: words[e.id].q, a: e.sure ? words[e.id].a : `${words[e.id].a} ${unsure}` }));
   return {
-    html: all.map(({ q, a }) => `<section><h3>${safe(q)}</h3><p>${safe(a)}</p></section>`).join('\n'),
+    html: all.map(({ q, a }) => `<details><summary>${safe(q)}</summary><p>${safe(a)}</p></details>`).join('\n'),
     // Znak < zamknąłby skrypt na stronie.
     jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, mainEntity: all.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }).replaceAll('<', '\\u003c'),
   };
