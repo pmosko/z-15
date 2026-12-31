@@ -7,6 +7,7 @@ import type { Payer, State } from '../../src/domain/types';
 import { emptyState } from '../../src/store/store';
 import { doubtful, merge } from '../../src/store/transfer';
 import { belongs, startSession, sync } from '../../src/ui/session';
+import { breakLast } from '../helpers/ids';
 import { NIP2, PESEL, baseState, child, draft, manual, period, record } from '../helpers/state';
 
 const blank = { pesel: '', birthDate: '' as const, document: '' }, firm = (name: string, nip = ''): Payer => ({ nip, regon: '', pesel: '', document: '', name });
@@ -20,7 +21,7 @@ test('1: wniosek należy do osoby, która go zaczęła', () => {
 describe('import pliku drugiego rodzica', () => {
   test('2: wypełnia założony wcześniej, pusty profil', () => { const e = switchTo(merge(addProfile(baseState(), 'ewa'), phone()), 'ewa'); expect(e.applicant).toMatchObject({ phone: '600', address: { city: 'Kraków' } }); expect(e.payer.name).toBe('Firma Ewy'); });
   test('3: uzupełnia brakujący i błędny PESEL', () => {
-    for (const pesel of ['', '91080222220']) { const mine = baseState({ parents: [{ ...baseState().parents[0]!, identity: { ...blank, pesel } }] }), m = merge(mine, phone()); expect(m.parents).toHaveLength(1); expect(m.parents[0]!.identity.pesel).toBe(PESEL.parent); }
+    for (const pesel of ['', breakLast(PESEL.parent)]) { const mine = baseState({ parents: [{ ...baseState().parents[0]!, identity: { ...blank, pesel } }] }), m = merge(mine, phone()); expect(m.parents).toHaveLength(1); expect(m.parents[0]!.identity.pesel).toBe(PESEL.parent); }
   });
   test('4: rozpoznaje rodzica wpisanego tylko z imienia', () => {
     const m = merge(baseState({ parents: [{ id: 'ewa', firstName: 'Ewa', lastName: '', identity: blank }], manual: [manual({ period: period('2027-01-11', '2027-01-15') })] }), phone()); expect(m.parents).toHaveLength(1); expect(m.parents[0]).toMatchObject({ id: 'ewa', lastName: 'Kowalska' }); expect(usage(m, 2027).all.total).toBe(5); expect(resolve(m, draft({ date: '2027-02-01' })).parentReceived).toBe('yes');
