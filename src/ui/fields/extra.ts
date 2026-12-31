@@ -1,13 +1,13 @@
 import { tr } from '../../i18n';
 import { clearExtra, extraReceived, extraText, extraStarted, setExtraReceived, setExtraText, type ExtraPart } from '../../domain/extra';
-import { spouseIsStranger } from '../../domain/answers';
-import { marry, spouseFits } from '../../domain/family';
+import { spouseIsStranger, spouseSection } from '../../domain/answers';
+import { kids, marry, spouseFits } from '../../domain/family';
 import { digits } from '../../domain/identifiers';
 import type { Draft, Row } from '../../domain/types';
 import { newId } from '../app';
 import { button, choice, h, numberField, textField } from '../dom';
 import { judgeDays } from '../judge';
-import { YES_NO } from './answers';
+import { RELATIVE, YES_NO, spouseCare } from './answers';
 import { childNow, draftOf, state, type FieldContext, type FieldView } from './context';
 import { identityFields } from './people';
 
@@ -29,8 +29,10 @@ export const maritalView: FieldView = (c) => {
   const s = state(c), a = s.applicant, now = childNow(c), named = s.parents.filter((p) => p.firstName || p.lastName);
   const value = a.marital === null ? null : a.marital === 'single' ? 'single' : a.spouseId === null || !spouseFits(s) ? 'else' : named.some((p) => p.id === a.spouseId) ? a.spouseId : 'parent';
   // We wniosku na jedno dziecko rodzic innego dziecka to ktoś inny niż „drugi rodzic” z tego druku.
-  const role = (id: string) => (!c.data && now && now.otherParentId !== id && s.children.some((k) => k.otherParentId === id) ? tr('rodzic innego dziecka') : tr('drugi rodzic'));
-  return [choice(tr('Czy masz małżonka?'), [['single', tr('Nie mam małżonka')], ...named.map((p) => [p.id, tr`Tak, ${p.firstName || p.lastName} (${role(p.id)})`] as [string, string]), ...(named.length ? [] : [['parent', tr('Tak, drugi rodzic dziecka')] as [string, string]]), ['else', tr('Tak, ktoś inny niż rodzic dziecka')]], value, (v) => {
+  const role = (id: string) => (!c.data && now && now.otherParentId !== id && kids(s.children).some((k) => k.otherParentId === id) && !now.relative ? tr('rodzic innego dziecka') : tr('drugi rodzic'));
+  // Przy opiece nad kimś innym niż dziecko nie ma mowy o „rodzicu dziecka”.
+  const kin = !c.data && draftOf(c).kind === 'relative' && !named.length;
+  return [choice(tr('Czy masz małżonka?'), [['single', tr('Nie mam małżonka')], ...named.map((p) => [p.id, tr`Tak, ${p.firstName || p.lastName} (${role(p.id)})`] as [string, string]), ...(named.length || kin ? [] : [['parent', tr('Tak, drugi rodzic dziecka')] as [string, string]]), ['else', kin ? tr('Tak') : tr('Tak, ktoś inny niż rodzic dziecka')]], value, (v) => {
     if (v === 'single' || v === 'else') {
       c.app.save((x) => ({ ...x, applicant: { ...x.applicant, marital: v === 'single' ? 'single' : 'married', spouseId: null } }));
       if (v === 'single' && !c.data && draftOf(c).extra) change(c, (d) => clearExtra(d, 'spouse'));
@@ -49,14 +51,17 @@ export const spouseView: FieldView = (c) => {
   let shown = '';
   const draw = (): Node[] => {
     if (shown === 'parent') return [h('p', { className: 'muted' }, tr('Małżonek jest rodzicem dziecka, więc druk każe zostawić tę część pustą. Jego dane są w części o drugim rodzicu.'))];
-    if (shown !== 'stranger') return [];
+    if (shown === 'known') return [h('p', { className: 'muted' }, tr('Przy opiece nad kimś innym niż dziecko druk zawsze pyta o małżonka. Imię i numery bierzemy z Danych.')), ...spouseCare(c)];
+    if (shown !== 'stranger' && shown !== 'cared') return [];
     const daysBox = h('div', {}, days(c, 'spouse'), COUNTED()), show = () => { daysBox.hidden = extraReceived(draftOf(c)) !== 'yes'; };
     const q = choice(tr('Czy małżonek dostał w tym roku zasiłek opiekuńczy?'), YES_NO, extraReceived(draftOf(c)), (v) => { change(c, (d) => setExtraReceived(d, v)); if (v === 'no') daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); }, null, 'spouse.received', { act: () => { change(c, (d) => setExtraReceived(d, null)); daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); } });
     show();
+    if (shown === 'cared') return [h('p', { className: 'muted' }, tr('To małżonkiem się opiekujesz, więc imię i numery przepisujemy z danych osoby pod opieką.')), q.el, daysBox];
     return [h('p', { className: 'muted' }, tr('Druk pyta o małżonka także wtedy, gdy nie jest rodzicem dziecka, bo limit dni jest wspólny dla całej rodziny.')), who(c, 'spouse'), q.el, daysBox];
   };
   c.live(() => {
-    const s = state(c), now = s.applicant.marital !== 'married' ? '' : spouseIsStranger(s, childNow(c)) ? 'stranger' : 'parent';
+    const s = state(c), kin = childNow(c) ?? (draftOf(c).kind === 'relative' ? RELATIVE : undefined), where = kin?.relative ? spouseSection(s, kin) : null;
+    const now = where === 'known' || where === 'cared' ? where : s.applicant.marital !== 'married' ? '' : where === 'notParent' || spouseIsStranger(s, childNow(c)) ? 'stranger' : 'parent';
     if (now !== shown) { shown = now; box.replaceChildren(...draw()); }
   });
   return [...maritalView(c), box];
@@ -69,7 +74,7 @@ const removable = (part: 'rel1' | 'rel2', make: FieldView): FieldView => (c) => 
   return [box, wipe];
 };
 export const rel1View = removable('rel1', (c) => [
-  h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tym samym dzieckiem.')), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
+  h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tą samą osobą.')), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
 export const rel2View = removable('rel2', (c) => [
   h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny dostał w tym roku zasiłek za opiekę nad innym dzieckiem albo innym chorym członkiem rodziny.')), who(c, 'rel2'), days(c, 'rel2'),
   h('div', { className: 'grid' }, text(c, tr('Kto się opiekował?'), 'rel2.caregiverRelation', { hint: tr('Kim jest dla Ciebie, np. babcia') }), text(c, tr('Kim się opiekował?'), 'rel2.caredRelation', { hint: tr('Kim jest dla Ciebie, np. syn') })), COUNTED()]);

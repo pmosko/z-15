@@ -13,7 +13,7 @@ async function tabTo(page: Page, name: RegExp) {
   throw new Error(`Tab nie dochodzi do ${name}`);
 }
 test('H-25 od pulpitu do PDF samą klawiaturą', async ({ page }) => {
-  await open(page, baseState()); await tabTo(page, /^Ola/); await page.keyboard.press('Enter'); await expect(page.getByRole('heading', { name: 'Kiedy zajmujesz się dzieckiem?' })).toBeFocused();
+  await open(page, baseState()); await tabTo(page, /^Ola/); await page.keyboard.press('Enter'); await expect(page.getByRole('heading', { name: 'Kiedy sprawujesz opiekę?' })).toBeFocused();
   await page.getByLabel('Pierwszy dzień').focus(); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await tabTo(page, /^Dalej$/); await page.keyboard.press('Enter'); await expect(createButton(page)).toBeVisible();
   await tabTo(page, /^Domownik może/); await page.keyboard.press('Enter'); await expect(dialog(page)).toBeVisible(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Escape'); await expect(page.locator('.said [data-group=household]')).toContainText('TAK');
   await tabTo(page, /^(Pobierz)/); const wait = page.waitForEvent('download'); await page.keyboard.press('Enter'); expect((await pdfFrom(await wait)).pages).toBe(5);

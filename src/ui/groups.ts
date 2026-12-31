@@ -36,6 +36,8 @@ export const GROUPS: readonly Group[] = DEFS.map(([id, title, saves]) => {
   const own = FIELDS.filter((f) => idOf(f.key) === id).sort((a, b) => (Math.abs(a.rect[3]! - b.rect[3]!) < 6 ? a.rect[0]! - b.rect[0]! : b.rect[3]! - a.rect[3]!));
   return { id, title, saves, page: own[0]!.page, keys: own.map((f) => f.key) };
 });
+/** Przy innej osobie z rodziny część o dziecku nazywa się inaczej. */
+export const titleOf = (g: Group, relative: boolean): string => (relative && g.id === 'child' ? tr('Osoba pod opieką') : g.title);
 export const GROUP = new Map(GROUPS.map((g) => [g.id, g]));
 export const groupOf = (key: FieldKey): Group => GROUP.get(idOf(key))!;
 
@@ -58,9 +60,10 @@ const WHOLE: Record<string, string> = {
   'child.disability.yes': tr('Orzeczenie dziecka, TAK'), 'child.disability.no': tr('Orzeczenie dziecka, NIE'), 'decl.household.yes': tr('Domownik może zapewnić opiekę, TAK'), 'decl.household.no': tr('Domownik może zapewnić opiekę, NIE'), 'decl.household.days': tr('Dni domownika'),
   'decl.shared.yes': tr('Wspólne gospodarstwo, TAK'), 'decl.shared.no': tr('Wspólne gospodarstwo, NIE'), 'decl.payer.yes': tr('Zmiana pracodawcy, był zasiłek'), 'decl.payer.no': tr('Zmiana pracodawcy, bez zasiłku'), 'decl.payer.unchanged': tr('Pracodawca bez zmian'),
 };
-export function fieldName(key: FieldKey): string {
+export function fieldName(key: FieldKey, relative = false): string {
   if (WHOLE[key]) return WHOLE[key];
   const owner = key.startsWith('decl.payer.') ? 'decl.payer' : key.split('.')[0]!, name = NAMES[key.slice(owner.length + 1)]!;
+  if (relative && owner === 'child') return `${name} ${tr('osoby pod opieką')}`;
   return owner === 'me' ? tr`${name} (Ty)` : `${name} ${OWNER[owner]}`;
 }
 

@@ -1,6 +1,6 @@
 # Z-15 w minutę
 
-Strona [„Z-15 w minutę”](https://pmosko.github.io/z-15/) wypełnia druk ZUS **Z-15**, czyli wniosek o zasiłek opiekuńczy na dziecko. Wniosek powstaje w przeglądarce: nie ma konta ani serwera z danymi. Wyjątek to szukanie firmy i podpowiedzi adresów, które pytają publiczne rejestry.
+Strona [„Z-15 w minutę”](https://pmosko.github.io/z-15/) wypełnia druk ZUS **Z-15**, czyli wniosek o zasiłek opiekuńczy na dziecko albo inną chorą osobę z rodziny. Wniosek powstaje w przeglądarce: nie ma konta ani serwera z danymi. Wyjątek to szukanie firmy i podpowiedzi adresów, które pytają publiczne rejestry.
 
 **Szukasz odpowiedzi o zasiłku?** Ta wiki opisuje, jak działa narzędzie. Pytania rodziców mają odpowiedzi w [pomocy na stronie](https://pmosko.github.io/z-15/#/pomoc).
 

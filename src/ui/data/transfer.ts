@@ -28,7 +28,7 @@ function whatHappens(mine: State, file: State): string[] {
   if (!sameOwner(mine, file)) out.push(tr`To dane innej osoby. Dołączymy je jako profil: ${fullName(file.applicant)}. Twoje zostają bez zmian.`);
   else out.push(tr('To Twoje dane. Obecne imię, adres i konto zostają, a z pliku dodamy to, czego tu nie ma.'));
   const more = records(next) - records(mine), kids = next.children.length - mine.children.length, days = next.manual.length - mine.manual.length;
-  out.push(tr`Nowe wnioski: ${more}. Nowe dzieci: ${kids}. Nowe wpisy dni: ${days}.`);
+  out.push(tr`Nowe wnioski: ${more}. Nowe osoby pod opieką: ${kids}. Nowe wpisy dni: ${days}.`);
   if (doubtful(next).length > doubtful(mine).length) out.push(tr('Część dni jest wpisana samą liczbą, a te osoby mają też wnioski z tego roku. Sprawdź w Dniach opieki, czy nie liczą się podwójnie.'));
   const lost = file.payer.name.trim();
   if (sameOwner(mine, file) && lost && ![next.payer, ...(next.otherPayers ?? [])].some((p) => samePayer(p, file.payer))) out.push(tr`Pracodawcy z pliku (${lost}) nie dołączymy, bo masz tu innego. Jeśli nadal tam pracujesz, dodaj go w dziale Pracodawca.`);
@@ -51,7 +51,7 @@ function incoming(app: App, read: (password: string) => Promise<Decrypted>, wron
     };
     msg.textContent = '';
     const names = [st.applicant, ...(st.profiles ?? []).map((p) => st.parents.find((x) => x.id === p.id)).filter((p) => p !== undefined)].map(fullName).join(', ');
-    preview.replaceChildren(h('div', { className: 'note stack' }, h('p', {}, h('strong', {}, tr`Osoby: ${names}`), tr`, dzieci: ${st.children.length}, wnioski: ${st.applications.length}, inne wpisy: ${st.manual.length}.`), h('ul', {}, ...whatHappens(app.store.get(), st).map((t) => h('li', {}, t))),
+    preview.replaceChildren(h('div', { className: 'note stack' }, h('p', {}, h('strong', {}, tr`Osoby: ${names}`), tr`, pod opieką: ${st.children.length}, wnioski: ${st.applications.length}, inne wpisy: ${st.manual.length}.`), h('ul', {}, ...whatHappens(app.store.get(), st).map((t) => h('li', {}, t))),
       h('div', { className: 'actions' }, button(tr('Dołącz do obecnych'), () => apply((x) => merge(x, st), isEmpty(app.store.get())), 'btn primary'), confirmButton(tr('Zastąp obecne'), tr('Na pewno zastąpić?'), () => apply(() => st, true)))));
   };
   return { msg, preview, clear, load };

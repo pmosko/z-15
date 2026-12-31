@@ -2,6 +2,17 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.6.0 – 2027-01-01
+
+### Nowe
+- Wniosek na inną chorą osobę z rodziny: męża, żonę, rodziców, teściów, dziadków, rodzeństwo, wnuki i dorosłe dzieci. Na starcie wybierz „Ktoś inny z rodziny”.
+- Strona 4 druku sama bierze dane małżonka i jego dni, gdy opiekujesz się kimś innym niż dziecko.
+- Podpowiedź dla ojczyma i macochy, kogo wpisać jako drugiego rodzica.
+- Dwie nowe odpowiedzi w pomocy: o innych osobach z rodziny i o pasierbie.
+
+### Zmienione
+- W „Danych” dział „Dzieci i drugi rodzic” nazywa się „Rodzina” i ma też inne osoby pod opieką.
+
 ## 1.5.0 – 2027-01-01
 
 ### Nowe

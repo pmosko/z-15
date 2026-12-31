@@ -71,7 +71,7 @@ export function childBirth(s: State, r: ApplicationRecord): IsoDate | null {
 }
 export function draftDays(d: Draft, birth: IsoDate | null): { day: IsoDate; row: Row | null }[] {
   const days = [...new Set(d.periods.flatMap(eachDay))].sort();
-  return days.map((day) => ({ day, row: birth ? rowForDay(birth, day, d.kind, d.disability) : null }));
+  return days.map((day) => ({ day, row: birth || d.kind === 'relative' ? rowForDay(birth ?? day, day, d.kind, d.disability) : null }));
 }
 
 const inYear = (year: number, o: UsageOptions) => (d: IsoDate) => yearOf(d) === year && (!o.until || d <= o.until);
@@ -148,10 +148,12 @@ export const plus = (...u: Used[]): Used => ({
 function typedOthers(s: State, p: Pending): RowDays {
   const text = p.draft.extra?.text ?? {}, n = (k: string) => { const v = (text[k] ?? '').trim(); return /^\d+$/.test(v) ? Number(v) : 0; }, out = zeroDays();
   const { marital, spouseId } = s.applicant, stranger = marital === 'married' && (spouseId === null || spouseId !== p.parentId) && !(s.profiles ?? []).some((x) => x.id === spouseId);
-  for (const part of stranger ? ['spouse', 'rel2'] : ['rel2']) for (const r of ROWS) out[r] += n(`${part}.days.${r}`);
+  // Drugi rodzic wpisany na druk jako „inny członek rodziny” ma już swoje dni w historii.
+  const known = s.parents.some((x) => x.identity.pesel && x.identity.pesel === (text['rel2.pesel'] ?? '').replace(/\D/g, ''));
+  for (const part of [...(stranger ? ['spouse'] : []), ...(known ? [] : ['rel2'])]) for (const r of ROWS) out[r] += n(`${part}.days.${r}`);
   // Pierwsza część o krewnym dotyczy tego samego dziecka, więc wiersz zależy od jego wieku.
   const child = s.children.find((c) => c.id === p.draft.childId), birth = child && birthDateOf(child.identity), day = p.draft.periods.map((x) => x.from).filter(Boolean).sort()[0];
-  out[(birth && day && rowForDay(birth, day, 'sick', p.draft.disability)) || 'a'] += n('rel1.days');
+  out[p.draft.kind === 'relative' ? 'b' : (birth && day && rowForDay(birth, day, 'sick', p.draft.disability)) || 'a'] += n('rel1.days');
   return out;
 }
 const others = (s: State, year: number, o: UsageOptions) => plus(...[...new Set(s.manual.filter((m) => m.who === 'other').map(personKey))].map((k) => personUsed(s, year, 'other', k, o)));

@@ -6,7 +6,7 @@ import { ENTRIES, loadHelp } from '../../src/help';
 const ids = ENTRIES.map((e) => e.id), rows = new Map([...readFileSync('docs/scenariusze.md', 'utf8').matchAll(/^\| ([A-HW]-\d\d) \|(.*)$/gm)].map((m) => [m[1]!, m[2]!]));
 const validators = readdirSync('src/validators').map((f) => readFileSync(`src/validators/${f}`, 'utf8')).join('\n');
 test('baza: numery, źródła i kody', () => {
-  expect(ids.length).toBe(34); expect(new Set(ids).size).toBe(34); expect(ENTRIES.filter((e) => e.top)).toHaveLength(11);
+  expect(ids.length).toBe(36); expect(new Set(ids).size).toBe(36); expect(ENTRIES.filter((e) => e.top)).toHaveLength(12);
   const codes = ENTRIES.flatMap((e) => e.codes); expect(new Set(codes).size).toBe(codes.length);
   for (const c of codes) expect(validators, c).toContain(`'${c}'`);
   for (const e of ENTRIES) {

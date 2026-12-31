@@ -1,6 +1,7 @@
 import { days, tr } from '../i18n';
 import { reuse } from '../domain/answers';
 import { formatPl, yearOf } from '../domain/dates';
+import { kids } from '../domain/family';
 import { childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
 import { deleteRecord, firstDay } from '../domain/records';
 import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domain/types';
@@ -35,7 +36,7 @@ export function renderCare(root: HTMLElement, app: App) {
   const records = [...s.applications].sort((a, b) => start(b).localeCompare(start(a)));
   root.append(h('section', { className: 'card' }, h('h2', {}, tr('Wnioski')),
     records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
-      h('div', {}, h('strong', {}, r.childName || tr('dziecko')), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? tr('zastąpiony, nie liczy się') : tr`${days(draftDays(r.draft, childBirth(s, r)).length)} · wniosek z ${formatPl(r.draft.date)}`)),
+      h('div', {}, h('strong', {}, r.childName || (r.draft.kind === 'relative' ? tr('osoba pod opieką') : tr('dziecko'))), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? tr('zastąpiony, nie liczy się') : tr`${days(draftDays(r.draft, childBirth(s, r)).length)} · wniosek z ${formatPl(r.draft.date)}`)),
       h('div', { className: 'actions' },
         s.children.some((c) => c.id === r.draft.childId) && tip(button(tr('Użyj ponownie'), () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 1 }), 'btn quiet'), TIPS.reuse),
         !r.replacedBy && canCorrect(s, r) && tip(button(tr('Popraw'), () => correct(app, r), 'btn quiet'), TIPS.correct),
@@ -74,14 +75,14 @@ function manualForm(app: App, old?: ManualEntry, cancel?: () => void): HTMLEleme
     const current = e.who === 'parent' ? `p:${e.personId}` : e.who;
     // Osoby albo dziecka z dawnego wpisu może już nie być w danych.
     if (!who.some(([v]) => v === current)) who.unshift([current, WHO.parent]);
-    const about = e.row === 'a' && s.children.some((c) => c.id === e.childId) ? `a:${e.childId}` : `${e.row}:`;
+    const about = e.row === 'a' && kids(s.children).some((c) => c.id === e.childId) ? `a:${e.childId}` : `${e.row}:`;
     box.replaceChildren(h('div', { className: 'manual' },
       selectField(tr('Kto brał zasiłek?'), current, who, (v) => { e = v.startsWith('p:') ? { ...e, who: 'parent', personId: v.slice(2), atPreviousPayer: false } : { ...e, who: v as 'me' | 'other', personId: null }; draw(); }),
       e.who === 'other' && textField(tr('Kto to?'), e.label, (v) => { e = { ...e, label: v }; }, { hint: tr('Np. babcia') }),
       choice(tr('Jak podać dni?'), [['dates', tr('Znam daty')], ['number', tr('Znam tylko liczbę')]], e.period ? 'dates' : 'number', (v) => { e = { ...e, period: v === 'dates' ? { from: '', to: '', zla: '' } : null }; draw(); }).el,
       ...(e.period ? [
         h('div', { className: 'grid' }, textField(tr('Pierwszy dzień'), e.period.from, (v) => { e = { ...e, period: { ...e.period!, from: v } }; }, { type: 'date' }), textField(tr('Ostatni dzień'), e.period.to, (v) => { e = { ...e, period: { ...e.period!, to: v } }; }, { type: 'date' })),
-        selectField(tr('Na kogo?'), about, [...s.children.map((c) => [`a:${c.id}`, tr`${c.firstName} (do 14 lat)`] as [string, string]), ['a:', tr('inne dziecko do 14 lat')], ['b:', tr('dziecko od 14 lat lub inna chora osoba')], ['c:', tr('dziecko z orzeczeniem (wiersz trzeci druku)')]], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
+        selectField(tr('Na kogo?'), about, [...kids(s.children).map((c) => [`a:${c.id}`, tr`${c.firstName} (do 14 lat)`] as [string, string]), ['a:', tr('inne dziecko do 14 lat')], ['b:', tr('dziecko od 14 lat lub inna chora osoba')], ['c:', tr('dziecko z orzeczeniem (wiersz trzeci druku)')]], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
       ] : [numberField(tr('Rok'), String(e.year), [4], (v) => { e = { ...e, year: Number(v) }; }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, tr('Liczba'))]),
       e.who === 'me' && h('label', { className: 'option' }, h('input', { type: 'checkbox', checked: e.atPreviousPayer, onchange: (ev: Event) => { e = { ...e, atPreviousPayer: (ev.target as HTMLInputElement).checked }; } }), h('span', {}, tr('To było u poprzedniego pracodawcy'))),
       h('div', { className: 'actions' }, button(old ? tr('Zapisz zmianę') : tr('Dopisz dni'), () => {
@@ -92,7 +93,7 @@ function manualForm(app: App, old?: ManualEntry, cancel?: () => void): HTMLEleme
         document.querySelector<HTMLElement>(`[data-entry="${entry.id}"]`)?.focus();
       }, 'btn primary'), cancel && button(tr('Anuluj'), cancel)), error));
   };
-  if (!old && e.who === 'parent') e = { ...e, childId: s.children[0]?.id ?? null };
+  if (!old && e.who === 'parent') e = { ...e, childId: kids(s.children)[0]?.id ?? null };
   draw();
   return box;
 }

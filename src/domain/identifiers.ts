@@ -33,15 +33,18 @@ export function peselMessage(s: string, name = 'PESEL'): string | null {
 export type Who = 'me' | 'child' | 'parent' | 'spouse' | 'rel1' | 'rel2';
 const WHOSE: Record<Exclude<Who, 'child'>, string> = { me: tr('Twoje własne dane'), parent: tr('dane drugiego rodzica'), spouse: tr('dane małżonka'), rel1: tr('dane krewnego, który brał zasiłek'), rel2: tr('dane krewnego, który brał zasiłek') };
 /** Pomylone osoby najłatwiej poznać po wieku. */
-export function ageMessage(who: Who, birth: IsoDate, today: IsoDate): string | null {
+export function ageMessage(who: Who | 'relative', birth: IsoDate, today: IsoDate): string | null {
   if (birth > today) return tr('Ta data urodzenia jest w przyszłości.');
+  if (who === 'relative') return null;
   const age = ageOn(birth, today);
   if (who === 'child') return age >= 18 ? tr`Ta osoba ma ${years(age)}. Sprawdź, czy to na pewno dane dziecka.` : null;
   return age < 18 ? tr`Ta osoba ma ${years(age)}. Sprawdź, czy to na pewno ${WHOSE[who]}.` : null;
 }
 const SEX: Record<string, 'male' | 'female'> = { syn: 'male', pasierb: 'male', córka: 'female', pasierbica: 'female' };
-export function sexMismatch(relationship: string, pesel: string): string | null {
-  const said = SEX[relationship.trim().toLocaleLowerCase('pl')], real = sexFromPesel(digits(pesel));
+const KIN_SEX: typeof SEX = { ...SEX, mąż: 'male', żona: 'female', matka: 'female', ojciec: 'male', teściowa: 'female', teść: 'male', babcia: 'female', dziadek: 'male', siostra: 'female', brat: 'male', wnuczka: 'female', wnuk: 'male', macocha: 'female', ojczym: 'male' };
+export function sexMismatch(relationship: string, pesel: string, relative = false): string | null {
+  const said = (relative ? KIN_SEX : SEX)[relationship.trim().toLocaleLowerCase('pl')], real = sexFromPesel(digits(pesel));
+  if (relative) return said && real && said !== real ? tr`Stopień pokrewieństwa to „${tr(relationship.trim().toLocaleLowerCase('pl'))}”, a PESEL należy do ${real === 'male' ? tr('mężczyzny') : tr('kobiety')}.` : null;
   return said && real && said !== real ? tr`Stopień pokrewieństwa to „${tr(relationship.trim().toLocaleLowerCase('pl'))}”, a PESEL dziecka należy do ${real === 'male' ? tr('chłopca') : tr('dziewczynki')}.` : null;
 }
 export function accountMessage(s: string): string | null {

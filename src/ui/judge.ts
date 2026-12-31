@@ -14,7 +14,7 @@ export function judgePesel(d: string): Verdict {
   return { ok: true, text: tr`${male ? '♂' : '♀'} ${male ? (young ? tr('chłopiec') : tr('mężczyzna')) : young ? tr('dziewczynka') : tr('kobieta')}, ur. ${formatPl(birth)}` };
 }
 /** Numer konkretnej osoby: `twin` mówi, czy ten sam numer ma już ktoś inny. */
-export const judgePerson = (who: Who, twin: (d: string) => string | null) => (d: string): Verdict => {
+export const judgePerson = (who: Who | 'relative', twin: (d: string) => string | null) => (d: string): Verdict => {
   const v = judgePesel(d), bad = v.ok ? twin(d) ?? ageMessage(who, birthDateFromPesel(d)!, today()) : null;
   return bad ? { ok: false, text: bad } : v;
 };

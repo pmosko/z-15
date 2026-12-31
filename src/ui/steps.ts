@@ -8,17 +8,19 @@ import { check, counter, markFields, warningItem } from './check';
 import { afterPress, button, choice, h, link, tip, redraw } from './dom';
 import { TIPS } from './tips';
 import { VIEWS, type FieldContext } from './fields/index';
-import { groupOf, isMissing, GROUP, type GroupId } from './groups';
+import { groupOf, isMissing, GROUP, type GroupId, titleOf } from './groups';
 import { payerPicker } from './profiles';
 import { hashOf, type Step } from './router';
 import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, unfinished, type Session } from './session';
 
 type Form = 1 | 2 | 3 | 4;
 const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse'], 4: ['payer', 'payerChange'] };
-const TITLE: Record<Form, string> = { 1: tr('Kiedy zajmujesz się dzieckiem?'), 2: tr('Dziecko'), 3: tr('Twoje dane'), 4: tr('Pracodawca') };
+/** Druk pyta o to tylko przy dziecku, a gospodarstwo wynika z danych osoby. */
+const CHILD_ONLY: GroupId[] = ['disability', 'shared', 'parent', 'parentCare'];
+const TITLE: Record<Form, string> = { 1: tr('Kiedy sprawujesz opiekę?'), 2: tr('Dziecko'), 3: tr('Twoje dane'), 4: tr('Pracodawca') };
 const LEAD: Record<Form, string> = {
   1: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.'),
-  2: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.'),
+  2: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać osobę.'),
   3: tr('Te dane zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.'),
   4: tr('Ostatnie dane do druku. Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.'),
 };
@@ -32,30 +34,43 @@ export function ensureSession(app: App) {
 }
 function childPick(app: App): HTMLElement | null {
   const s = app.store.get(), ses = app.session!;
-  if (ses.path === 'child') return h('p', { className: 'muted' }, tr('Dane nowego dziecka podasz w następnym kroku.'));
+  if (ses.path === 'child') return h('p', { className: 'muted' }, ses.draft.kind === 'relative' ? tr('Dane tej osoby podasz w następnym kroku.') : tr('Dane nowego dziecka podasz w następnym kroku.'));
   if (!ready(s) || (s.children.length === 1 && ses.draft.childId === s.children[0]!.id)) {
     const only = ready(s) ? s.children[0]! : null;
-    return only && h('p', { className: 'lead' }, tr`Wniosek na dziecko: ${only.firstName || tr('bez imienia')}`);
+    return only && h('p', { className: 'lead' }, only.relative ? tr`Wniosek na osobę: ${only.firstName || tr('bez imienia')}` : tr`Wniosek na dziecko: ${only.firstName || tr('bez imienia')}`);
   }
-  return choice(tr('Na które dziecko?'), s.children.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
+  return choice(s.children.some((c) => c.relative) ? tr('Na kogo?') : tr('Na które dziecko?'), s.children.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
     // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
     // Przy poprawianiu to nadal ten sam wniosek, tylko z właściwym dzieckiem.
     const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
     const fresh = newDraft(app.store.get(), id, old.date);
-    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household ?? fresh.household, householdDays: old.householdDays, kind: old.kind, notes: old.notes }), ...same, touched: true });
+    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), household: old.household ?? fresh.household, householdDays: old.householdDays, kind: fresh.kind === 'relative' ? 'relative' : old.kind === 'relative' ? 'sick' : old.kind, notes: old.notes }), ...same, touched: true });
     app.refresh();
   }).el;
+}
+
+/** Pytamy tylko przy nowej osobie. Przy zapamiętanej wiadomo, kim jest. */
+function carePick(app: App): HTMLElement | null {
+  const { path, draft } = app.session!;
+  if (path === 'short') return null;
+  return choice(tr('Kim się opiekujesz?'), [['child', tr('Dzieckiem')], ['relative', tr('Kimś innym z rodziny')]], draft.kind === 'relative' ? 'relative' : 'child', (v) => {
+    const relative = v === 'relative';
+    // Osoba mogła już powstać w kroku 2: zostają imię i numery, a pokrewieństwo i drugi rodzic są wtedy inne.
+    if (draft.childId) app.save((s) => ({ ...s, children: s.children.map((c) => { if (c.id !== draft.childId) return c; const { relative: _, ...rest } = c; return { ...rest, relationship: '', otherParentId: relative ? null : s.parents[0]?.id ?? null, otherParentUnknown: false, ...(relative ? { relative: true as const } : {}) }; }) }));
+    app.setDraft({ kind: relative ? 'relative' : 'sick', disability: null, shared: null, parentReceived: null, parentDays: null }); app.refresh();
+    document.querySelector<HTMLInputElement>('[data-key="cared"] input:checked')?.focus();
+  }, h('small', {}, tr('Np. mężem, mamą, dorosłym dzieckiem albo wnukiem. Limit to wtedy 14 dni w roku.')), 'cared').el;
 }
 
 export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, tr`Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${!ses.payer ? '' : ses.payer.name ? tr` Pracodawca pozostaje taki jak w poprzednim wniosku: ${ses.payer.name}.` : tr(' Pracodawca pozostaje taki jak w poprzednim wniosku.')}`) : null);
 /** Sam formularz kroku; strona startowa używa go razem z opisem aplikacji. */
 export function stepForm(app: App, step: Form): HTMLElement {
-  const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);
+  const ses = app.session!, kin = ses.draft.kind === 'relative', steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => (n === 2 && kin ? tr('osoba pod opieką') : NEXT[n]));
   const box = h('div', { className: 'stack' }), days = h('div', { className: 'stack' }), told = h('ul', { className: 'warnings' }), extra = h('div', { 'aria-live': 'polite', className: 'stack' }, days, told), root = h('div', { className: 'step' });
   const ctx: FieldContext = { app, live: (fn) => { fn(); app.live(fn); } };
-  if (step === 1) box.append(...[childPick(app), ses.payer ? null : payerPicker(app, () => app.refresh())].filter((x) => x !== null), ...VIEWS.period(ctx));
-  else for (const id of GROUPS_IN[step]) {
-    const card = h('section', { className: 'card', 'aria-label': GROUP.get(id)!.title }, h('h2', {}, GROUP.get(id)!.title), ...VIEWS[id](ctx));
+  if (step === 1) box.append(...[carePick(app), childPick(app), ses.payer ? null : payerPicker(app, () => app.refresh())].filter((x) => x !== null), ...VIEWS.period(ctx));
+  else for (const id of GROUPS_IN[step].filter((g) => !kin || !CHILD_ONLY.includes(g))) {
+    const card = h('section', { className: 'card', 'aria-label': titleOf(GROUP.get(id)!, kin) }, h('h2', {}, titleOf(GROUP.get(id)!, kin)), ...VIEWS[id](ctx));
     box.append(card);
     if (id === 'shared') ctx.live(() => {
       // Pytanie dotyczy tylko starszego dziecka; dla młodszego odpowiedź wynika z wieku.
@@ -90,5 +105,5 @@ export function stepForm(app: App, step: Form): HTMLElement {
   return root;
 }
 export function renderStep(root: HTMLElement, app: App, step: Form) {
-  root.append(h('div', { className: 'narrow' }, h('h1', {}, TITLE[step]), correctingNote(app.session!), h('p', { className: 'lead' }, LEAD[step]), stepForm(app, step)));
+  root.append(h('div', { className: 'narrow' }, h('h1', {}, step === 2 && app.session!.draft.kind === 'relative' ? tr('Osoba pod opieką') : TITLE[step]), correctingNote(app.session!), h('p', { className: 'lead' }, LEAD[step]), stepForm(app, step)));
 }

@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { spouseSection } from '../domain/answers';
+import { isSpouse, secondId, spouseSection } from '../domain/answers';
 import { EXTRA_KEYS, EXTRA_PARTS, extraNumber, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
 import { accountMessage, ageMessage, birthDateFromPesel, digits, isValidNip, isValidPesel, isValidRegon, isZusContributionAccount, peselMessage, sexMismatch, type Who } from '../domain/identifiers';
 import { daysMessage } from '../domain/ledger';
@@ -7,8 +7,9 @@ import type { Person, Row } from '../domain/types';
 import { info, warn, type Validator } from './context';
 
 const people: Validator = ({ state, child }) => {
-  const parent = child && !child.otherParentUnknown ? state.parents.find((p) => p.id === child.otherParentId) : undefined;
-  const list: [string, string, string, Person | undefined][] = [['me', tr('Twój PESEL'), tr('Brakuje Twojego numeru PESEL.'), state.applicant], ['child', tr('PESEL dziecka'), tr('Brakuje numeru PESEL dziecka.'), child], ['parent', tr('PESEL drugiego rodzica'), tr('Brakuje numeru PESEL drugiego rodzica.'), parent]];
+  const second = secondId(state, child), parent = state.parents.find((p) => p.id === second), kin = !!child?.relative;
+  const list: [string, string, string, Person | undefined][] = [['me', tr('Twój PESEL'), tr('Brakuje Twojego numeru PESEL.'), state.applicant], kin ? ['child', tr('PESEL osoby pod opieką'), tr('Brakuje numeru PESEL osoby pod opieką.'), child] : ['child', tr('PESEL dziecka'), tr('Brakuje numeru PESEL dziecka.'), child],
+    kin ? ['spouse', tr('PESEL małżonka'), tr('Brakuje numeru PESEL małżonka.'), parent] : ['parent', tr('PESEL drugiego rodzica'), tr('Brakuje numeru PESEL drugiego rodzica.'), parent]];
   return list.flatMap(([key, name, none, p]) => {
     if (!p) return [];
     const { pesel, birthDate, document } = p.identity;
@@ -36,16 +37,17 @@ const address: Validator = ({ state: { applicant }, answers }) =>
     ? [warn('postcode', 'me.postcode', tr('Kod pocztowy powinien mieć postać 00-000.'))] : [];
 
 const REQUIRED: [string, string][] = [['me.firstName', tr('Twoje imię')], ['me.lastName', tr('Twoje nazwisko')], ['me.house', tr('numer domu')], ['me.postcode', tr('kod pocztowy')], ['me.city', tr('miejscowość')], ['payer.name', tr('nazwa pracodawcy')], ['child.firstName', tr('imię dziecka')], ['child.lastName', tr('nazwisko dziecka')]];
-const missing: Validator = ({ answers, child }) => [
-  ...(child ? [] : [warn('child-missing', null, tr('Nie wybrano dziecka.'))]),
-  ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, tr`Puste pole: ${n}.`)),
-  ...(child && !child.relationship.trim() ? [warn('relationship-missing', 'child.relationship', tr('Nie podano stopnia pokrewieństwa dziecka, np. syn, córka.'))] : []),
+const KIN: Record<string, string> = { 'child.firstName': tr('imię osoby pod opieką'), 'child.lastName': tr('nazwisko osoby pod opieką') };
+const missing: Validator = ({ answers, child, draft }) => [
+  ...(child ? [] : [warn('child-missing', null, draft.kind === 'relative' ? tr('Nie podano, kim się opiekujesz.') : tr('Nie wybrano dziecka.'))]),
+  ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, tr`Puste pole: ${(child?.relative && KIN[k]) || n}.`)),
+  ...(child && !child.relationship.trim() ? [warn('relationship-missing', 'child.relationship', child.relative ? tr('Nie podano stopnia pokrewieństwa, np. matka, mąż, wnuk.') : tr('Nie podano stopnia pokrewieństwa dziecka, np. syn, córka.'))] : []),
 ];
 const spouse: Validator = ({ state, child, draft }) => {
   const s = child ? spouseSection(state, child) : null;
   if (s === 'unanswered') return [warn('spouse-unanswered', 'spouse.none', tr('W danych nie zaznaczono, czy masz małżonka. Od tego zależy strona 4 druku.'))];
-  const empty = s === 'notParent' ? firstMissing(draft, 'spouse') : null;
-  return empty ? [warn('spouse-not-parent', empty, tr('Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.'))] : [];
+  const empty = s === 'notParent' || s === 'cared' ? firstMissing(draft, 'spouse', s === 'cared') : null;
+  return empty ? [warn('spouse-not-parent', empty, child?.relative ? tr('Brakuje danych małżonka. Przy opiece nad kimś innym niż dziecko druk zawsze o niego pyta.') : tr('Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.'))] : [];
 };
 const WHOSE: Record<ExtraPart, string> = { spouse: tr('PESEL małżonka'), rel1: tr('PESEL innego członka rodziny'), rel2: tr('PESEL innego członka rodziny') };
 const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => {
@@ -53,16 +55,16 @@ const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => 
   const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));
   return [...out, ...days.flatMap((k) => { const bad = daysMessage(/\.days\.([abc])$/.exec(k)?.[1] as Row | undefined ?? null, extraNumber(extraText(draft, k))); return bad ? [warn(answers.text[k] ? 'days-limit' : 'days-range', k, bad)] : []; })];
 });
-const sex: Validator = ({ child }) => { const bad = child && sexMismatch(child.relationship, child.identity.pesel); return bad ? [warn('sex-mismatch', 'child.relationship', bad)] : []; };
+const sex: Validator = ({ child }) => { const bad = child && sexMismatch(child.relationship, child.identity.pesel, child.relative); return bad ? [warn('sex-mismatch', 'child.relationship', bad)] : []; };
 const PEOPLE: Who[] = ['me', 'child', 'parent', 'spouse', 'rel1', 'rel2'];
-const twice: Validator = ({ answers }) => PEOPLE.flatMap((p, i) => {
+const twice: Validator = ({ answers, child }) => PEOPLE.flatMap((p, i) => {
   const pesel = answers.text[`${p}.pesel`];
-  return pesel && PEOPLE.slice(0, i).some((q) => answers.text[`${q}.pesel`] === pesel) ? [warn('duplicate-pesel', `${p}.pesel`, tr('Ten sam PESEL jest już wpisany przy innej osobie na tym druku.'))] : [];
+  return pesel && PEOPLE.slice(0, i).some((q) => !(q === 'child' && p === 'spouse' && child && isSpouse(child)) && answers.text[`${q}.pesel`] === pesel) ? [warn('duplicate-pesel', `${p}.pesel`, tr('Ten sam PESEL jest już wpisany przy innej osobie na tym druku.'))] : [];
 });
 /** Liczymy z tego, co stoi na druku, więc bez osób, których wniosek nie dotyczy. */
-const ages: Validator = ({ answers, today }) => PEOPLE.flatMap((p) => {
+const ages: Validator = ({ answers, today, child }) => PEOPLE.flatMap((p) => {
   const pesel = answers.text[`${p}.pesel`], box = answers.text[`${p}.birthDate`] ?? '', field = `${p}.${pesel ? 'pesel' : 'birthDate'}`;
-  const birth = pesel ? (isValidPesel(pesel) ? birthDateFromPesel(pesel) : null) : box.length === 8 ? `${box.slice(4)}-${box.slice(2, 4)}-${box.slice(0, 2)}` : null, bad = birth && ageMessage(p, birth, today);
+  const birth = pesel ? (isValidPesel(pesel) ? birthDateFromPesel(pesel) : null) : box.length === 8 ? `${box.slice(4)}-${box.slice(2, 4)}-${box.slice(0, 2)}` : null, bad = birth && ageMessage(p === 'child' && child?.relative ? 'relative' : p, birth, today);
   return bad ? [warn('age', field, bad)] : [];
 });
 /** Imiona z ukraińskiego dokumentu wpisuje się tak, jak zapisano je w polskim. */

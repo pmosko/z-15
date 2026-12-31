@@ -10,7 +10,7 @@ const part = (title: string, ...body: Node[]) => h('section', { className: 'card
 const p = (...x: (string | Node)[]) => h('p', {}, ...x);
 export function renderHelp(root: HTMLElement, entry?: string) {
   root.append(h('div', { className: 'narrow' }, h('h1', {}, tr('Pomoc')),
-    h('p', { className: 'lead' }, tr('Z-15 to wniosek o zasiłek opiekuńczy na dziecko. Składasz go u pracodawcy, gdy zamiast pracować zajmujesz się dzieckiem. Ta strona wypełnia druk ZUS, a Ty go sprawdzasz i podpisujesz.')),
+    h('p', { className: 'lead' }, tr('Z-15 to wniosek o zasiłek opiekuńczy na dziecko albo inną chorą osobę z rodziny. Składasz go u pracodawcy, gdy zamiast pracować się nią opiekujesz. Ta strona wypełnia druk ZUS, a Ty go sprawdzasz i podpisujesz.')),
     helpSearch(entry),
     h('h2', {}, tr('Jak to działa')), howItWorks(),
     part(tr('Gdzie są moje dane?'), p(tr('Tylko w tej przeglądarce. Strona nie ma konta ani serwera z danymi. Nie są zaszyfrowane, więc na wspólnym komputerze użyj osobnego profilu przeglądarki albo usuń dane po pracy.')),

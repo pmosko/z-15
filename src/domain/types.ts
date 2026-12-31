@@ -2,7 +2,8 @@ export type IsoDate = string; // RRRR-MM-DD
 export type YesNo = 'yes' | 'no';
 export type Row = 'a' | 'b' | 'c';
 export type RowDays = Record<Row, number>;
-export type CareKind = 'sick' | 'healthy';
+/** 'relative': chory członek rodziny, który nie jest dzieckiem w rozumieniu ustawy. */
+export type CareKind = 'sick' | 'healthy' | 'relative';
 
 export interface Period { from: IsoDate; to: IsoDate; zla: string }
 export interface Identity { pesel: string; birthDate: IsoDate | ''; document: string }
@@ -13,7 +14,9 @@ export interface Applicant extends Person {
   marital: 'single' | 'married' | null;
   spouseId: string | null; // osoba z `parents`; null przy małżeństwie = ktoś spoza listy
 }
+/** Osoba pod opieką: dziecko albo, gdy `relative`, ktoś inny z rodziny. */
 export interface Child extends Person {
+  relative?: true;
   relationship: string; sharedHousehold: boolean;
   otherParentId: string | null; otherParentUnknown: boolean;
   lastDisabilityAnswer: YesNo | null;

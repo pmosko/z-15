@@ -17,6 +17,7 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | W historii drugi rodzic ma zasiłek za ten sam dzień. | oboje rodzice mają zasiłek za ten sam dzień na to samo dziecko | strona ZUS o zasiłku opiekuńczym | `same-day-both` |
 | Drugi rodzic ma w tych dniach zasiłek na inne dziecko. | drugi rodzic ma w tych dniach zasiłek na inne dziecko | brak jasnej reguły, dlatego tylko informacja | `parents-other-child` |
 | Termin na zasiłek za te dni mija …. | do końca 6 miesięcy na złożenie wniosku zostało mniej niż 30 dni | art. 67 ust. 1 | `claim-soon` |
+| To dziecko nie ma jeszcze 18 lat. | przez „Ktoś inny z rodziny” wpisano niepełnoletnie dziecko | art. 32 ust. 1 pkt 2 i 2a | `relative-child` |
 | Termin na zasiłek za te dni minął … | 6 miesięcy już minęło | art. 67 ust. 1 | `claim-late` |
 
 ## Okres i daty

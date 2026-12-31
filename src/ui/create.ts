@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { careYear, childOf } from '../domain/answers';
+import { careYear, childOf, secondId } from '../domain/answers';
 import { birthDateOf } from '../domain/identifiers';
 import { firstDay, saveRecord } from '../domain/records';
 import type { ApplicationRecord, Draft, State, Warning } from '../domain/types';
@@ -26,7 +26,7 @@ export async function createPdf(app: App, shown: Warning[]): Promise<'done' | 'c
   download(pdf as Uint8Array<ArrayBuffer>, fileName(firstDay(d), child?.firstName ?? ''), 'application/pdf');
   const id = ses.recordId ?? newId();
   const rec: ApplicationRecord = {
-    id, draft: d, payer: { ...s.payer }, parentId: !child || child.otherParentUnknown ? null : child.otherParentId, childBirthDate: child ? birthDateOf(child.identity) : null,
+    id, draft: d, payer: { ...s.payer }, parentId: secondId(s, child), childBirthDate: child ? birthDateOf(child.identity) : null,
     childName: child ? `${child.firstName} ${child.lastName}`.trim() : '', answers, createdAt: new Date().toISOString(),
     // Wniosek poprawiony w innej karcie nie może znów zacząć się liczyć.
     replacedBy: app.store.get().applications.find((r) => r.id === id)?.replacedBy ?? null,

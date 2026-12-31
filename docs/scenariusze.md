@@ -118,8 +118,13 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | W-14 | Urodzone 29.02.2012, opieka 27.02–02.03.2026 | aplikacja działa i ostrzega o granicy wieku; podziału dni test nie sprawdza | V | ? | M | recenzja |
 | W-15 | Niania lub dzienny opiekun chory, szpital lub poród rodzica, izolacja | druk jak W-11, inne załączniki w przypomnieniu | R | ✔ | M | S-29, S-31, S-32 |
 | W-16 | Noworodek, matka w szpitalu (dodatkowe 56 dni) | dni poza limitem i poza liczbą dni na druku | R | ✔ | L | P-45, P-48 |
-| W-17 | Noworodek bez PESEL i imienia | komunikat: poza zakresem, link do druku ZUS | V | ? | L | S-40 |
-| W-18 | Pełnoletnie dziecko, rodzic, teść, małżonek, wnuk | jw. | V | ✔ prawo | L | P-13, S-25, S-49 |
+| W-17 | Noworodek bez PESEL i imienia, dodatkowe 56 dni | pomoc odsyła do pustego druku ZUS | V | ? | L | S-40 |
+| W-18 | Pełnoletnie dziecko, rodzic, teść, małżonek, wnuk | „Ktoś inny z rodziny”: wiersz b, limit 14, pkt 2 TAK; orzeczenie i drugi rodzic puste | R P E | ✔ prawo, ◐ puste części | M | P-13, S-25, S-49 |
+| W-20 | Opieka nad małżonkiem | strona 4: jego dane drugi raz, bez uwagi o powtórzonym numerze PESEL | P V E | ✔ | M | druk, str. 4 |
+| W-21 | Opieka nad rodzicem, a małżonek to drugi rodzic dziecka | strona 4: małżonek z Danych i jego dni z historii; strona 3 bez drugiego rodzica | R P E | ✔ | M | druk, str. 3–4 |
+| W-22 | Opieka nad rodzicem, a drugi rodzic dziecka bez ślubu brał zasiłek | ostrzeżenie, że trzeba go wpisać na stronie 5; jego dni liczą się raz | R V | ◐ | M | druk, str. 5 |
+| W-23 | Niepełnoletnie dziecko wpisane jako „ktoś inny” | ostrzeżenie | V | ✔ | M | P-01, P-09 |
+| W-24 | Osoba pod opieką nie mieszka z wnioskodawcą | pkt 2 NIE i ostrzeżenie o braku prawa | V P | ✔ | M | art. 32 ust. 2 |
 
 ## E. Oświadczenia (str. 3)
 
@@ -159,7 +164,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | F-03 | Drugi rodzic nieznany, brak małżonka | str. 3 tylko „nieznany”; str. 4 „nie mam małżonka” | P E | ✔, małżonek ◐ | M | D-40 |
 | F-04 | „Nieznany” zaznaczony, a dane rodzica zapisane | dane i dni nie trafiają na druk | P | ✔ | M | V-12 |
 | F-05 | Małżonek nie jest rodzicem dziecka: pełny druk | obie sekcje z danymi | P | ✔ | L | D-51, S-47 |
-| F-06 | Wnioskuje ojczym lub macocha | komunikat i link do druku ZUS | V | ? | L | P-84 |
+| F-06 | Wnioskuje ojczym lub macocha | pokrewieństwo „pasierb”; objaśnienie, kogo wpisać jako drugiego rodzica | E | ? | M | P-84 |
 | F-07 | Drugi rodzic nie żyje | aplikacja nie zaznacza sama „nieznany”; radzi zapytać płatnika | V | ? | L | P-87 |
 | F-08 | Drugi rodzic nie brał | NIE, wiersze puste | P | ✔ | M | D-43 |
 | F-09 | Brał 3 dni na to samo dziecko | TAK, a 3 | R P | ✔ | M | S-63 |
@@ -276,4 +281,4 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | Podział jednego zwolnienia w dniu 14. urodzin | ZUS | podział na dni |
 | Czy podawać nazwę i adres płatnika drugiego rodzica (wymaga ich rozporządzenie, a druk nie ma na nie pola) | kadry | nie; w razie prośby kadr wpisać w Uwagach |
 | Dni zgłoszone, jeszcze niewypłacone | kadry | użytkownik decyduje |
-| Zmarły drugi rodzic, ojczym lub macocha | ZUS | poza MVP |
+| Zmarły drugi rodzic, drugi biologiczny rodzic pasierba | ZUS | poza MVP |

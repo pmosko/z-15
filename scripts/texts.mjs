@@ -26,6 +26,6 @@ function readTemplate(s, i) {
 function readString(s, i) { const q = s[i++]; let out = ''; while (s[i] !== q) { if (s[i] === '\\') { const [c, j] = readEscape(s, i); out += c; i = j; } else out += s[i++]; } return out; }
 export function textsIn(source) { return [...source.matchAll(/\btr(?:\((?=')|(?=`))/g)].map((m) => { const i = m.index + m[0].length; return source[i] === '`' ? readTemplate(source, i)[0] : readString(source, i); }); }
 /** Teksty używane przez zmienną, a nie wprost. */
-const INDIRECT = ['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej', 'Inne, wpiszę'];
+const INDIRECT = ['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej', 'Inne, wpiszę', 'żona', 'mąż', 'matka', 'ojciec', 'teściowa', 'teść', 'babcia', 'dziadek', 'siostra', 'brat', 'wnuczka', 'wnuk', 'macocha', 'ojczym'];
 export const allTexts = () => [...new Set([...globSync('src/**/*.ts').filter((f) => !f.includes('i18n')).sort().flatMap((f) => textsIn(readFileSync(f, 'utf8'))), ...INDIRECT])];
 if (process.argv[1] === fileURLToPath(import.meta.url)) allTexts().forEach((t, i) => console.log(`${i}|${t.replaceAll('\u00a0', '~')}`));

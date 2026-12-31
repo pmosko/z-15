@@ -13,7 +13,7 @@ export function withOwnId(s: State, id: string = crypto.randomUUID()): State {
 }
 /** Rodzic dziecka z punktu widzenia drugiej osoby: rodzic wspólnego dziecka ma to samo pokrewieństwo, a u reszty pytamy. */
 function linkFor(c: Child, id: string, from: string, married: boolean): ChildLink {
-  const common = c.otherParentId === id && !c.otherParentUnknown, own = ['syn', 'córka'].includes(c.relationship);
+  const common = !c.relative && c.otherParentId === id && !c.otherParentUnknown, own = ['syn', 'córka'].includes(c.relationship);
   return { relationship: common && own ? c.relationship : '', sharedHousehold: married ? c.sharedHousehold : true, otherParentId: common ? from : null, otherParentUnknown: false };
 }
 const blankProfile = (id: string): Profile => ({

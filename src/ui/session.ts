@@ -1,4 +1,4 @@
-import { newDraft } from '../domain/answers';
+import { newDraft, secondId } from '../domain/answers';
 import { identityOnly } from '../domain/extra';
 import { careYear } from '../domain/ledger';
 import { withoutRecord } from '../domain/limits';
@@ -30,8 +30,10 @@ export function sessionFor(draft: Draft, path: Path = 'short'): Session {
   return { id: crypto.randomUUID(), path, step: 1, tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null, year: null, day: draft.date };
 }
 /** `childId` = null: wniosek na dziecko, którego jeszcze nie ma w danych. */
-export function startSession(s: State, childId: string | null, today: IsoDate): Session {
-  return sessionFor(newDraft(s, childId ?? '', today), !ready(s) ? 'first' : childId === null ? 'child' : 'short');
+/** `relative`: nowa osoba, która nie jest dzieckiem. */
+export function startSession(s: State, childId: string | null, today: IsoDate, relative = false): Session {
+  const draft = newDraft(s, childId ?? '', today);
+  return sessionFor(relative && childId === null ? { ...draft, kind: 'relative' } : draft, !ready(s) ? 'first' : childId === null ? 'child' : 'short');
 }
 export function nextStep(path: Path, step: Step): Route { return { page: 'step', step: STEPS[path].find((n) => n > step) ?? PRINT }; }
 export function prevStep(path: Path, step: Step): Route | null {
@@ -59,7 +61,7 @@ const forgetDays = { payerChange: null, previousPayerDays: null, parentReceived:
 
 /** Po każdej zmianie danych: odpowiedź o dniach należy do konkretnej osoby, a krótka ścieżka wymaga danych. */
 export function sync(s: State, ses: Session): Session {
-  const child = s.children.find((c) => c.id === ses.draft.childId), parentId = child && !child.otherParentUnknown ? child.otherParentId : null;
+  const child = s.children.find((c) => c.id === ses.draft.childId), parentId = secondId(s, child);
   let next: Session = ses.who ? ses : { ...ses, who: s.applicant.id };
   if (parentId !== ses.parentId) next = { ...next, parentId, draft: ses.parentId === undefined || (ses.draft.parentReceived === null && ses.draft.parentDays === null) ? next.draft : { ...next.draft, parentReceived: null, parentDays: null } };
   if (next.path !== 'first' && !ready(s) && !next.corrects) next = { ...next, path: 'first' };

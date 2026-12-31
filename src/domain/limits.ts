@@ -1,4 +1,4 @@
-import { resolve } from './answers';
+import { resolve, secondId } from './answers';
 import { yearOf } from './dates';
 import { birthDateOf } from './identifiers';
 import { allocate, careYear, draftDays, myDays, usage } from './ledger';
@@ -9,7 +9,7 @@ export interface YearLimit { year: number; usedBefore: number; after: number; ac
 export function limitCheck(state: State, draft: Draft, exceptId: string | null = null): YearLimit[] {
   const s = withoutRecord(state, exceptId), child = s.children.find((c) => c.id === draft.childId);
   const { payerChange, parentReceived } = resolve(s, draft);
-  const pending = { draft: { ...draft, payerChange, parentReceived }, payer: s.payer, parentId: child && !child.otherParentUnknown ? child.otherParentId : null };
+  const pending = { draft: { ...draft, payerChange, parentReceived }, payer: s.payer, parentId: secondId(s, child) };
   const days = draftDays(draft, child ? birthDateOf(child.identity) : null);
   return [...new Set(days.map((x) => yearOf(x.day)))].map((year) => {
     const mine = myDays(s, year), before = usage(s, year, year === careYear(draft) ? { pending } : {}).all;

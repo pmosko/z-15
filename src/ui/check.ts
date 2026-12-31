@@ -69,7 +69,7 @@ export function legend(s: State, year: number, now = 0): HTMLElement {
 }
 export function counter({ s, d }: Checked): HTMLElement[] {
   const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
-  if (!birth) return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
+  if (!birth && d.kind !== 'relative') return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
   const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
   return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) => {
     const now = Math.max(0, y.after - usage(s, y.year).all.total);

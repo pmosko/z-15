@@ -1,6 +1,6 @@
 # Z-15 w minutę
 
-Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15** (wniosek o zasiłek opiekuńczy) na dziecko. Za pierwszym razem odpowiadasz na kilka pytań, potem podajesz już tylko dni.
+Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15** (wniosek o zasiłek opiekuńczy) na dziecko albo inną chorą osobę z rodziny. Za pierwszym razem odpowiadasz na kilka pytań, potem podajesz już tylko dni.
 
 **Polski** · [English](README.en.md) · [Українська](README.uk.md)
 
@@ -11,6 +11,7 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 ## Co umie
 
 - **Druk, który można klikać.** Widzisz gotowy wniosek i zmieniasz każde pole wprost na nim.
+- **Nie tylko dzieci.** Wniosek na męża, żonę, rodziców, teściów, dziadków, rodzeństwo, wnuki i dorosłe dzieci.
 - **Oboje rodzice.** Dwa profile ze wspólnymi dziećmi i dniami. Wniosek jednego rodzica sam pojawia się na druku drugiego.
 - **Licznik dni.** Pilnuje rocznego limitu rodziny, także gdy pracujesz u dwóch pracodawców.
 - **Podpowiedzi.** Nazwa i NIP pracodawcy, ulica, kod pocztowy, nazwa banku, płeć i data z numeru PESEL.

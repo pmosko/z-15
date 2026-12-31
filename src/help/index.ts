@@ -19,6 +19,8 @@ export const ENTRIES: readonly Entry[] = [
   e('kto', 'zdrowe-starsze', 'W-09 W-12 W-13', 'no-basis', `art. 32 ust. 1 ${LAW}`, true),
   e('kto', 'orzeczenie', 'W-07 W-08 W-09', 'disability-changed', `art. 32 ust. 1 pkt 2a i 2b oraz art. 33 ust. 1 pkt 1a ${LAW}`, true),
   e('kto', 'chory-opiekun', 'W-15', '', `art. 32 ust. 1 pkt 1 i 2b ${LAW}; § 36 i 38 rozporządzenia Dz.U. 2026 poz. 1316`, true),
+  e('kto', 'inny-czlonek', 'W-18 W-20', 'relative-child', `art. 32 ust. 1 pkt 3 i ust. 2 oraz art. 33 ust. 1 pkt 2 i ust. 2 ${LAW}; informacja na druku Z-15`, false, true),
+  e('kto', 'pasierb', 'F-06', '', `art. 32 ust. 3 ${LAW}; druk Z-15, strona 3`, 'said'),
   e('kto', 'urodziny', 'W-02 W-03', 'birthday', `art. 32 ust. 1 ${LAW}; art. 112 Kodeksu cywilnego`, false),
   e('dni', 'limit-rodziny', 'G-01 G-03 G-04 G-07', '', `art. 33 ${LAW}`, true, true),
   e('dni', 'ile-wynosi', '', '', `art. 35 ust. 1 i art. 36 ust. 1 i 3 ${LAW}`, true, true),
@@ -45,7 +47,7 @@ export const ENTRIES: readonly Entry[] = [
   e('podpis', 'poprawka', 'B-15', '', null, 'said'),
   e('strona', 'gdzie-dane', 'H-10 H-11', '', null, true, true),
   e('strona', 'na-telefon', 'H-41', '', null, true),
-  e('strona', 'pelny-druk', 'F-06 F-18 W-17 W-18', '', 'druk Z-15', 'said'),
+  e('strona', 'pelny-druk', 'W-17', '', 'druk Z-15', 'said'),
   e('strona', 'dawny-druk', '', '', 'zus.pl: druk Z-15 od 24 października 2026 r.', true, true),
 ];
 

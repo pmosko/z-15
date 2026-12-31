@@ -38,12 +38,14 @@ export function clearExtra(d: Draft, part: ExtraPart): Draft {
 }
 export const extraStarted = (d: Draft, part: ExtraPart) => [...Object.keys(of(d).text), ...of(d).checks].some((k) => k.startsWith(`${part}.`));
 
-/** Pierwsze puste pole, którego wymaga ta część druku; null = komplet. */
-export function firstMissing(d: Draft, part: ExtraPart): FieldKey | null {
+/** Pierwsze puste pole, którego wymaga ta część druku; null = komplet. `named`: imię i numery są skądinąd. */
+export function firstMissing(d: Draft, part: ExtraPart, named = false): FieldKey | null {
   const has = (k: string) => extraText(d, `${part}.${k}`).trim() !== '', key = (k: string) => `${part}.${k}`;
-  if (!has('firstName')) return key('firstName');
-  if (!has('lastName')) return key('lastName');
-  if (!has('pesel') && !(has('birthDate') && has('document'))) return key('pesel');
+  if (!named) {
+    if (!has('firstName')) return key('firstName');
+    if (!has('lastName')) return key('lastName');
+    if (!has('pesel') && !(has('birthDate') && has('document'))) return key('pesel');
+  }
   if (part === 'spouse' && !extraReceived(d)) return key('received.yes');
   if (part === 'rel1') return has('days') ? null : key('days');
   if ((part === 'rel2' || extraReceived(d) === 'yes') && !ROWS.some((r) => has(`days.${r}`))) return key('days.a');

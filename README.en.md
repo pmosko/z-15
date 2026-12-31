@@ -2,7 +2,7 @@
 
 [Polski](README.md) · **English** · [Українська](README.uk.md)
 
-Is your child ill and HR waiting for the application? This website fills in the Polish ZUS form **Z-15**, the application for the care allowance (zasiłek opiekuńczy) for a child. The first time you answer a few questions, later you only enter the days.
+Is your child ill and HR waiting for the application? This website fills in the Polish ZUS form **Z-15**, the application for the care allowance (zasiłek opiekuńczy) for a child or another ill family member. The first time you answer a few questions, later you only enter the days.
 
 ### [Open the website](https://pmosko.github.io/z-15/?lang=en) · [Guide](https://pmosko.github.io/z-15/en/)
 

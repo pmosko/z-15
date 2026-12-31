@@ -22,7 +22,7 @@ function lastHousehold(s: State, childId: string): YesNo | null {
 export function newDraft(s: State, childId: string, today: IsoDate): Draft {
   const child = s.children.find((c) => c.id === childId), extra = carriedExtra(s, childId, yearOf(today));
   return {
-    childId, periods: [], kind: 'sick', date: today, household: lastHousehold(s, childId), householdDays: '', shared: null, payerChange: null, previousPayerDays: null,
+    childId, periods: [], kind: child?.relative ? 'relative' : 'sick', date: today, household: lastHousehold(s, childId), householdDays: '', shared: null, payerChange: null, previousPayerDays: null,
     disability: child?.lastDisabilityAnswer ?? null, parentReceived: null, parentDays: null, notes: '', ...(extra ? { extra } : {}),
   };
 }
@@ -33,11 +33,12 @@ export function reuse(s: State, recordId: string, today: IsoDate): Draft {
 }
 
 export function suggestedParentDays(s: State, d: Draft): RowDays {
-  const parentId = childOf(s, d)?.otherParentId;
+  const parentId = secondId(s, childOf(s, d));
   return parentId ? parentUsed(s, careYear(d), parentId, { until: d.date }).rows : zeroDays();
 }
 function autoShared(s: State, d: Draft): YesNo | null {
   const child = childOf(s, d), birth = child && birthDateOf(child.identity);
+  if (child?.relative) return child.sharedHousehold ? 'yes' : 'no';
   if (!child || !birth) return null;
   const older = d.periods.flatMap(eachDay).some((day) => ageOn(birth, day) >= AGE.sick);
   return older && child.sharedHousehold ? 'yes' : 'no';
@@ -45,7 +46,7 @@ function autoShared(s: State, d: Draft): YesNo | null {
 /** Uzupełnia odpowiedzi wyliczane z danych (null = automatycznie). */
 export function resolve(s: State, d: Draft): Draft {
   const child = childOf(s, d), year = careYear(d);
-  const hasParent = !!child && !child.otherParentUnknown && s.parents.some((p) => p.id === child.otherParentId);
+  const second = secondId(s, child), hasParent = second !== null && s.parents.some((p) => p.id === second);
   // Wcześniejszy wniosek z tego roku ma innego płatnika: nie wiadomo, czy był tam zasiłek, więc pytamy.
   const otherPayer = activeRecords(s).some((r) => careYear(r.draft) === year && !samePayer(r.payer, s.payer) && !isConcurrent(s, r.payer));
   const parentDays = d.parentDays ?? (hasParent ? suggestedParentDays(s, d) : zeroDays());
@@ -59,16 +60,26 @@ export function resolve(s: State, d: Draft): Draft {
   };
 }
 
-export function spouseSection(s: State, child: Child): 'none' | 'isParent' | 'notParent' | 'unanswered' {
+/** Kto z listy rodziców odpowiada na pytanie o zasiłek: przy dziecku drugi rodzic, przy innej osobie małżonek. */
+export function secondId(s: State, child: Child | undefined): string | null {
+  if (!child) return null;
+  if (child.relative) return s.applicant.marital === 'married' && s.parents.some((p) => p.id === s.applicant.spouseId) ? s.applicant.spouseId : null;
+  return child.otherParentUnknown ? null : child.otherParentId;
+}
+export const isSpouse = (c: Child): boolean => !!c.relative && ['mąż', 'żona'].includes(c.relationship.trim().toLocaleLowerCase('pl'));
+/** `known`: dane małżonka są w Danych. `cared`: to nim opiekuje się wnioskodawca, więc imię i numery już są. */
+export function spouseSection(s: State, child: Child): 'none' | 'isParent' | 'notParent' | 'unanswered' | 'known' | 'cared' {
   const { marital, spouseId } = s.applicant;
+  if (isSpouse(child)) return secondId(s, child) ? 'known' : 'cared';
   if (marital === null) return 'unanswered';
   if (marital === 'single') return 'none';
+  if (child.relative) return secondId(s, child) ? 'known' : 'notParent';
   return spouseId !== null && spouseId === child.otherParentId && !child.otherParentUnknown ? 'isParent' : 'notParent';
 }
 
 /** Tylko wtedy druk chce danych małżonka na stronie 4. */
 export const spouseIsStranger = (s: State, child: Child | undefined): boolean =>
-  child ? spouseSection(s, child) === 'notParent' : s.applicant.marital === 'married' && s.applicant.spouseId === null;
+  child ? ['notParent', 'cared'].includes(spouseSection(s, child)) : s.applicant.marital === 'married' && s.applicant.spouseId === null;
 
 const periodText = (p: Period) =>
   (p.to && p.to !== p.from ? `${formatPl(p.from)}–${formatPl(p.to)}` : formatPl(p.from)) + (p.zla.trim() ? ` (ZLA ${upper(p.zla)})` : '');
@@ -114,27 +125,31 @@ export function buildAnswers(s: State, draft: Draft): FormAnswers {
     identity('child', child.identity);
     put('child.firstName', upper(child.firstName)); put('child.lastName', upper(child.lastName)); put('child.relationship', upper(child.relationship));
   }
-  yesNo('child.disability', d.disability);
+  if (!child?.relative) yesNo('child.disability', d.disability);
   yesNo('decl.household', d.household);
   if (d.household === 'yes') put('decl.household.days', upper(d.householdDays));
   yesNo('decl.shared', d.shared);
   if (d.payerChange) checks.push(`decl.payer.${d.payerChange}`);
   if (d.payerChange === 'yes' && d.previousPayerDays) rows('decl.payer', d.previousPayerDays);
 
-  if (child?.otherParentUnknown) checks.push('parent.unknown');
+  const second = secondId(s, child);
+  if (child?.otherParentUnknown && !child.relative) checks.push('parent.unknown');
   else {
-    const parent = s.parents.find((p) => p.id === child?.otherParentId);
+    const parent = s.parents.find((p) => p.id === second), at = child?.relative ? 'spouse' : 'parent';
     if (parent) {
-      identity('parent', parent.identity);
-      put('parent.firstName', upper(parent.firstName)); put('parent.lastName', upper(parent.lastName));
-      yesNo('parent.received', d.parentReceived);
-      if (d.parentReceived === 'yes' && d.parentDays) rows('parent', d.parentDays);
+      identity(at, parent.identity);
+      put(`${at}.firstName`, upper(parent.firstName)); put(`${at}.lastName`, upper(parent.lastName));
+      yesNo(`${at}.received`, d.parentReceived);
+      if (d.parentReceived === 'yes' && d.parentDays) rows(at, d.parentDays);
     }
   }
-  if (s.applicant.marital === 'single') checks.push('spouse.none');
+  const cared = !!child && spouseSection(s, child) === 'cared';
+  // Małżonek pod opieką to ta sama osoba, a jej numery są najpewniej tutaj.
+  if (child && isSpouse(child)) { for (const k of ['pesel', 'birthDate', 'document']) delete text[`spouse.${k}`]; identity('spouse', child.identity); put('spouse.firstName', upper(child.firstName)); put('spouse.lastName', upper(child.lastName)); }
+  if (s.applicant.marital === 'single' && !cared) checks.push('spouse.none');
   if (d.extra) for (const key of EXTRA_KEYS) {
     const part = key.split('.')[0] as ExtraPart, value = extraText(d, key);
-    if (part === 'spouse' && !spouseIsStranger(s, child)) continue;
+    if (part === 'spouse' && (!spouseIsStranger(s, child) || (cared && !/^spouse\.(received|days|row)\b/.test(key)))) continue;
     // Bez liczby krzyżyk przy wierszu nic nie znaczy.
     if (d.extra.checks.includes(key) && (!key.includes('.row.') || digits(extraText(d, key.replace('.row.', '.days.'))))) checks.push(key);
     if (isExtraDays(key)) { if (printableDays(extraNumber(value))) put(key, value.trim()); }
