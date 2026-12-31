@@ -24,7 +24,7 @@ import { TIPS } from './tips';
 import { VIEWS } from './fields/index';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
 import { preview } from './pdf';
-import { hashOf } from './router';
+import { PRINT, hashOf } from './router';
 import { STEPS, prevStep } from './session';
 import { correctingNote } from './steps';
 
@@ -145,7 +145,7 @@ export function renderForm(root: HTMLElement, app: App) {
   });
   const zoom = h('button', { type: 'button', className: 'btn phone', 'aria-pressed': 'false', onclick: () => { const on = frame.classList.toggle('zoom'); zoom.setAttribute('aria-pressed', String(on)); zoom.textContent = on ? tr('Pomniejsz') : tr('Powiększ'); } }, tr('Powiększ'));
 
-  const back = prevStep(ses.path, 4), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
+  const back = prevStep(ses.path, PRINT), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
   root.append(h('div', { className: 'form' },
     h('div', { className: 'side' }, h('p', { className: 'progress' }, h('strong', {}, tr`Krok ${STEPS[ses.path].length} z ${STEPS[ses.path].length}`), h('span', {}, tr('Ostatni: sprawdzenie i pobranie'))), h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
       correctingNote(ses),

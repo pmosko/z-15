@@ -10,9 +10,9 @@ test('ścieżka zależy od danych w chwili rozpoczęcia', () => {
   expect(startSession(emptyState(), null, '2027-01-07').path).toBe('first'); expect(startSession(baseState(), null, '2027-01-07').path).toBe('child'); expect(startSession(baseState(), 'ola', '2027-01-07').path).toBe('short');
 });
 test('kroki w przód i w tył', () => {
-  expect(STEPS).toEqual({ first: [1, 2, 3, 4], child: [1, 2, 4], short: [1, 4] });
-  expect(nextStep('short', 1)).toEqual({ page: 'step', step: 4 }); expect(nextStep('child', 2)).toEqual({ page: 'step', step: 4 }); expect(prevStep('first', 4)).toEqual({ page: 'step', step: 3 }); expect(prevStep('first', 1)).toBeNull();
-  expect(prevStep('short', 2), 'krok spoza ścieżki').toEqual({ page: 'step', step: 1 }); expect(nextStep('short', 2)).toEqual({ page: 'step', step: 4 });
+  expect(STEPS).toEqual({ first: [1, 2, 3, 4, 5], child: [1, 2, 5], short: [1, 5] });
+  expect(nextStep('short', 1)).toEqual({ page: 'step', step: 5 }); expect(nextStep('child', 2)).toEqual({ page: 'step', step: 5 }); expect(prevStep('first', 5)).toEqual({ page: 'step', step: 4 }); expect(prevStep('first', 1)).toBeNull();
+  expect(prevStep('short', 2), 'krok spoza ścieżki').toEqual({ page: 'step', step: 1 }); expect(nextStep('short', 2)).toEqual({ page: 'step', step: 5 });
 });
 describe('zapis', () => {
   test('tam i z powrotem', () => { const m = mem(), s = ses({ corrects: 'x', payer: baseState().payer }); saveSession(m, s); expect(loadSession(m)).toEqual(s); saveSession(m, null); expect(loadSession(m)).toBeNull(); });

@@ -5,12 +5,12 @@ import { withoutRecord } from '../domain/limits';
 import { firstDay, sharesDay } from '../domain/records';
 import { samePerson } from '../store/transfer';
 import type { Draft, IsoDate, Payer, State } from '../domain/types';
-import type { Route, Step } from './router';
+import { PRINT, type Route, type Step } from './router';
 
 const KEY = 'z15.session', PARKED = 'z15.sessions';
 /** Pierwszy raz pytamy o wszystko, przy nowym dziecku tylko o nie, a potem wystarczą dni. */
 export type Path = 'first' | 'child' | 'short';
-export const STEPS: Record<Path, readonly Step[]> = { first: [1, 2, 3, 4], child: [1, 2, 4], short: [1, 4] };
+export const STEPS: Record<Path, readonly Step[]> = { first: [1, 2, 3, 4, PRINT], child: [1, 2, PRINT], short: [1, PRINT] };
 /** `payer` jest ustawiony tylko przy poprawianiu: wniosek zostaje u pracodawcy, u którego był złożony. */
 export interface Session {
   id: string; /** Czyj to wniosek; brak = jeszcze nie zapisany. */ who?: string; path: Path; step: Step; tried: Step[];
@@ -33,7 +33,7 @@ export function sessionFor(draft: Draft, path: Path = 'short'): Session {
 export function startSession(s: State, childId: string | null, today: IsoDate): Session {
   return sessionFor(newDraft(s, childId ?? '', today), !ready(s) ? 'first' : childId === null ? 'child' : 'short');
 }
-export function nextStep(path: Path, step: Step): Route { return { page: 'step', step: STEPS[path].find((n) => n > step) ?? 4 }; }
+export function nextStep(path: Path, step: Step): Route { return { page: 'step', step: STEPS[path].find((n) => n > step) ?? PRINT }; }
 export function prevStep(path: Path, step: Step): Route | null {
   const before = STEPS[path].filter((n) => n < step).at(-1);
   return before ? { page: 'step', step: before } : null;

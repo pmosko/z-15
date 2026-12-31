@@ -26,11 +26,11 @@ test('pokrewieństwo: gotowe odpowiedzi albo własna', async ({ page }) => {
 test('małżonek jako rodzic dziecka da się wybrać, zanim wpisano jego dane', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola'); await next(page);
   await page.getByRole('radio', { name: 'Tak, drugi rodzic dziecka' }).check(); const s = await stored(page); expect(s.parents).toHaveLength(1); expect(s.applicant).toMatchObject({ marital: 'married', spouseId: s.parents[0]!.id }); expect(s.children[0]!.otherParentId).toBe(s.parents[0]!.id);
-  await next(page); expect(await gaps(page)).toContain('parent'); expect(await gaps(page)).not.toContain('spouse');
+  await next(page); await next(page); expect(await gaps(page)).toContain('parent'); expect(await gaps(page)).not.toContain('spouse');
 });
 test('kreator: Zacznij od nowa czyści wniosek, a na życzenie też wpisane dane', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola');
-  await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wróć do niedokończonego' }).click(); await expect(page.getByText('Krok 2 z 4')).toBeVisible();
+  await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wróć do niedokończonego' }).click(); await expect(page.getByText('Krok 2 z 5')).toBeVisible();
   await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wyczyść też wpisane dane' }).click(); await expect(first(page)).toHaveValue(''); expect(await page.evaluate(() => localStorage.getItem('z15.state'))).toBeNull(); await skipDays(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('');
 });
 test('kreator przy zapisanych danych czyści tylko wniosek', async ({ page }) => {

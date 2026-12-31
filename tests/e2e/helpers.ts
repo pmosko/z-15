@@ -15,7 +15,7 @@ export const at = async (page: Page, hash: string) => { await page.evaluate((h) 
 export const menu = (page: Page, name: string) => page.getByRole('navigation', { name: 'Główna' }).getByRole('link', { name, exact: true }).click();
 export const next = (page: Page) => page.getByRole('button', { name: 'Dalej', exact: true }).click();
 /** Pierwsze „Dalej” bez dni tylko przypomina o dacie. */
-export const skipDays = async (page: Page) => { await next(page); await page.getByRole('button', { name: 'Dalej bez dni' }).click(); };
+export const skipDays = async (page: Page) => { await next(page); await page.getByRole('button', { name: 'Kontynuuj bez dni' }).click(); };
 export const answer = (page: Page, question: string | RegExp, option: string) => page.getByRole('group', { name: question }).getByRole('radio', { name: option, exact: true });
 export const first = (page: Page) => page.getByLabel('Pierwszy dzień', { exact: true });
 export const last = (page: Page) => page.getByLabel('Ostatni dzień', { exact: true });

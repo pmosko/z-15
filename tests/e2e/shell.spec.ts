@@ -9,7 +9,7 @@ test('Wstecz wraca do poprzedniego ekranu, a fokus idzie na nagłówek', async (
 });
 test('nieznany adres i kroki bez wniosku otwierają start', async ({ page }) => {
   await open(page, baseState());
-  for (const h of ['#/wniosek/2', '#/wniosek/4', '#/podpis', '#/cokolwiek']) { await page.evaluate((x) => { location.hash = x; }, h); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); }
+  for (const h of ['#/wniosek/2', '#/wniosek/5', '#/podpis', '#/cokolwiek']) { await page.evaluate((x) => { location.hash = x; }, h); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); }
 });
 test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' }); await open(page, baseState());
@@ -30,7 +30,7 @@ test('320 px: nic nie wystaje na żadnym ekranie', async ({ page }) => {
 });
 test('320 px: pierwsza wizyta i kroki', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 }); await open(page);
-  for (let i = 0; i < 4; i++) { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `krok ${i + 1}`).toBeLessThanOrEqual(0); if (i < 3) await (i ? next : skipDays)(page); }
+  for (let i = 0; i < 5; i++) { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `krok ${i + 1}`).toBeLessThanOrEqual(0); if (i < 4) await (i ? next : skipDays)(page); }
 });
 test('zmiana adresu zamyka okienko', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await page.locator('.side [data-group=household]').click(); await expect(dialog(page)).toBeVisible();

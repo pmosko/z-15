@@ -2,6 +2,12 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.5.0 – 2026-12-31
+
+### Zmienione
+- Pierwszy wniosek ma pięć krótszych kroków: dni, dziecko, Twoje dane, pracodawca i sprawdzenie druku.
+- Przycisk bez podanych dat nazywa się „Kontynuuj bez dni”.
+
 ## 1.4.2 – 2026-12-31
 
 ### Zmienione

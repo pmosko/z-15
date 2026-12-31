@@ -36,7 +36,7 @@ test('R2 inny drugi rodzic nie dziedziczy dni poprzedniego', async ({ page }) =>
 });
 test('odpowiedź o nowym drugim rodzicu nie ginie przy przejściu dalej', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); const box = page.getByRole('region', { name: 'Drugi rodzic', exact: true }); await box.getByLabel('Imię').fill('Ewa'); await box.getByLabel('Nazwisko').fill('Nowak'); await page.getByRole('group', { name: /drugiemu rodzicowi/ }).getByRole('radio', { name: 'Tak' }).check(); await page.getByLabel(/^Drugi rodzic: dni na dzieci/).fill('5');
-  await next(page); await next(page); await expect(page.locator('.said [data-group=parentCare]')).toContainText('TAK');
+  await next(page); await next(page); await next(page); await expect(page.locator('.said [data-group=parentCare]')).toContainText('TAK');
 });
 test.describe('R4 wolne tworzenie PDF', () => {
   const slow = (page: Page) => page.route('**/z15-*.pdf', async (r) => { await new Promise((f) => setTimeout(f, 2500)); await r.continue(); });
@@ -60,7 +60,7 @@ test('R6 przeciąganie paska przewijania nie zamyka okienka', async ({ page }, i
 });
 test('R7 Usuń wszystko w drugiej karcie czyści też wniosek w pierwszej', async ({ page, context }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); const b = await context.newPage(); await b.goto('./#/dane/kopia'); await b.getByRole('button', { name: 'Usuń wszystko' }).click(); await b.getByRole('button', { name: 'Tak, usuń wszystko' }).click();
-  await expect(page.getByRole('heading', { name: /Dziecko chore/ })).toBeVisible(); await expect(page.getByText('Krok 1 z 4')).toBeVisible(); expect(await page.evaluate(() => sessionStorage.getItem('z15.session') ?? '')).not.toContain('2027-01-07');
+  await expect(page.getByRole('heading', { name: /Dziecko chore/ })).toBeVisible(); await expect(page.getByText('Krok 1 z 5')).toBeVisible(); expect(await page.evaluate(() => sessionStorage.getItem('z15.session') ?? '')).not.toContain('2027-01-07');
 });
 test('wniosek poprawiony w innej karcie nie wraca jako obowiązujący', async ({ page, context }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await create(page); const b = await context.newPage(); await b.clock.setFixedTime(new Date('2027-01-07T10:00:00+01:00')); await b.goto('./'); await b.getByRole('button', { name: 'Popraw' }).click(); await create(b);
@@ -78,7 +78,7 @@ test('wniosek z wczoraj dostaje dzisiejszą datę, chyba że ktoś ją wpisał',
   await page.getByLabel('Data wniosku').fill('2027-01-08'); await page.clock.setFixedTime(new Date('2027-01-10T10:00:00+01:00')); await page.reload(); await expect(page.getByLabel('Data wniosku')).toHaveValue('2027-01-08');
 });
 test('bez dziecka: „nie mam małżonka” jest na druku, a wniosek da się poprawić', async ({ page }) => {
-  await open(page); await skipDays(page); await next(page); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await next(page); await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect(await gaps(page)).not.toContain('spouse'); await create(page); await page.getByRole('link', { name: 'Wróć na start' }).click();
+  await open(page); await skipDays(page); await next(page); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await next(page); await next(page); await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect(await gaps(page)).not.toContain('spouse'); await create(page); await page.getByRole('link', { name: 'Wróć na start' }).click();
   await page.getByRole('link', { name: /Utworzone wnioski/ }).click(); await expect(page.getByRole('button', { name: 'Popraw' })).toBeVisible();
 });
 test('orzeczenie zmienione w tym samym wniosku nie udaje różnicy z poprzednim', async ({ page }) => {

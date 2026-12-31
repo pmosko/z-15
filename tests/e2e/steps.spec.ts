@@ -15,13 +15,14 @@ test('H-19 na starcie nie ma pytania o dane osobowe', async ({ page }) => {
 });
 test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await expect(page.getByText('Wybrane dni: 1')).toBeVisible(); await next(page);
-  await expect(page.getByText('Krok 2 z 4')).toBeVisible();
+  await expect(page.getByText('Krok 2 z 5')).toBeVisible();
   await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola]]); await page.getByRole('radio', { name: 'córka', exact: true }).check();
   await answer(page, DISABILITY, 'Nie').check(); await expect(answer(page, /domownik, który/, 'Nie')).not.toBeChecked(); await answer(page, /domownik, który/, 'Nie').check(); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]);
   await expect(answer(page, PARENT, 'Nie')).toBeChecked(); expect(await fits(page)).toBe(true); await next(page);
-  await expect(page.getByText('Krok 3 z 4')).toBeVisible();
+  await expect(page.getByText('Krok 3 z 5')).toBeVisible();
   await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]);
-  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await page.getByRole('radio', { name: 'Tak, Ewa (drugi rodzic)' }).check(); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page);
+  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await page.getByRole('radio', { name: 'Tak, Ewa (drugi rodzic)' }).check(); await expect(card(page, 'Pracodawca')).toHaveCount(0); await next(page);
+  await expect(page.getByText('Krok 4 z 5')).toBeVisible(); expect(await fits(page)).toBe(true); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page);
   await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await expect(createButton(page)).toHaveText('Pobierz PDF');
   const pdf = await create(page);
   expect(pdf.name).toBe('20270107_Z-15_OLA.pdf'); expect(pdf.pages).toBe(5);
@@ -30,10 +31,11 @@ test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
 });
 test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
   await open(page); await skipDays(page); expect((await page.evaluate(() => localStorage.getItem('z15.state')))).toBeNull();
-  await expect(page.locator('.need')).toHaveCount(0); await next(page); await next(page);
+  await expect(page.locator('.need')).toHaveCount(0); await next(page); await next(page); await next(page);
   expect(await gaps(page)).toEqual(['me', 'address', 'payer', 'period', 'child', 'disability', 'household']);
-  await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(card(page, 'Twoje dane').getByText('Uzupełnij teraz albo później, na podglądzie druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
-  await next(page); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
+  for (let i = 0; i < 2; i++) await page.getByRole('link', { name: 'Wstecz' }).click();
+  await expect(card(page, 'Twoje dane').getByText('Uzupełnij teraz albo później, na podglądzie druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
+  await next(page); await next(page); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
 });
 test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await next(page); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');

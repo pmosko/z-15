@@ -13,15 +13,16 @@ import { payerPicker } from './profiles';
 import { hashOf, type Step } from './router';
 import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, unfinished, type Session } from './session';
 
-type Form = 1 | 2 | 3;
-const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse', 'payer', 'payerChange'] };
-const TITLE: Record<Form, string> = { 1: tr('Kiedy zajmujesz się dzieckiem?'), 2: tr('Dziecko'), 3: tr('Ty i pracodawca') };
+type Form = 1 | 2 | 3 | 4;
+const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse'], 4: ['payer', 'payerChange'] };
+const TITLE: Record<Form, string> = { 1: tr('Kiedy zajmujesz się dzieckiem?'), 2: tr('Dziecko'), 3: tr('Twoje dane'), 4: tr('Pracodawca') };
 const LEAD: Record<Form, string> = {
   1: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.'),
   2: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.'),
-  3: tr('Ostatnie dane do druku. Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.'),
+  3: tr('Te dane zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.'),
+  4: tr('Ostatnie dane do druku. Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.'),
 };
-const NEXT: Record<Step, string> = { 1: tr('dni'), 2: tr('dziecko'), 3: tr('Ty i pracodawca'), 4: tr('sprawdzenie druku') };
+const NEXT: Record<Step, string> = { 1: tr('dni'), 2: tr('dziecko'), 3: tr('Twoje dane'), 4: tr('pracodawca'), 5: tr('sprawdzenie druku') };
 
 /** Sesja do pierwszego kroku, gdy żadnej nie ma. */
 export function ensureSession(app: App) {
@@ -71,7 +72,7 @@ export function stepForm(app: App, step: Form): HTMLElement {
       const list = c.warnings.filter((w) => w.field && GROUPS_IN[1].includes(groupOf(w.field).id) && (tried || !isMissing(w, c.answers) && w.code !== 'date-invalid'));
       days.replaceChildren(...counter(c)); days.hidden = !days.firstChild; redraw(told, list, () => list.map((w) => warningItem(w)));
     } else markFields(root, c, tried);
-    go.textContent = tried && noDays() ? tr('Dalej bez dni') : tr('Dalej');
+    go.textContent = tried && noDays() ? tr('Kontynuuj bez dni') : tr('Dalej');
   };
   const back = prevStep(ses.path, step), noDays = () => step === 1 && check(app).warnings.some((w) => w.code === 'period-missing');
   // Bez dat pierwsze kliknięcie tylko o nich przypomina, a drugie przechodzi dalej.

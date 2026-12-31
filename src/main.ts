@@ -12,7 +12,7 @@ import { renderForm } from './ui/form';
 import { renderHelp } from './ui/help';
 import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
-import { hashOf, parseRoute, type Route } from './ui/router';
+import { PRINT, hashOf, parseRoute, type Route } from './ui/router';
 import { STEPS, belongs, freshDate, loadParked, loadSession, ownerNow, ready, saveParked, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
 import { takeLink } from './ui/linkIn';
 import { languageMenu } from './ui/language';
@@ -94,7 +94,7 @@ const app: App = {
 
 function title(r: Route): string {
   if (r.page === 'data') return SECTION_NAMES[r.section];
-  if (r.page === 'step') return r.step === 4 ? tr('Druk') : tr`Krok ${r.step}`;
+  if (r.page === 'step') return r.step === PRINT ? tr('Druk') : tr`Krok ${r.step}`;
   return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Pomoc'), settings: tr('Ustawienia') }[r.page];
 }
 function render(moved: boolean) {
@@ -106,14 +106,15 @@ function render(moved: boolean) {
   // Po utworzeniu PDF sesja żyje tylko do wyjścia z wniosku, żeby kolejny nie nadpisał gotowego.
   if (app.session?.recordId && !app.session.touched && ['home', 'care', 'data'].includes(route.page)) app.setSession(null);
   menu.forEach((a, i) => { if (MENU[i]![2].includes(route.page)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  main.replaceChildren(); main.className = route.page === 'step' && route.step === 4 ? 'wide' : '';
+  main.replaceChildren(); main.className = route.page === 'step' && route.step === PRINT ? 'wide' : '';
   const box = h('div', { className: `page ${route.page}` }); main.append(box);
   if (route.page === 'step') {
     ensureSession(app);
-    if (!STEPS[app.session!.path].includes(route.step)) { route = { page: 'step', step: 1 }; history.replaceState(null, '', hashOf(route)); }
+    // Do wersji 1.4 druk miał numer 4.
+    if (!STEPS[app.session!.path].includes(route.step)) { route = { page: 'step', step: route.step === 4 ? PRINT : 1 }; history.replaceState(null, '', hashOf(route)); }
     keep(freshDate({ ...app.session!, step: route.step }, today()));
     if (route.step !== 1) app.settle();
-    if (route.step === 4) renderForm(box, app); else renderStep(box, app, route.step);
+    if (route.step === PRINT) renderForm(box, app); else renderStep(box, app, route.step);
   } else if (route.page === 'home') { if (ready(store.get())) renderHome(box, app); else renderStart(box, app); }
   else if (route.page === 'sign') renderSign(box, app);
   else if (route.page === 'care') renderCare(box, app);

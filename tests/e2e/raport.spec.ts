@@ -15,7 +15,7 @@ test('H-45 pełny PDF nie ma tej uwagi', async ({ page }) => {
 test('H-46 Dalej bez dni przypomina raz, a potem przechodzi', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await next(page);
   await expect(first(page)).toBeFocused(); await expect(page.locator('.warnings li')).toHaveCount(1); await expect(dialog(page)).toHaveCount(0);
-  const anyway = page.getByRole('button', { name: 'Dalej bez dni' }); await expect(anyway).toBeVisible();
+  const anyway = page.getByRole('button', { name: 'Kontynuuj bez dni' }); await expect(anyway).toBeVisible();
   await first(page).fill('2027-01-07'); await first(page).blur(); await expect(anyway).toHaveCount(0);
   await first(page).fill(''); await page.getByLabel('Ostatni dzień').fill(''); await page.getByLabel('Ostatni dzień').blur(); await anyway.click(); await expect(createButton(page)).toBeVisible();
 });
@@ -27,8 +27,8 @@ test('H-47 domownik: puste za pierwszym razem, potem ostatnia odpowiedź', async
   await toForm(page, '2027-02-04'); await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible();
 });
 test('liczba braków na liście i na przycisku jest ta sama, a druk mówi, który to krok', async ({ page }) => {
-  await open(page); await skipDays(page); await next(page); await next(page);
-  await expect(page.getByText('Krok 4 z 4')).toBeVisible(); const n = await page.locator('.side .todo li').count(); expect(n).toBeGreaterThan(3);
+  await open(page); await skipDays(page); await next(page); await next(page); await next(page);
+  await expect(page.getByText('Krok 5 z 5')).toBeVisible(); const n = await page.locator('.side .todo li').count(); expect(n).toBeGreaterThan(3);
   await expect(createButton(page)).toHaveText(`Pobierz mimo ostrzeżeń: ${n}`);
 });
 test('licznik pokazuje ten wniosek osobno, a historia odmienia dni', async ({ page }) => {
@@ -38,4 +38,7 @@ test('licznik pokazuje ten wniosek osobno, a historia odmienia dni', async ({ pa
 test('H-48 stopka ma link do zgłoszenia, a start prowadzi do odpowiedzi o danych', async ({ page }) => {
   await open(page); await expect(page.locator('footer').getByRole('link', { name: 'Zgłoś błąd' })).toHaveAttribute('href', /^https:\/\/docs\.google\.com\/forms\/.*=v[\d.]+%2C%20%23%2F%2C%20pl$/);
   await page.getByRole('link', { name: 'Co dzieje się z danymi' }).click(); await expect(page).toHaveURL(/#\/pomoc\/gdzie-dane$/); await expect(page.locator('footer').getByRole('link', { name: 'Zgłoś błąd' })).toHaveAttribute('href', /%2Fpomoc%2Fgdzie-dane%2C%20pl$/);
+});
+test('H-50 adres druku sprzed wersji 1.5 prowadzi do druku', async ({ page }) => {
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.evaluate(() => { location.hash = '#/wniosek/4'; }); await expect(page).toHaveURL(/#\/wniosek\/5$/); await expect(createButton(page)).toBeVisible();
 });
