@@ -22,6 +22,7 @@ test('H-53 dni ponad limit: suma, kreska, skutek i osobne limity', async ({ page
   const [mark, bar] = [await box.locator('.mark-limit').boundingBox(), await box.locator('.bar').boundingBox()]; expect((mark!.x - bar!.x) / bar!.width).toBeCloseTo(0.75, 1);
   await box.getByRole('button', { name: /^Dlaczego\?/ }).click(); await expect(page.getByRole('dialog')).toContainText('Co, jeśli przekroczę limit dni?');
 });
+test('H-53 jeden dzień ponad limit: podpis kreski mieści się na telefonie', async ({ page }) => { await page.setViewportSize({ width: 320, height: 700 }); await open(page, baseState({ manual: [manual({ days: { a: 61, b: 0, c: 0 } })] })); expect(await fits(page)).toBe(true); const [m, b] = [(await page.locator('.mark-limit').boundingBox())!, (await page.locator('.bar').boundingBox())!]; expect(m.x + m.width).toBeLessThanOrEqual(b.x + b.width + 1); await expect(page.locator('.page.home .days')).toContainText('1 dzień ponad limit'); });
 test('H-53 w limicie nie ma ostrzeżenia', async ({ page }) => { await open(page, baseState({ applications: [record({})] })); const box = page.locator('.page.home .days'); await expect(box.locator('.left')).toHaveText('zostało 59 z 60'); await expect(box.locator('.mark-limit, .note, .row-limits')).toHaveCount(0); });
 test('H-52 druk na wąskim telefonie: jeden rząd stron, informacja ZUS pod drukiem', async ({ page }) => {
   for (const width of [320, 360, 390]) {

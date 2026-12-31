@@ -52,7 +52,7 @@ const PEOPLE = [['me', tr('Ty')], ['parent', tr('drugi rodzic')], ['other', tr('
 export function daysBar(s: State, year: number, ceiling: number, now = 0): HTMLElement {
   // Ponad limitem pasek pokazuje wszystkie dni, a kreska miejsce limitu.
   const u = usage(s, year), all = Math.max(ceiling, u.all.total + now), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${(n / all) * 100}%`; return el; };
-  const mark = all > ceiling ? h('span', { className: 'mark-limit', 'aria-hidden': 'true' }, tr`limit ${ceiling}`) : null;
+  const mark = all > ceiling ? h('span', { className: ceiling / all > .8 ? 'mark-limit flip' : 'mark-limit', 'aria-hidden': 'true' }, tr`limit ${ceiling}`) : null;
   if (mark) mark.style.left = `${(ceiling / all) * 100}%`;
   const bar = h('div', { className: 'bar', role: 'img', 'aria-label': tr`Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
   return mark ? h('div', { className: 'bar-over' }, bar, mark) : bar;
