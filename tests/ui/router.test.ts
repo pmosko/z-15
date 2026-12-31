@@ -5,3 +5,7 @@ test('adres tam i z powrotem', () => { for (const r of all) expect(parseRoute(ha
 test('adresy z projektu', () => expect(all.map(hashOf)).toEqual(['#/', '#/podpis', '#/dni', '#/pomoc', '#/ustawienia', '#/wniosek/1', '#/wniosek/2', '#/wniosek/3', '#/wniosek/4', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/osoby', '#/dane/kopia']));
 test('dawny adres wyglądu', () => expect(parseRoute('#/dane/wyglad')).toEqual({ page: 'settings' }));
 test('nieznany adres otwiera start', () => { for (const h of ['', '#', '#/x', '#/wniosek/9', '#/dane/zle', '#/dane/constructor']) expect(parseRoute(h), h).toEqual({ page: 'home' }); });
+test('H-43 adres pytania w pomocy', () => {
+  expect(parseRoute('#/pomoc/zamkniete-przedszkole')).toEqual({ page: 'help', entry: 'zamkniete-przedszkole' }); expect(hashOf({ page: 'help', entry: 'zamkniete-przedszkole' })).toBe('#/pomoc/zamkniete-przedszkole');
+  for (const bad of ['#/pomoc/', '#/pomoc/<b>', '#/pomoc/A1']) expect(parseRoute(bad)).toEqual({ page: 'help' });
+});

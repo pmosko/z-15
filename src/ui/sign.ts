@@ -20,7 +20,7 @@ export const MOBYWATEL = 'https://podpis.mobywatel.gov.pl';
 const steps = (...items: (string | Node)[][]) => h('ol', {}, ...items.map((i) => h('li', {}, ...i)));
 
 export const signing = () => h('div', { className: 'two' },
-  h('section', { className: 'card', 'aria-labelledby': 'paper' }, h('h2', { id: 'paper' }, tr('Na papierze')), steps([tr('Wydrukuj wszystkie 5 stron.')], [tr('Podpisz się na stronie 5, na linii za miejscowością. Jeśli jej tam nie ma, dopisz ją odręcznie.')], [tr('Zeskanuj wszystkie strony i wyślij pracodawcy albo oddaj oryginał.')])),
+  h('section', { className: 'card', 'aria-labelledby': 'paper' }, h('h2', { id: 'paper' }, tr('Na papierze')), steps([tr('Wydrukuj wszystkie 5 stron.')], [tr('Podpisz się na stronie 5, na linii za miejscowością. Jeśli jej tam nie ma, dopisz ją odręcznie.')], [tr('Oddaj oryginał pracodawcy. Skan wystarczy, gdy to on wypłaca zasiłek, czyli zgłasza do ubezpieczenia ponad 20 osób. Gdy wypłaca ZUS, potrzebny jest oryginał.')])),
   h('section', { className: 'card', 'aria-labelledby': 'mob' }, h('h2', { id: 'mob' }, tr('Elektronicznie w mObywatelu')),
     h('p', { className: 'muted' }, tr('Za darmo do 5 plików w miesiącu, w sprawach prywatnych. Potrzebujesz e-dowodu, numeru CAN z jego awersu i telefonu z NFC z aplikacją mObywatel.')),
     steps([tr('Na komputerze otwórz '), outside('podpis.mobywatel.gov.pl', MOBYWATEL), tr(' albo w telefonie: Usługi, Sprawy urzędowe, Podpis kwalifikowany.')], [tr('Wybierz pobrany PDF i dostawcę podpisu.')], [tr('Potwierdź w telefonie: kod QR, kod CAN i przyłożenie e-dowodu.')], [tr('Pobierz podpisany plik i wyślij go pracodawcy bez drukowania.')]),
