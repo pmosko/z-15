@@ -52,4 +52,5 @@ footer { color: var(--muted); font-size: .9rem; padding-block: 1.5rem 2rem; disp
 .gear svg { display: none; width: 1.35rem; height: 1.35rem; }
 @media (max-width: 719.98px) { .split { grid-template-columns: minmax(0, 1fr); } .sections { display: flex; flex-wrap: wrap; } .sections a { padding-inline: .7rem; background: none; border: 1px solid var(--line); }
   .bar-in { gap: .25rem; } .brand { flex: 1; font-size: 1.1rem; white-space: nowrap; } .tools { gap: .35rem; } .tools select { padding-inline: .3rem; } .theme button { width: 2.2rem; } .menu { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; } .menu a { padding-inline: .25rem; font-size: .92rem; white-space: nowrap; } .menu .gear { padding-inline: .3rem; } .menu a[aria-current] { padding-inline: .4rem; } .gear span { display: none; } .gear svg { display: block; } }
+@media (max-width: 719.98px) { :lang(uk) .menu a { font-size: .86rem; } }
 @media (prefers-reduced-motion: no-preference) { .toast { transition: translate .2s; } }

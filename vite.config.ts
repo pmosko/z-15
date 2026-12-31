@@ -11,5 +11,9 @@ export default defineConfig({
     registerType: 'prompt', injectRegister: false,
     workbox: { globPatterns: ['**/*.{html,js,css,svg,json,pdf,ttf,woff2}'], navigateFallbackDenylist: [/\/(poradnik|en|uk)(\/|$)/], globIgnores: ['**/[6-9]-*.svg'], maximumFileSizeToCacheInBytes: 4_000_000 },
     manifest: { name: 'Z-15 w minutę', short_name: 'Z-15', description: 'Wniosek o zasiłek opiekuńczy na dziecko', lang: 'pl', start_url: './', scope: './', display: 'standalone', background_color: '#eceff4', theme_color: '#1d3fae', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] },
-  })],
+  }), {
+    // Poradnik to zwykłe strony, a manifest aplikacji leży piętro wyżej.
+    name: 'poradnik-bez-manifestu', enforce: 'post',
+    transformIndexHtml: { order: 'post', handler: (html, { path }) => (path === '/index.html' ? html : html.replace(/<link rel="manifest"[^>]*>/, '')) },
+  }],
 });

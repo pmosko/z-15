@@ -24,7 +24,7 @@ const words: Dictionary = {
   'Start': 'Головна',
   'Dni opieki': 'Дні догляду',
   'Dane': 'Дані',
-  'Jak to działa': 'Як це працює',
+  'Jak to działa': 'Як це діє',
   'Ustawienia': 'Налаштування',
   'Porzucić niedokończony wniosek?': 'Відкинути незавершену заяву?',
   'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.': 'Дні та відповіді з неї зникнуть. Ваші дані та створені заяви залишаться.',
