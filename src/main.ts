@@ -18,7 +18,7 @@ import { takeLink } from './ui/linkIn';
 import { languageMenu } from './ui/language';
 import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
-import { VERSION, commitUrl } from './ui/version';
+import { VERSION, releaseUrl } from './ui/version';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
 import { gear } from './ui/icons';
@@ -163,7 +163,7 @@ const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageMenu(), theme))),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), VERSION.date, ' ', outside(VERSION.hash, commitUrl), ' · ', link(tr('Poradnik i częste pytania'), GUIDE)),
+  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.name, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE)),
     h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {

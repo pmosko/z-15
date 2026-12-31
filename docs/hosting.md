@@ -12,7 +12,15 @@ Strona to zwykłe pliki statyczne. Domyślnie stoi na GitHub Pages i nic nie kos
 6. Strona jest pod `https://<konto>.github.io/<repozytorium>/`.
 7. Własna domena (opcjonalnie): **Settings → Pages → Custom domain** i rekord CNAME na `<konto>.github.io`.
 
-Każda zmiana na `main` publikuje się sama, ale tylko po przejściu testów.
+## Wydania
+
+Strona zmienia się tylko z nowym numerem wersji:
+
+1. Podbij `version` w `package.json`: `npm version minor --no-git-tag-version` (nowa funkcja) albo `patch` (same poprawki).
+2. Dopisz na górze `CHANGELOG.md` wpis z tym numerem i datą, językiem użytkownika strony.
+3. Scal do `main`. Po testach GitHub publikuje stronę, zakłada tag i wydanie z opisem z `CHANGELOG.md`.
+
+Zmiana bez nowego numeru przechodzi testy, ale strony nie rusza. Numer bez wpisu zatrzymuje testy. Automaty z punktu 2 same podbijają ostatnią cyfrę i dopisują wpis.
 
 **Prywatność na wspólnym adresie:** przeglądarka trzyma dane osobno dla każdego adresu, a wszystkie strony `<konto>.github.io` mają ten sam. Inny projekt opublikowany z tego samego konta mógłby więc odczytać dane z Z-15. Jeśli publikujesz tam cudzy lub niepewny kod, użyj własnej domeny.
 
@@ -29,7 +37,7 @@ Przepływ **Sprawdzenie druku ZUS, listy banków i rejestrów** działa w każdy
 
 To samo zadanie pobiera z NBP wykaz numerów rozliczeniowych, z którego strona odczytuje nazwę banku po numerze konta.
 
-- **Zmiana w wykazie:** aktualizuje `src/domain/banks.json`, opisuje zmiany w commicie i publikuje stronę, ale dopiero po przejściu testów.
+- **Zmiana w wykazie:** aktualizuje `src/domain/banks.json`, dopisuje wpis do listy zmian i wydaje nową wersję, ale dopiero po przejściu testów.
 - **Coś się nie zgadza** (urwany plik, brak znanych banków, zmiana ponad 10% numerów): niczego nie podmienia i zakłada zgłoszenie w **Issues**.
 - Ręcznie: `node scripts/check-banks.mjs`.
 

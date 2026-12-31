@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-// Data i skrót commitu, nie chwila budowania: ten sam kod daje ten sam wynik.
-const [hash = 'nieznany', date = '1970-01-01'] = (() => { try { return execFileSync('git', ['log', '-1', '--format=%H %cs'], { encoding: 'utf8' }).trim().split(' '); } catch { return []; } })();
+// Data commitu, nie chwila budowania: ten sam kod daje ten sam wynik.
+const date = (() => { try { return execFileSync('git', ['log', '-1', '--format=%cs'], { encoding: 'utf8' }).trim(); } catch { return '1970-01-01'; } })();
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 export default defineConfig({
-  define: { __BUILD__: JSON.stringify({ hash, date, repo: process.env.GITHUB_REPOSITORY ?? 'pmosko/z-15' }) },
+  define: { __BUILD__: JSON.stringify({ version, date, repo: process.env.GITHUB_REPOSITORY ?? 'pmosko/z-15' }) },
   base: './',
   build: { target: 'es2022', rollupOptions: { input: ['index.html', 'poradnik/index.html', 'en/index.html', 'uk/index.html'] }, assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 },
   plugins: [VitePWA({

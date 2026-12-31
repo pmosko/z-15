@@ -4,16 +4,26 @@ on:
   pull_request:
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: 'pages-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'pages-${{ github.ref }}', cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} }
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs: { publish: '${{ steps.version.outputs.publish }}' }
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
+      # Strona zmienia się tylko z nowym numerem wersji, czyli takim, który nie ma jeszcze tagu.
+      - id: version
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" != pull_request ] && [ -z "$(git ls-remote --tags origin "refs/tags/$v")" ]; then
+            echo publish=true >> "$GITHUB_OUTPUT"; echo "Po testach zostanie wydana wersja $v." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo publish=false >> "$GITHUB_OUTPUT"; echo "Bez publikacji: to inna gałąź albo wersja $v jest już wydana." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
@@ -24,11 +34,11 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with: { name: playwright, path: test-results, retention-days: 7 }
-      - if: github.ref == 'refs/heads/main'
+      - if: steps.version.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v5
         with: { path: dist }
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: needs.test.outputs.publish == 'true'
     needs: test
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
@@ -36,3 +46,16 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v5
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          { node scripts/release.mjs notes; echo; echo "Commit: $GITHUB_SHA"; } > notes.md
+          git tag "$v" "$GITHUB_SHA"
+          git push origin "refs/tags/$v"
+          gh release create "$v" --verify-tag --title "$v" --notes-file notes.md

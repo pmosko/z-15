@@ -20,7 +20,8 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: ZUS form checked, no changes' -- public/szablon.json
+          node scripts/release.mjs bump 'Sprawdzono druk Z-15 na stronie ZUS: bez zmian.'
+          git commit -m 'chore: ZUS form checked, no changes' -- public/szablon.json CHANGELOG.md package.json package-lock.json
           git push
           gh workflow run pages.yml
       - if: steps.form.outputs.status != 'same'
@@ -49,7 +50,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           { echo 'chore: lista banków z wykazu NBP'; echo; cat banks-report.md; } > msg.txt
-          git commit -F msg.txt -- src/domain/banks.json
+          node scripts/release.mjs bump 'Nowa lista banków z wykazu NBP.'
+          git commit -F msg.txt -- src/domain/banks.json CHANGELOG.md package.json package-lock.json
           git push
           gh workflow run pages.yml --ref "$REF"
       - if: steps.banks.outputs.status == 'error'
