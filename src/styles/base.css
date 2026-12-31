@@ -7,10 +7,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 Figtr
 main.wide, main.wide ~ footer, #app:has(main.wide) .bar-in { max-width: 84rem; } .nowrap { white-space: nowrap; }
 .bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 2rem; padding-block: .6rem; }
 .brand { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.25rem; font-weight: 700; color: var(--ink); text-decoration: none; }
-nav[aria-label="Główna"] { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1; }
+.menu { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1; }
 nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .85rem; border-radius: .5rem; color: var(--ink); text-decoration: none; font-weight: 500; }
 nav a:hover { background: var(--soft); }
-nav[aria-label="Główna"] a[aria-current] { background: var(--strong); color: var(--on-strong); font-weight: 600; }
+.menu a[aria-current] { background: var(--strong); color: var(--on-strong); font-weight: 600; }
 .theme { display: flex; border: 1px solid var(--edge); border-radius: .6rem; padding: 2px; } .theme button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: .45rem; background: none; color: var(--muted); cursor: pointer; } .theme button:hover { background: var(--soft); color: var(--ink); } .theme button[aria-pressed=true] { background: var(--strong); color: var(--on-strong); } .theme svg { width: 1.3rem; height: 1.3rem; }
 main { flex: 1; padding-block: clamp(1.25rem, 3vw, 2.25rem); outline: none; }
 .page { display: grid; gap: 1.5rem; } .page > *, .stack > *, .form > *, .split > * { min-width: 0; }
@@ -51,5 +51,5 @@ footer { color: var(--muted); font-size: .9rem; padding-block: 1.5rem 2rem; disp
 .tools { display: flex; gap: .5rem; align-items: center; } .tools select { width: auto; min-height: 2.75rem; padding: .3rem .5rem; font-weight: 600; }
 .gear svg { display: none; width: 1.35rem; height: 1.35rem; }
 @media (max-width: 719.98px) { .split { grid-template-columns: minmax(0, 1fr); } .sections { display: flex; flex-wrap: wrap; } .sections a { padding-inline: .7rem; background: none; border: 1px solid var(--line); }
-  .bar-in { gap: .25rem; } .brand { flex: 1; } nav[aria-label="Główna"] { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; } nav[aria-label="Główna"] a { padding-inline: .5rem; font-size: .95rem; } nav[aria-label="Główna"] .gear { padding-inline: .7rem; } .gear span { display: none; } .gear svg { display: block; } }
+  .bar-in { gap: .25rem; } .brand { flex: 1; font-size: 1.1rem; white-space: nowrap; } .tools { gap: .35rem; } .tools select { padding-inline: .3rem; } .theme button { width: 2.2rem; } .menu { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; } .menu a { padding-inline: .25rem; font-size: .92rem; white-space: nowrap; } .menu .gear { padding-inline: .3rem; } .menu a[aria-current] { padding-inline: .4rem; } .gear span { display: none; } .gear svg { display: block; } }
 @media (prefers-reduced-motion: no-preference) { .toast { transition: translate .2s; } }

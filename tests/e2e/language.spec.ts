@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { baseState, child, manual, period, record } from '../helpers/state';
-import { at, createButton, open, pdfFrom, stored } from './helpers';
+import { at, createButton, fits, open, pdfFrom, stored } from './helpers';
 
 const full = () => baseState({ children: [child({ lastDisabilityAnswer: null, relationship: '' })], applicant: { ...baseState().applicant, spouseId: null }, applications: [record({ periods: [period('2027-01-04')] }, { id: 'a1' })], manual: [manual({ days: { a: 2, b: 0, c: 0 } })] });
 /** Polskie teksty poza drukiem i danymi osób zdradzają brak tłumaczenia. */
@@ -8,13 +8,13 @@ const polish = (page: Page) => page.evaluate(() => {
   const out: string[] = [], walk = document.createTreeWalker(document.getElementById('app')!, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) { const n = walk.currentNode, el = n.parentElement!; if (el.closest('[lang=pl]')) continue; out.push(n.textContent!); }
   for (const e of document.querySelectorAll('[aria-label]')) if (!e.closest('[lang=pl]')) out.push(e.getAttribute('aria-label')!);
-  return out.filter((t) => /[ąęłśżźćń]|\b(nie|dziecko|wniosek|dni|oraz|albo|jest)\b/i.test(t.replace(/\(NIE\)|płatnik składek|zasiłek opiekuńczy|Usługi|urzędowe/g, '')));
+  return out.filter((t) => / z /.test(` ${t} `) || /[ąęłśżźćń]|\b(nie|dziecko|wniosek|dni|pracodawcy|strona|oraz|albo|jest)\b/i.test(t.replace(/\(NIE\)|płatnik składek|zasiłek opiekuńczy|Usługi|urzędowe/g, '')));
 });
 for (const [lang, words] of [['en', { days: 'First day', next: 'Next', title: "Who is today's application for?", ready: 'The PDF is ready. Now sign it' }], ['uk', { days: 'Перший день', next: 'Далі', title: 'На кого сьогодні заява?', ready: 'PDF готовий. Тепер підпис' }]] as const) {
   test.describe(lang, () => {
     test.use({ locale: lang === 'en' ? 'en-GB' : 'uk-UA' });
     test(`H-38 ${lang}: cały interfejs, a PDF po polsku`, async ({ page }) => {
-      await open(page, full()); await expect(page.locator('html')).toHaveAttribute('lang', lang); await expect(page.getByRole('heading', { name: words.title })).toBeVisible(); expect(await polish(page)).toEqual([]);
+      await open(page, full()); await expect(page.locator('html')).toHaveAttribute('lang', lang); await expect(page.getByRole('heading', { name: words.title })).toBeVisible(); expect(await polish(page)).toEqual([]); const bar = (await page.locator('#app > header').boundingBox())!; expect(bar.height).toBeLessThan(bar.width > 700 ? 80 : 135); expect(await fits(page)).toBe(true);
       for (const h of ['#/dni', '#/pomoc', '#/ustawienia', '#/dane/ty', '#/dane/dzieci', '#/dane/pracodawca', '#/dane/osoby', '#/dane/kopia']) { await at(page, h); await expect(page.locator('h1')).toBeVisible(); expect(await polish(page), h).toEqual([]); }
       await at(page, '#/'); await page.getByRole('button', { name: /^Ola/ }).click(); await page.getByLabel(words.days).fill('2027-01-07'); expect(await polish(page)).toEqual([]); await page.getByRole('button', { name: words.next, exact: true }).click(); await expect(createButton2(page)).toBeVisible(); expect(await polish(page)).toEqual([]);
       const wait = page.waitForEvent('download'); await createButton2(page).click(); const pdf = await pdfFrom(await wait); expect(pdf.text).toContain('Wniosek o zasiłek'); expect(pdf.name).toBe('20270107_Z-15_OLA.pdf'); await expect(page.getByRole('heading', { name: words.ready })).toBeVisible(); expect(await polish(page)).toEqual([]);

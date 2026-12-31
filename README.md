@@ -1,20 +1,42 @@
 # Z-15 w minutę
 
-Strona, która wypełnia druk ZUS Z-15 (wniosek o zasiłek opiekuńczy) na dziecko z zapamiętanych danych. Wybierasz dziecko i dni, sprawdzasz druk na ekranie, pobierasz PDF.
+Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15** (wniosek o zasiłek opiekuńczy) na dziecko. Za pierwszym razem odpowiadasz na kilka pytań, potem podajesz już tylko dni.
 
-**Strona: <https://pmosko.github.io/z-15/>**
+### [Otwórz stronę](https://pmosko.github.io/z-15/) · [Poradnik](https://pmosko.github.io/z-15/poradnik/) · [English](https://pmosko.github.io/z-15/en/) · [Українська](https://pmosko.github.io/z-15/uk/)
 
-- **Prywatnie:** dane zostają w przeglądarce. Nie ma analityki ani konta. Wyjątek: szukanie firmy (po kliknięciu) i podpowiedzi adresów (po włączeniu) pytają publiczne rejestry, wysyłając tylko wpisany tekst.
-- **Klikany druk:** widzisz gotowy wniosek i zmieniasz każde pole wprost na nim.
-- **Licznik dni:** pilnuje rocznego limitu rodziny i podpowiada, czy drugi rodzic brał zasiłek w tym roku.
-- **Ostrzeżenia zamiast blokad:** podpowiada, co może być nie tak, ale PDF zawsze powstaje.
-- **Przenoszenie:** zaszyfrowany plik na telefon lub drugi komputer.
+![Pulpit: wybór osoby i dziecka, licznik dni i ostatnie wnioski](docs/obrazy/start.png)
 
-Nieoficjalne narzędzie, niezwiązane z ZUS. Nie jest poradą prawną: sprawdź wniosek przed podpisaniem.
+## Co umie
 
-**Czego jeszcze nie umie:** opieka nad kimś innym niż dziecko.
+- **Klikany druk.** Widzisz gotowy wniosek i zmieniasz każde pole wprost na nim.
+- **Oboje rodzice.** Dwa profile ze wspólnymi dziećmi i dniami. Wniosek jednego rodzica sam pojawia się na druku drugiego.
+- **Licznik dni.** Pilnuje rocznego limitu rodziny, także gdy pracujesz u dwóch pracodawców.
+- **Podpowiedzi.** Nazwa i NIP pracodawcy, ulica, kod pocztowy, nazwa banku, płeć i data z numeru PESEL.
+- **Ostrzeżenia zamiast blokad.** Mówi, co może być nie tak, ale PDF zawsze powstaje.
+- **Trzy języki.** Polski, angielski i ukraiński. Druk zostaje po polsku.
+- **Offline i na telefonie.** Po pierwszym otwarciu działa bez internetu.
+
+![Druk z otwartym okienkiem edycji dziecka](docs/obrazy/druk.png)
+
+| Polski | English | Українська |
+|---|---|---|
+| ![Ekran na telefonie po polsku](docs/obrazy/telefon-pl.png) | ![Ekran na telefonie po angielsku](docs/obrazy/telefon-en.png) | ![Ekran na telefonie po ukraińsku](docs/obrazy/telefon-uk.png) |
+
+Na zrzutach są zmyślone osoby i numery.
+
+## Gdzie są moje dane
+
+W Twojej przeglądarce. Nie ma konta, serwera ani analityki. Na telefon albo do drugiego rodzica przeniesiesz je zaszyfrowanym plikiem.
+
+Są dwa wyjątki i oba zależą od Ciebie: szukanie firmy (po kliknięciu „Szukaj”) i podpowiedzi adresów (po włączeniu) pytają publiczne rejestry, wysyłając tylko wpisany tekst.
+
+## Czego nie robi
+
+Nie wysyła wniosku do ZUS ani do pracodawcy i nie obsługuje opieki nad kimś innym niż dziecko. To nieoficjalne narzędzie, niezwiązane z ZUS, i nie jest poradą prawną. Sprawdź wniosek przed podpisaniem.
 
 ## Praca z kodem
+
+TypeScript bez frameworka, Vite, pdf-lib. Potrzebny Node 22.
 
 ```
 npm ci
@@ -22,6 +44,12 @@ npm run dev      # podgląd
 npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 ```
 
-Opis: [projekt](docs/superpowers/specs/2026-12-30-z15-generator-design.md) · [scenariusze](docs/scenariusze.md) · [hosting](docs/hosting.md) · [testy ręczne](docs/testy-reczne.md)
+- [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md)
+- [Scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
+- [Hosting](docs/hosting.md)
+
+**Tłumaczenia** są w `src/i18n/en.ts` i `src/i18n/uk.ts`. Kluczem jest polski tekst, a test wskaże brakujące. Poprawki od osób, dla których to pierwszy język, są mile widziane.
+
+Raz w tygodniu automat sprawdza, czy ZUS nie zmienił druku, odświeża listę banków i pyta rejestry firm, czy odpowiadają jak dotąd.
 
 Czcionki Liberation Sans i Figtree: licencja OFL (`src/assets/OFL.txt`, `src/assets/figtree/OFL.txt`). Druk Z-15 pochodzi ze strony ZUS.

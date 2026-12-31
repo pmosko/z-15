@@ -21,7 +21,7 @@ export const payerView: FieldView = (c) => {
   const draw = () => {
     const value = payerNow(c)[kind], key = `payer.${kind}`, commit = (v: string) => edit({ [kind]: v });
     box.replaceChildren(kind === 'document' ? textField(tr('Rodzaj, seria i numer dokumentu'), value, commit, { key })
-      : numberField(`${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, value, { nip: [3, 3, 2, 2], regon: [14], pesel: [11] }[kind], commit, { key, judge: { nip: judgeNip, regon: judgeRegon, pesel: judgePesel }[kind], hint: kind === 'nip' ? tr('Jest na umowie i na pasku wypłaty') : undefined }));
+      : numberField(tr`${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, value, { nip: [3, 3, 2, 2], regon: [14], pesel: [11] }[kind], commit, { key, judge: { nip: judgeNip, regon: judgeRegon, pesel: judgePesel }[kind], hint: kind === 'nip' ? tr('Jest na umowie i na pasku wypłaty') : undefined }));
   };
   draw();
   const name = textField(tr('Nazwa pracodawcy'), p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: tr('Pełna nazwa firmy albo imię i nazwisko') });

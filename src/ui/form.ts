@@ -128,7 +128,7 @@ export function renderForm(root: HTMLElement, app: App) {
   }
   function show(n: number) {
     page = n; image.src = PAGES[n - 1]!;
-    tabs.forEach((t, i) => { t.setAttribute('aria-label', `Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    tabs.forEach((t, i) => { t.setAttribute('aria-label', tr`Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     const extra = n > FORM; count.textContent = where.textContent = extra ? tr`Informacja, strona ${n}` : tr`Strona ${n} z 5`; about.hidden = !extra; image.alt = extra ? tr`Strona ${n} druku: informacja ZUS. Tekst do odczytania jest w pliku PDF.` : '';
     before.hidden = n === 1; after.textContent = n === FORM ? tr('Przejdź do pobrania') : n === PAGES.length ? tr('Wróć do wniosku') : tr`Strona ${n + 1} →`; before.textContent = tr`← Strona ${n - 1}`; drawPage();
   }

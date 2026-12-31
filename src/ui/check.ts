@@ -59,6 +59,6 @@ export function counter({ s, d }: Checked): HTMLElement[] {
   if (!birth) return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
   const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
   return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) =>
-    h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year}`), h('span', { className: 'total' }, `${y.after} z ${y.ceiling}`),
+    h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year}`), h('span', { className: 'total' }, tr`${y.after} z ${y.ceiling}`),
       daysBar(s, y.year, y.ceiling, Math.max(0, y.after - usage(s, y.year).all.total)), legend(s, y.year)));
 }

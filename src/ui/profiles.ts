@@ -48,7 +48,7 @@ export function profilesSection(app: App): HTMLElement[] {
 export function familyList(app: App): HTMLElement | null {
   const s = app.store.get(), list = familyRecords(s).sort((a, b) => b.record.createdAt.localeCompare(a.record.createdAt));
   if (!s.profiles?.length) return null;
-  return h('section', { className: 'card', 'aria-label': tr('Wnioski rodziny') }, h('h2', {}, tr('Wnioski innych osób')), list.length ? h('ul', { className: 'entries' }, ...list.map(({ personId, record }) => h('li', {}, h('div', {}, h('strong', {}, nameOf(s, personId)), h('span', {}, record.childName), h('span', {}, describePeriods(record.draft)), h('span', { className: 'muted' }, `z ${formatPl(record.draft.date)}`)),
+  return h('section', { className: 'card', 'aria-label': tr('Wnioski rodziny') }, h('h2', {}, tr('Wnioski innych osób')), list.length ? h('ul', { className: 'entries' }, ...list.map(({ personId, record }) => h('li', {}, h('div', {}, h('strong', {}, nameOf(s, personId)), h('span', {}, record.childName), h('span', {}, describePeriods(record.draft)), h('span', { className: 'muted' }, tr`z ${formatPl(record.draft.date)}`)),
     h('div', { className: 'actions' }, button(tr('Przełącz'), () => void changePerson(app, personId), 'btn quiet'))))) : h('p', { className: 'muted' }, tr('Na razie nikt inny nie ma tu wniosku.')));
 }
 

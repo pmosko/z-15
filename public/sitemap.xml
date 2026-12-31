@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://pmosko.github.io/z-15/</loc></url>
+  <url>
+    <loc>https://pmosko.github.io/z-15/poradnik/</loc>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://pmosko.github.io/z-15/poradnik/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pmosko.github.io/z-15/en/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://pmosko.github.io/z-15/uk/"/>
+  </url>
+  <url>
+    <loc>https://pmosko.github.io/z-15/en/</loc>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://pmosko.github.io/z-15/poradnik/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pmosko.github.io/z-15/en/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://pmosko.github.io/z-15/uk/"/>
+  </url>
+  <url>
+    <loc>https://pmosko.github.io/z-15/uk/</loc>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://pmosko.github.io/z-15/poradnik/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pmosko.github.io/z-15/en/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://pmosko.github.io/z-15/uk/"/>
+  </url>
+</urlset>
