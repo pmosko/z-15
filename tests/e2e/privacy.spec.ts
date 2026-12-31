@@ -20,7 +20,8 @@ test('H-10 po pierwszym otwarciu działa bez internetu', async ({ page, context,
   await open(page, baseState());
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(async () => { const n = await caches.keys(); const k = (await Promise.all(n.map(async (c) => (await (await caches.open(c)).keys()).map((r) => r.url)))).flat(); return ['.pdf', '.ttf', '.woff2', '/1-', '/2-', '/3-', '/4-', '/5-', 'fill', 'index.html'].every((x) => k.some((u) => u.includes(x))); }), { timeout: 20_000 }).toBe(true);
-  await context.setOffline(true); await page.reload();
+  // W Firefoksie przechwytywanie zapytań przez Playwright omija pamięć offline strony.
+  await context.unrouteAll(); await context.setOffline(true); await page.reload();
   await toForm(page, '2027-01-07'); expect(await page.locator('.sheet img').evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0); expect((await create(page)).pages).toBe(5);
   expect((await stored(page)).applications).toHaveLength(1);
 });
