@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { daysBetween, formatPl } from './domain/dates';
 import { openStore } from './store/store';
 import { samePerson } from './store/transfer';
@@ -13,6 +14,7 @@ import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
 import { hashOf, parseRoute, type Route } from './ui/router';
 import { STEPS, freshDate, loadSession, ready, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
+import { languageSelect } from './ui/language';
 import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
 import { VERSION, commitUrl } from './ui/version';
@@ -29,14 +31,14 @@ let route: Route = parseRoute(location.hash), toastTimer = 0;
 const keep = (s: Session | null) => { app.session = s && sync(store.get(), s); saveSession(tabStorage, app.session); };
 const emit = () => [...listeners].forEach((f) => f());
 
-const MENU: [string, Route, Route['page'][]][] = [['Start', { page: 'home' }, ['home', 'step', 'sign']], ['Dni opieki', { page: 'care' }, ['care']], ['Dane', { page: 'data', section: 'ty' }, ['data']], ['Jak to działa', { page: 'help' }, ['help']], ['Ustawienia', { page: 'settings' }, ['settings']]];
+const MENU: [string, Route, Route['page'][]][] = [[tr('Start'), { page: 'home' }, ['home', 'step', 'sign']], [tr('Dni opieki'), { page: 'care' }, ['care']], [tr('Dane'), { page: 'data', section: 'ty' }, ['data']], [tr('Jak to działa'), { page: 'help' }, ['help']], [tr('Ustawienia'), { page: 'settings' }, ['settings']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
 // Na telefonie pięć napisów nie mieści się w jednej linii, więc ustawienia mają tam samą ikonę.
-menu.at(-1)!.replaceChildren(h('span', {}, 'Ustawienia'), gear()); menu.at(-1)!.setAttribute('aria-label', 'Ustawienia'); menu.at(-1)!.className = 'gear';
+menu.at(-1)!.replaceChildren(h('span', {}, tr('Ustawienia')), gear()); menu.at(-1)!.setAttribute('aria-label', 'Ustawienia'); menu.at(-1)!.className = 'gear';
 const theme = themeSwitch(() => { if (route.page === 'settings') app.refresh(); });
 
-const LEAVE = ['Porzucić niedokończony wniosek?', 'Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.'] as const;
-const KEEP: [string, boolean][] = [['Wróć do niedokończonego', false], ['Porzuć i zacznij nowy', true]];
+const LEAVE = [tr('Porzucić niedokończony wniosek?'), tr('Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.')] as const;
+const KEEP: [string, boolean][] = [[tr('Wróć do niedokończonego'), false], [tr('Porzuć i zacznij nowy'), true]];
 const app: App = {
   store, session: loadSession(tabStorage),
   go(r) { const to = hashOf(r); if (location.hash === to) render(true); else location.hash = to; },
@@ -44,8 +46,8 @@ const app: App = {
   notify(text) { toast.textContent = text; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toast.classList.remove('on'), 7000); },
   save(fn) {
     const r = store.update(fn);
-    if (r === 'conflict') { app.refresh(); app.notify('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.'); return false; }
-    if (r === 'memory-only') app.notify('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.');
+    if (r === 'conflict') { app.refresh(); app.notify(tr('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.')); return false; }
+    if (r === 'memory-only') app.notify(tr('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.'));
     if (app.session) keep(app.session);
     emit();
     return true;
@@ -56,7 +58,7 @@ const app: App = {
     if (!app.session) return false;
     const { session, split } = settle(store.get(), app.session, today());
     keep(session);
-    if (split) app.notify('To zupełnie inne dni niż w pobranym PDF, więc to nowy wniosek. Poprzedni zostaje bez zmian. Sprawdź odpowiedzi.');
+    if (split) app.notify(tr('To zupełnie inne dni niż w pobranym PDF, więc to nowy wniosek. Poprzedni zostaje bez zmian. Sprawdź odpowiedzi.'));
     return split;
   },
   async abandon() {
@@ -64,7 +66,7 @@ const app: App = {
   },
   restart() {
     const s = store.get(), wipe = app.session?.path === 'first' && !s.applications.length && !s.manual.length && (s.children.length > 0 || s.parents.length > 0 || s.applicant.firstName + s.applicant.lastName !== '');
-    void (unfinished(app.session) ? ask<boolean | 'all'>(...LEAVE, wipe ? [...KEEP, ['Wyczyść też wpisane dane', 'all']] : KEEP) : Promise.resolve(true)).then((r) => {
+    void (unfinished(app.session) ? ask<boolean | 'all'>(...LEAVE, wipe ? [...KEEP, [tr('Wyczyść też wpisane dane'), 'all']] : KEEP) : Promise.resolve(true)).then((r) => {
       if (!r) return;
       if (r === 'all') store.clear();
       app.setSession(null); app.go({ page: 'home' });
@@ -76,8 +78,8 @@ const app: App = {
 
 function title(r: Route): string {
   if (r.page === 'data') return SECTION_NAMES[r.section];
-  if (r.page === 'step') return r.step === 4 ? 'Druk' : `Krok ${r.step}`;
-  return { home: '', sign: 'Podpis', care: 'Dni opieki', help: 'Jak to działa', settings: 'Ustawienia' }[r.page];
+  if (r.page === 'step') return r.step === 4 ? tr('Druk') : tr`Krok ${r.step}`;
+  return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Jak to działa'), settings: tr('Ustawienia') }[r.page];
 }
 function render(moved: boolean) {
   listeners.clear(); closeDialogs();
@@ -100,7 +102,7 @@ function render(moved: boolean) {
   else if (route.page === 'data') renderData(box, app, route.section);
   else if (route.page === 'settings') renderSettings(box);
   else renderHelp(box);
-  document.title = [title(route), 'Z-15 w minutę'].filter(Boolean).join(' · ');
+  document.title = [title(route), tr('Z-15 w minutę')].filter(Boolean).join(' · ');
   backup(); trouble();
   if (moved) { scrollTo(0, 0); const top = main.querySelector('h1'); if (top) { top.tabIndex = -1; top.focus({ preventScroll: true }); } }
 }
@@ -110,14 +112,14 @@ function backup() {
   try { last = localStorage.getItem(LAST_EXPORT); } catch { /* pamięć zablokowana */ }
   const due = store.get().applications.length > 0 && (!last || daysBetween(last, today()) > 30);
   reminder.hidden = !due || route.page !== 'home';
-  reminder.replaceChildren(last ? 'Ostatnia kopia danych ma ponad 30 dni. ' : 'Nie masz jeszcze kopii danych. ', link('Zrób kopię', '#/dane/kopia'));
+  reminder.replaceChildren(last ? tr('Ostatnia kopia danych ma ponad 30 dni. ') : tr('Nie masz jeszcze kopii danych. '), link(tr('Zrób kopię'), '#/dane/kopia'));
 }
 const alarm = h('p', { className: 'note', role: 'alert', hidden: true });
 function trouble() {
   const p = store.problem();
   alarm.hidden = !p;
-  if (p) alarm.replaceChildren(p.kind === 'newer' ? 'Dane w tej przeglądarce są z nowszej wersji aplikacji. Odśwież stronę. Do tego czasu nic nie zapisuję, żeby ich nie zepsuć. ' : 'Nie udało się odczytać zapisanych danych. Pobierz ich kopię, zanim wpiszesz nowe. ',
-    button('Pobierz kopię', () => download(p.raw, 'z15-kopia-nieczytelnych-danych.txt', 'text/plain'), 'btn quiet'));
+  if (p) alarm.replaceChildren(p.kind === 'newer' ? tr('Dane w tej przeglądarce są z nowszej wersji aplikacji. Odśwież stronę. Do tego czasu nic nie zapisuję, żeby ich nie zepsuć. ') : tr('Nie udało się odczytać zapisanych danych. Pobierz ich kopię, zanim wpiszesz nowe. '),
+    button(tr('Pobierz kopię'), () => download(p.raw, 'z15-kopia-nieczytelnych-danych.txt', 'text/plain'), 'btn quiet'));
 }
 
 /** Strona działa z pamięci przeglądarki, więc bez tej informacji nikt nie wiedziałby, że jest nowsza. */
@@ -131,7 +133,7 @@ async function watchUpdates() {
     if (!reg.waiting || !sw.controller) return;
     // Zanim ktoś czegokolwiek dotknie, nowa wersja może wejść sama. Potem tylko pytamy.
     if (!used) { load(); return; }
-    update.replaceChildren('Jest nowa wersja strony. Wpisane dane i zaczęty wniosek zostaną. ', button('Wczytaj', load));
+    update.replaceChildren(tr('Jest nowa wersja strony. Wpisane dane i zaczęty wniosek zostaną. '), button(tr('Wczytaj'), load));
     update.hidden = false;
   };
   offer();
@@ -139,12 +141,12 @@ async function watchUpdates() {
   // Karta otwarta od wielu dni sama nie sprawdza, czy jest coś nowego.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { /* bez sieci */ }); });
 }
-const form = h('span', {}, 'Druk Z-15');
+const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
-  h('header', {}, h('div', { className: 'bar-in' }, link('Z-15 w minutę', '#/', 'brand'), h('nav', { 'aria-label': 'Główna' }, ...menu), theme)),
+  h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageSelect(), theme))),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside('strona druku w ZUS', ZUS_PAGE), ' · Wersja ', VERSION.date, ' ', outside(VERSION.hash, commitUrl)),
-    h('p', {}, 'Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów, jeśli ich użyjesz. Ostrzeżenia pomagają, ale nie są poradą prawną.')),
+  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), VERSION.date, ' ', outside(VERSION.hash, commitUrl)),
+    h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów, jeśli ich użyjesz. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {
   // Sesji, z którą strona nie umie się otworzyć, nie ma co ratować. Dane i historia są osobno.
@@ -156,11 +158,11 @@ addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) 
   store.reload();
   const now = store.get().applicant;
   // Zaczęty wniosek należał do osoby, która była wybrana.
-  if (app.session && now.id !== before.id && !(before.id === 'me' && samePerson(before, now))) { keep(null); app.refresh(); app.notify('W innej karcie wybrano inną osobę, więc zaczęty tu wniosek został zamknięty.'); return; }
+  if (app.session && now.id !== before.id && !(before.id === 'me' && samePerson(before, now))) { keep(null); app.refresh(); app.notify(tr('W innej karcie wybrano inną osobę, więc zaczęty tu wniosek został zamknięty.')); return; }
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
   if (reach(() => window.localStorage)?.getItem('z15.state') == null) { keep(null); app.refresh(); return; }
   if (app.session) keep(app.session);
   if (dialogOpen()) emit(); else app.refresh();
 } });
-fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = `Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
+fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = tr`Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
 if ('serviceWorker' in navigator && import.meta.env.PROD) watchUpdates().catch(() => { /* bez trybu offline */ });

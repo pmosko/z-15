@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { h, tip } from './dom';
 import { THEME_EVENT, readTheme, setTheme, type Theme } from './theme';
 
@@ -18,9 +19,9 @@ function draw(parts: [tag: string, attrs: Record<string, string>][]): SVGElement
   return svg;
 }
 export function themeSwitch(changed: () => void): HTMLElement {
-  const all = ([['light', 'Jasny'], ['system', 'Jak w systemie'], ['dark', 'Ciemny']] as const).map(([t, name]) =>
+  const all = ([['light', tr('Jasny')], ['system', tr('Jak w systemie')], ['dark', tr('Ciemny')]] as const).map(([t, name]) =>
     [t, tip(h('button', { type: 'button', 'aria-label': name, onclick: () => { setTheme(t); changed(); } }, icon(t)), name)] as const);
   const mark = () => { const now = readTheme(); for (const [t, b] of all) b.setAttribute('aria-pressed', String(t === now)); };
   addEventListener(THEME_EVENT, mark); mark();
-  return h('div', { className: 'theme', role: 'group', 'aria-label': 'Motyw' }, ...all.map(([, b]) => b));
+  return h('div', { className: 'theme', role: 'group', 'aria-label': tr('Motyw') }, ...all.map(([, b]) => b));
 }

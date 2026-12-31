@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { careYear, childOf } from '../domain/answers';
 import { birthDateOf } from '../domain/identifiers';
 import { firstDay, saveRecord } from '../domain/records';
@@ -31,12 +32,12 @@ export async function createPdf(app: App, shown: Warning[]): Promise<'done' | 'c
     replacedBy: app.store.get().applications.find((r) => r.id === id)?.replacedBy ?? null,
   };
   if (!app.save((x) => ({ ...saveRecord(x, rec, ses.corrects), ...remembered(x, d, !!ses.payer) }))) {
-    app.notify('PDF się pobrał, ale wniosek nie trafił do historii, bo dane zmieniły się w innej karcie. Pobierz PDF jeszcze raz.');
+    app.notify(tr('PDF się pobrał, ale wniosek nie trafił do historii, bo dane zmieniły się w innej karcie. Pobierz PDF jeszcze raz.'));
     return 'conflict';
   }
   // Ktoś mógł w tym czasie zacząć inny wniosek; jego sesji nie ruszamy.
   if (app.session?.id === ses.id) app.setSession({ ...app.session, recordId: id, touched: false });
-  else app.notify('PDF się pobrał, a wniosek jest w historii.');
+  else app.notify(tr('PDF się pobrał, a wniosek jest w historii.'));
   void navigator.storage?.persist?.();
   return 'done';
 }
@@ -45,5 +46,5 @@ export async function downloadAgain(app: App, r: ApplicationRecord): Promise<voi
     const { pdf, warnings } = await makePdf(r.answers);
     download(pdf as Uint8Array<ArrayBuffer>, fileName(firstDay(r.draft), r.childName.split(' ')[0] ?? ''), 'application/pdf');
     if (warnings.length) app.notify(warnings.map((w) => w.message).join(' '));
-  } catch { app.notify('Nie udało się utworzyć PDF.'); }
+  } catch { app.notify(tr('Nie udało się utworzyć PDF.')); }
 }

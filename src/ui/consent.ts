@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { h } from './dom';
 
 export const HINTS_KEY = 'z15.podpowiedzi', HINTS_EVENT = 'z15-podpowiedzi';
@@ -11,5 +12,5 @@ export function setHints(on: boolean) {
 }
 export function hintsSwitch(): HTMLElement {
   const box = h('input', { type: 'checkbox', checked: hintsOn(), onchange: () => setHints(box.checked) });
-  return h('div', { className: 'consent' }, h('label', { className: 'option' }, box, h('span', {}, 'Podpowiadaj adresy')), h('small', {}, 'Wpisana miejscowość, ulica i numer domu trafią do państwowego rejestru adresów (GUGiK). Nic więcej.'));
+  return h('div', { className: 'consent' }, h('label', { className: 'option' }, box, h('span', {}, tr('Podpowiadaj adresy'))), h('small', {}, tr('Wpisana miejscowość, ulica i numer domu trafią do państwowego rejestru adresów (GUGiK). Nic więcej.')));
 }

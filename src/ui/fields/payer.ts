@@ -1,12 +1,13 @@
+import { tr } from '../../i18n';
 import type { Payer } from '../../domain/types';
 import { choice, h, numberField, textField } from '../dom';
 import { judgeNip, judgePesel, judgeRegon } from '../judge';
 import { companySearch } from './companySearch';
 import { payerNow, type FieldView } from './context';
 
-const KINDS = [['nip', 'NIP'], ['regon', 'REGON'], ['pesel', 'PESEL'], ['document', 'Dokument']] as const;
+const KINDS = [['nip', 'NIP'], ['regon', 'REGON'], ['pesel', 'PESEL'], ['document', tr('Dokument')]] as const;
 type Kind = (typeof KINDS)[number][0];
-export const PAYER_NOTE = 'Na druku pracodawca nazywa się „płatnik składek”.';
+export const PAYER_NOTE = tr('Na druku pracodawca nazywa się „płatnik składek”.');
 
 export const payerView: FieldView = (c) => {
   const edit = (o: Partial<Payer>) => {
@@ -19,12 +20,12 @@ export const payerView: FieldView = (c) => {
   let kind: Kind = KINDS.find(([k]) => p[k])?.[0] ?? 'nip';
   const draw = () => {
     const value = payerNow(c)[kind], key = `payer.${kind}`, commit = (v: string) => edit({ [kind]: v });
-    box.replaceChildren(kind === 'document' ? textField('Rodzaj, seria i numer dokumentu', value, commit, { key })
-      : numberField(`${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, value, { nip: [3, 3, 2, 2], regon: [14], pesel: [11] }[kind], commit, { key, judge: { nip: judgeNip, regon: judgeRegon, pesel: judgePesel }[kind], hint: kind === 'nip' ? 'Jest na umowie i na pasku wypłaty' : undefined }));
+    box.replaceChildren(kind === 'document' ? textField(tr('Rodzaj, seria i numer dokumentu'), value, commit, { key })
+      : numberField(`${KINDS.find(([k]) => k === kind)![1]} pracodawcy`, value, { nip: [3, 3, 2, 2], regon: [14], pesel: [11] }[kind], commit, { key, judge: { nip: judgeNip, regon: judgeRegon, pesel: judgePesel }[kind], hint: kind === 'nip' ? tr('Jest na umowie i na pasku wypłaty') : undefined }));
   };
   draw();
-  const name = textField('Nazwa pracodawcy', p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: 'Pełna nazwa firmy albo imię i nazwisko' });
-  const pick = choice<Kind>('Numer pracodawcy', [...KINDS] as [Kind, string][], kind, (v) => { kind = v; edit({ nip: '', regon: '', pesel: '', document: '', [v]: payerNow(c)[v] }); draw(); }, h('small', {}, 'Inny niż NIP tylko wtedy, gdy pracodawca go nie ma.'));
+  const name = textField(tr('Nazwa pracodawcy'), p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: tr('Pełna nazwa firmy albo imię i nazwisko') });
+  const pick = choice<Kind>(tr('Numer pracodawcy'), [...KINDS] as [Kind, string][], kind, (v) => { kind = v; edit({ nip: '', regon: '', pesel: '', document: '', [v]: payerNow(c)[v] }); draw(); }, h('small', {}, tr('Inny niż NIP tylko wtedy, gdy pracodawca go nie ma.')));
   const found = companySearch((x) => {
     kind = 'nip'; pick.set('nip'); edit({ name: x.name, nip: x.nip, regon: '', pesel: '', document: '' }); name.querySelector('input')!.value = x.name; draw();
     if (!x.nip) box.querySelector('input')!.focus();

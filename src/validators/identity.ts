@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { spouseSection } from '../domain/answers';
 import { EXTRA_KEYS, EXTRA_PARTS, extraNumber, extraText, firstMissing, isExtraDays, type ExtraPart } from '../domain/extra';
 import { accountMessage, ageMessage, birthDateFromPesel, digits, isValidNip, isValidPesel, isValidRegon, isZusContributionAccount, peselMessage, sexMismatch, type Who } from '../domain/identifiers';
@@ -7,46 +8,46 @@ import { info, warn, type Validator } from './context';
 
 const people: Validator = ({ state, child }) => {
   const parent = child && !child.otherParentUnknown ? state.parents.find((p) => p.id === child.otherParentId) : undefined;
-  const list: [string, string, Person | undefined][] = [['me', 'Twój', state.applicant], ['child', 'dziecka', child], ['parent', 'drugiego rodzica', parent]];
+  const list: [string, string, Person | undefined][] = [['me', tr('Twój'), state.applicant], ['child', tr('dziecka'), child], ['parent', tr('drugiego rodzica'), parent]];
   return list.flatMap(([key, whose, p]) => {
     if (!p) return [];
     const { pesel, birthDate, document } = p.identity;
     if (digits(pesel)) { const bad = peselMessage(digits(pesel), whose); return bad ? [warn('checksum', `${key}.pesel`, bad)] : []; }
-    return birthDate && document.trim() ? [] : [warn('identity-missing', `${key}.pesel`, `Brakuje numeru PESEL (${whose}). Bez niego druk wymaga daty urodzenia i dokumentu tożsamości.`)];
+    return birthDate && document.trim() ? [] : [warn('identity-missing', `${key}.pesel`, tr`Brakuje numeru PESEL (${whose}). Bez niego druk wymaga daty urodzenia i dokumentu tożsamości.`)];
   });
 };
 const payer: Validator = ({ state: { payer: p } }) => {
   const [nip, regon, pesel] = [digits(p.nip), digits(p.regon), digits(p.pesel)];
-  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, `${n} pracodawcy: suma kontrolna się nie zgadza.`)];
+  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, tr`${n} pracodawcy: suma kontrolna się nie zgadza.`)];
   if (nip) return isValidNip(nip) ? [] : bad('nip', 'NIP');
   if (regon) return isValidRegon(regon) ? [] : bad('regon', 'REGON');
   if (pesel) return isValidPesel(pesel) ? [] : bad('pesel', 'PESEL');
-  return p.document.trim() ? [] : [warn('identity-missing', 'payer.nip', 'Brakuje NIP-u pracodawcy (albo REGON-u, numeru PESEL lub dokumentu).')];
+  return p.document.trim() ? [] : [warn('identity-missing', 'payer.nip', tr('Brakuje NIP-u pracodawcy (albo REGON-u, numeru PESEL lub dokumentu).'))];
 };
 const account: Validator = ({ state: { applicant } }) => {
   const raw = applicant.account.replace(/[\s\u00A0]/g, ''), d = digits(raw);
-  if (!raw) return [info('no-account', 'account', 'Nie podano konta. Jeśli zasiłek wypłaca ZUS, przyjdzie przekazem pocztowym.')];
-  if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', 'Druk mieści tylko polski numer konta (26 cyfr). Ustal z pracodawcą, jak podać konto zagraniczne.')];
+  if (!raw) return [info('no-account', 'account', tr('Nie podano konta. Jeśli zasiłek wypłaca ZUS, przyjdzie przekazem pocztowym.'))];
+  if (/^(?!pl)[a-z]{2}/i.test(raw)) return [warn('foreign-account', 'account', tr('Druk mieści tylko polski numer konta (26 cyfr). Ustal z pracodawcą, jak podać konto zagraniczne.'))];
   const bad = accountMessage(d);
   return bad ? [warn(isZusContributionAccount(d) ? 'zus-account' : 'checksum', 'account', bad)] : [];
 };
 const address: Validator = ({ state: { applicant }, answers }) =>
   !answers.text['me.country'] && applicant.address.postcode.trim() && !/^\d{2}-\d{3}$/.test(applicant.address.postcode.trim())
-    ? [warn('postcode', 'me.postcode', 'Kod pocztowy powinien mieć postać 00-000.')] : [];
+    ? [warn('postcode', 'me.postcode', tr('Kod pocztowy powinien mieć postać 00-000.'))] : [];
 
-const REQUIRED: [string, string][] = [['me.firstName', 'Twoje imię'], ['me.lastName', 'Twoje nazwisko'], ['me.house', 'numer domu'], ['me.postcode', 'kod pocztowy'], ['me.city', 'miejscowość'], ['payer.name', 'nazwa pracodawcy'], ['child.firstName', 'imię dziecka'], ['child.lastName', 'nazwisko dziecka']];
+const REQUIRED: [string, string][] = [['me.firstName', tr('Twoje imię')], ['me.lastName', tr('Twoje nazwisko')], ['me.house', tr('numer domu')], ['me.postcode', tr('kod pocztowy')], ['me.city', tr('miejscowość')], ['payer.name', tr('nazwa pracodawcy')], ['child.firstName', tr('imię dziecka')], ['child.lastName', tr('nazwisko dziecka')]];
 const missing: Validator = ({ answers, child }) => [
-  ...(child ? [] : [warn('child-missing', null, 'Nie wybrano dziecka.')]),
-  ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, `Puste pole: ${n}.`)),
-  ...(child && !child.relationship.trim() ? [warn('relationship-missing', 'child.relationship', 'Nie podano stopnia pokrewieństwa dziecka, np. syn, córka.')] : []),
+  ...(child ? [] : [warn('child-missing', null, tr('Nie wybrano dziecka.'))]),
+  ...REQUIRED.filter(([k]) => !answers.text[k] && (child || !k.startsWith('child'))).map(([k, n]) => warn('field-missing', k, tr`Puste pole: ${n}.`)),
+  ...(child && !child.relationship.trim() ? [warn('relationship-missing', 'child.relationship', tr('Nie podano stopnia pokrewieństwa dziecka, np. syn, córka.'))] : []),
 ];
 const spouse: Validator = ({ state, child, draft }) => {
   const s = child ? spouseSection(state, child) : null;
-  if (s === 'unanswered') return [warn('spouse-unanswered', 'spouse.none', 'W danych nie zaznaczono, czy masz małżonka. Od tego zależy strona 4 druku.')];
+  if (s === 'unanswered') return [warn('spouse-unanswered', 'spouse.none', tr('W danych nie zaznaczono, czy masz małżonka. Od tego zależy strona 4 druku.'))];
   const empty = s === 'notParent' ? firstMissing(draft, 'spouse') : null;
-  return empty ? [warn('spouse-not-parent', empty, 'Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.')] : [];
+  return empty ? [warn('spouse-not-parent', empty, tr('Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4.'))] : [];
 };
-const WHOSE: Record<ExtraPart, string> = { spouse: 'małżonka', rel1: 'innego członka rodziny', rel2: 'innego członka rodziny' };
+const WHOSE: Record<ExtraPart, string> = { spouse: tr('małżonka'), rel1: tr('innego członka rodziny'), rel2: tr('innego członka rodziny') };
 const extras: Validator = ({ draft, answers }) => EXTRA_PARTS.flatMap((part) => {
   const pesel = answers.text[`${part}.pesel`], out = pesel && !isValidPesel(pesel) ? [warn('checksum', `${part}.pesel`, peselMessage(pesel, WHOSE[part])!)] : [];
   const days = EXTRA_KEYS.filter((k) => k.startsWith(`${part}.`) && isExtraDays(k) && extraText(draft, k).trim() && (part !== 'spouse' || answers.checks.some((c) => c.startsWith('spouse.received'))));
@@ -56,7 +57,7 @@ const sex: Validator = ({ child }) => { const bad = child && sexMismatch(child.r
 const PEOPLE: Who[] = ['me', 'child', 'parent', 'spouse', 'rel1', 'rel2'];
 const twice: Validator = ({ answers }) => PEOPLE.flatMap((p, i) => {
   const pesel = answers.text[`${p}.pesel`];
-  return pesel && PEOPLE.slice(0, i).some((q) => answers.text[`${q}.pesel`] === pesel) ? [warn('duplicate-pesel', `${p}.pesel`, 'Ten sam PESEL jest już wpisany przy innej osobie na tym druku.')] : [];
+  return pesel && PEOPLE.slice(0, i).some((q) => answers.text[`${q}.pesel`] === pesel) ? [warn('duplicate-pesel', `${p}.pesel`, tr('Ten sam PESEL jest już wpisany przy innej osobie na tym druku.'))] : [];
 });
 /** Liczymy z tego, co stoi na druku, więc bez osób, których wniosek nie dotyczy. */
 const ages: Validator = ({ answers, today }) => PEOPLE.flatMap((p) => {
@@ -64,4 +65,6 @@ const ages: Validator = ({ answers, today }) => PEOPLE.flatMap((p) => {
   const birth = pesel ? (isValidPesel(pesel) ? birthDateFromPesel(pesel) : null) : box.length === 8 ? `${box.slice(4)}-${box.slice(2, 4)}-${box.slice(0, 2)}` : null, bad = birth && ageMessage(p, birth, today);
   return bad ? [warn('age', field, bad)] : [];
 });
-export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras, sex, twice, ages];
+/** Imiona z ukraińskiego dokumentu wpisuje się tak, jak zapisano je w polskim. */
+const alphabet: Validator = ({ answers }) => Object.entries(answers.text).filter(([, v]) => /\p{Script=Cyrillic}/u.test(v)).map(([k]) => warn('cyrillic', k, tr('Wpisz to literami łacińskimi, tak jak w polskim dokumencie. Druk czyta polski urząd.')));
+export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras, sex, twice, ages, alphabet];

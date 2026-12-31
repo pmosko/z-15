@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { button, choice, h, setDate, textField, tip } from '../dom';
 import { TIPS } from '../tips';
 import { draftOf, type FieldView } from './context';
@@ -9,24 +10,24 @@ export const periodView: FieldView = (c) => {
     const many = list().length > 1;
     box.replaceChildren(...list().map((p, i) => {
       const change = (o: Partial<typeof p>) => c.app.setDraft({ periods: list().map((x, j) => (j === i ? { ...x, ...o } : x)) });
-      const from = textField('Pierwszy dzień', p.from, (v) => {
+      const from = textField(tr('Pierwszy dzień'), p.from, (v) => {
         const now = list()[i]!, follow = !now.to || now.to === now.from;
         change({ from: v, ...(follow ? { to: v } : {}) });
         if (follow) setDate(to, v);
       }, { type: 'date', key: i ? undefined : 'period' });
-      const to: HTMLElement = textField('Ostatni dzień', p.to, (v) => change({ to: v }), { type: 'date' });
-      const zla = textField('Seria i numer zwolnienia', p.zla, (v) => change({ zla: v }), { hint: 'Nieobowiązkowe, zwykle jest w aplikacji IKP' });
-      const more = tip(button('+ Dodaj numer zwolnienia', () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet'), TIPS.zla);
+      const to: HTMLElement = textField(tr('Ostatni dzień'), p.to, (v) => change({ to: v }), { type: 'date' });
+      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe, zwykle jest w aplikacji IKP') });
+      const more = tip(button(tr('+ Dodaj numer zwolnienia'), () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet'), TIPS.zla);
       zla.hidden = !p.zla; more.hidden = !!p.zla;
-      const remove = many && button('✕ Usuń', () => {
+      const remove = many && button(tr('✕ Usuń'), () => {
         c.app.setDraft({ periods: list().filter((_, j) => j !== i) }); draw();
         starts()[Math.min(i, list().length - 1)]?.focus();
       }, 'btn quiet danger');
-      if (remove) remove.setAttribute('aria-label', `Usuń okres ${i + 1}`);
-      return h('div', many ? { className: 'period many', role: 'group', 'aria-label': `Okres ${i + 1}` } : { className: 'period' },
-        remove && h('div', { className: 'actions between' }, h('strong', {}, `Okres ${i + 1}`), remove), h('div', { className: 'dates' }, from, to), more, zla);
-    }), tip(button('+ Dodaj kolejny okres', () => { c.app.setDraft({ periods: [...list(), { from: '', to: '', zla: '' }] }); draw(); starts().at(-1)?.focus(); }, 'btn add'), TIPS.period));
+      if (remove) remove.setAttribute('aria-label', tr`Usuń okres ${i + 1}`);
+      return h('div', many ? { className: 'period many', role: 'group', 'aria-label': tr`Okres ${i + 1}` } : { className: 'period' },
+        remove && h('div', { className: 'actions between' }, h('strong', {}, tr`Okres ${i + 1}`), remove), h('div', { className: 'dates' }, from, to), more, zla);
+    }), tip(button(tr('+ Dodaj kolejny okres'), () => { c.app.setDraft({ periods: [...list(), { from: '', to: '', zla: '' }] }); draw(); starts().at(-1)?.focus(); }, 'btn add'), TIPS.period));
   };
   draw();
-  return [box, choice('Dlaczego?', [['sick', 'Dziecko jest chore, mam zwolnienie'], ['healthy', 'Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę']], draftOf(c).kind, (v) => c.app.setDraft({ kind: v }), h('small', {}, 'To nie trafia na druk. Zależy od tego, które limity obowiązują.')).el];
+  return [box, choice(tr('Dlaczego?'), [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]], draftOf(c).kind, (v) => c.app.setDraft({ kind: v }), h('small', {}, tr('To nie trafia na druk. Zależy od tego, które limity obowiązują.'))).el];
 };

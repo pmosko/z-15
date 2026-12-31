@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { clearExtra, extraReceived, extraText, extraStarted, setExtraReceived, setExtraText, type ExtraPart } from '../../domain/extra';
 import { spouseIsStranger } from '../../domain/answers';
 import { marry, spouseFits } from '../../domain/family';
@@ -10,16 +11,16 @@ import { YES_NO } from './answers';
 import { childNow, draftOf, state, type FieldContext, type FieldView } from './context';
 import { identityFields } from './people';
 
-const COUNTED = () => h('p', { className: 'muted' }, 'Krzyżyk przy wierszu stawiamy sami, gdy wpiszesz dni. Od razu wliczają się do wspólnego limitu rodziny.');
+const COUNTED = () => h('p', { className: 'muted' }, tr('Krzyżyk przy wierszu stawiamy sami, gdy wpiszesz dni. Od razu wliczają się do wspólnego limitu rodziny.'));
 const change = (c: FieldContext, fn: (d: Draft) => Draft) => c.app.setDraft({ extra: fn(draftOf(c)).extra });
 const text = (c: FieldContext, label: string, key: string, o: Parameters<typeof textField>[3] = {}) => textField(label, extraText(draftOf(c), key), (v) => change(c, (d) => setExtraText(d, key, v)), { key, ...o });
 const number = (c: FieldContext, label: string, key: string, row: Row | null) => numberField(label, digits(extraText(draftOf(c), key)), [2], (v) => change(c, (d) => setExtraText(d, key, v)), { key, judge: judgeDays(row) });
-const DAYS = [['a', 'Dni na dzieci do 14 lat'], ['b', 'Dni na dziecko od 14 lat lub inną chorą osobę'], ['c', 'Dni na dziecko z orzeczeniem (wiersz trzeci druku)']] as const;
+const DAYS = [['a', tr('Dni na dzieci do 14 lat')], ['b', tr('Dni na dziecko od 14 lat lub inną chorą osobę')], ['c', tr('Dni na dziecko z orzeczeniem (wiersz trzeci druku)')]] as const;
 const days = (c: FieldContext, part: ExtraPart) => h('div', { className: 'grid' }, ...DAYS.map(([r, label]) => number(c, label, `${part}.days.${r}`, r)));
 
 function who(c: FieldContext, part: ExtraPart): HTMLElement {
   const d = draftOf(c), at = (k: string) => extraText(d, `${part}.${k}`);
-  return h('div', { className: 'grid' }, text(c, 'Imię', `${part}.firstName`), text(c, 'Nazwisko', `${part}.lastName`),
+  return h('div', { className: 'grid' }, text(c, tr('Imię'), `${part}.firstName`), text(c, tr('Nazwisko'), `${part}.lastName`),
     identityFields(c, part, { pesel: at('pesel'), birthDate: at('birthDate'), document: at('document') }, (i) => change(c, (x) => (['pesel', 'birthDate', 'document'] as const).reduce((y, k) => setExtraText(y, `${part}.${k}`, i[k]), x))));
 }
 
@@ -28,8 +29,8 @@ export const maritalView: FieldView = (c) => {
   const s = state(c), a = s.applicant, now = childNow(c), named = s.parents.filter((p) => p.firstName || p.lastName);
   const value = a.marital === null ? null : a.marital === 'single' ? 'single' : a.spouseId === null || !spouseFits(s) ? 'else' : named.some((p) => p.id === a.spouseId) ? a.spouseId : 'parent';
   // We wniosku na jedno dziecko rodzic innego dziecka to ktoś inny niż „drugi rodzic” z tego druku.
-  const role = (id: string) => (!c.data && now && now.otherParentId !== id && s.children.some((k) => k.otherParentId === id) ? 'rodzic innego dziecka' : 'drugi rodzic');
-  return [choice('Czy masz małżonka?', [['single', 'Nie mam małżonka'], ...named.map((p) => [p.id, `Tak, ${p.firstName || p.lastName} (${role(p.id)})`] as [string, string]), ...(named.length ? [] : [['parent', 'Tak, drugi rodzic dziecka'] as [string, string]]), ['else', 'Tak, ktoś inny niż rodzic dziecka']], value, (v) => {
+  const role = (id: string) => (!c.data && now && now.otherParentId !== id && s.children.some((k) => k.otherParentId === id) ? tr('rodzic innego dziecka') : tr('drugi rodzic'));
+  return [choice(tr('Czy masz małżonka?'), [['single', tr('Nie mam małżonka')], ...named.map((p) => [p.id, tr`Tak, ${p.firstName || p.lastName} (${role(p.id)})`] as [string, string]), ...(named.length ? [] : [['parent', tr('Tak, drugi rodzic dziecka')] as [string, string]]), ['else', tr('Tak, ktoś inny niż rodzic dziecka')]], value, (v) => {
     if (v === 'single' || v === 'else') {
       c.app.save((x) => ({ ...x, applicant: { ...x.applicant, marital: v === 'single' ? 'single' : 'married', spouseId: null } }));
       if (v === 'single' && !c.data && draftOf(c).extra) change(c, (d) => clearExtra(d, 'spouse'));
@@ -37,7 +38,7 @@ export const maritalView: FieldView = (c) => {
     }
     const before = state(c).children.filter((k) => k.otherParentUnknown).length;
     c.app.save((x) => marry(x, v === 'parent' ? null : v, newId(), c.data ? undefined : childNow(c)?.id));
-    if (state(c).children.filter((k) => k.otherParentUnknown).length < before) c.app.notify('Małżonek jest drugim rodzicem, więc odpowiedź „drugi rodzic nieznany” zniknęła.');
+    if (state(c).children.filter((k) => k.otherParentUnknown).length < before) c.app.notify(tr('Małżonek jest drugim rodzicem, więc odpowiedź „drugi rodzic nieznany” zniknęła.'));
   }, null, 'spouse.none', { act: () => {
     c.app.save((x) => ({ ...x, applicant: { ...x.applicant, marital: null, spouseId: null } }));
     if (!c.data && draftOf(c).extra) change(c, (d) => clearExtra(d, 'spouse'));
@@ -47,12 +48,12 @@ export const spouseView: FieldView = (c) => {
   const box = h('div', { className: 'stack' });
   let shown = '';
   const draw = (): Node[] => {
-    if (shown === 'parent') return [h('p', { className: 'muted' }, 'Małżonek jest rodzicem dziecka, więc druk każe zostawić tę część pustą. Jego dane są w części o drugim rodzicu.')];
+    if (shown === 'parent') return [h('p', { className: 'muted' }, tr('Małżonek jest rodzicem dziecka, więc druk każe zostawić tę część pustą. Jego dane są w części o drugim rodzicu.'))];
     if (shown !== 'stranger') return [];
     const daysBox = h('div', {}, days(c, 'spouse'), COUNTED()), show = () => { daysBox.hidden = extraReceived(draftOf(c)) !== 'yes'; };
-    const q = choice('Czy małżonek dostał w tym roku zasiłek opiekuńczy?', YES_NO, extraReceived(draftOf(c)), (v) => { change(c, (d) => setExtraReceived(d, v)); if (v === 'no') daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); }, null, 'spouse.received', { act: () => { change(c, (d) => setExtraReceived(d, null)); daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); } });
+    const q = choice(tr('Czy małżonek dostał w tym roku zasiłek opiekuńczy?'), YES_NO, extraReceived(draftOf(c)), (v) => { change(c, (d) => setExtraReceived(d, v)); if (v === 'no') daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); }, null, 'spouse.received', { act: () => { change(c, (d) => setExtraReceived(d, null)); daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); } });
     show();
-    return [h('p', { className: 'muted' }, 'Druk pyta o małżonka także wtedy, gdy nie jest rodzicem dziecka, bo limit dni jest wspólny dla całej rodziny.'), who(c, 'spouse'), q.el, daysBox];
+    return [h('p', { className: 'muted' }, tr('Druk pyta o małżonka także wtedy, gdy nie jest rodzicem dziecka, bo limit dni jest wspólny dla całej rodziny.')), who(c, 'spouse'), q.el, daysBox];
   };
   c.live(() => {
     const s = state(c), now = s.applicant.marital !== 'married' ? '' : spouseIsStranger(s, childNow(c)) ? 'stranger' : 'parent';
@@ -62,13 +63,13 @@ export const spouseView: FieldView = (c) => {
 };
 /** Część o krewnym jest w całości nieobowiązkowa, więc da się ją usunąć jednym kliknięciem. */
 const removable = (part: 'rel1' | 'rel2', make: FieldView): FieldView => (c) => {
-  const box = h('div', { className: 'stack' }), wipe = button('Wyczyść tę część', () => { change(c, (d) => clearExtra(d, part)); draw(); box.querySelector('input')?.focus(); }, 'btn quiet danger');
+  const box = h('div', { className: 'stack' }), wipe = button(tr('Wyczyść tę część'), () => { change(c, (d) => clearExtra(d, part)); draw(); box.querySelector('input')?.focus(); }, 'btn quiet danger');
   const draw = () => box.replaceChildren(...make(c));
   draw(); c.live(() => { wipe.hidden = !extraStarted(draftOf(c), part); });
   return [box, wipe];
 };
 export const rel1View = removable('rel1', (c) => [
-  h('p', { className: 'lead' }, 'Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tym samym dzieckiem.'), who(c, 'rel1'), number(c, 'Dni zasiłku', 'rel1.days', null), h('p', { className: 'muted' }, 'Te dni od razu wliczają się do wspólnego limitu rodziny.')]);
+  h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tym samym dzieckiem.')), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
 export const rel2View = removable('rel2', (c) => [
-  h('p', { className: 'lead' }, 'Wypełnij, gdy ktoś inny z rodziny dostał w tym roku zasiłek za opiekę nad innym dzieckiem albo innym chorym członkiem rodziny.'), who(c, 'rel2'), days(c, 'rel2'),
-  h('div', { className: 'grid' }, text(c, 'Kto się opiekował?', 'rel2.caregiverRelation', { hint: 'Kim jest dla Ciebie, np. babcia' }), text(c, 'Kim się opiekował?', 'rel2.caredRelation', { hint: 'Kim jest dla Ciebie, np. syn' })), COUNTED()]);
+  h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny dostał w tym roku zasiłek za opiekę nad innym dzieckiem albo innym chorym członkiem rodziny.')), who(c, 'rel2'), days(c, 'rel2'),
+  h('div', { className: 'grid' }, text(c, tr('Kto się opiekował?'), 'rel2.caregiverRelation', { hint: tr('Kim jest dla Ciebie, np. babcia') }), text(c, tr('Kim się opiekował?'), 'rel2.caredRelation', { hint: tr('Kim jest dla Ciebie, np. syn') })), COUNTED()]);

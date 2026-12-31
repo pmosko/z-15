@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { Warning } from '../domain/types';
 import { careRules } from './care';
 import { facts, type Context, type Validator } from './context';
@@ -13,7 +14,7 @@ export function runAll(rules: Validator[], c: Context): Warning[] {
   const f = facts(c);
   return rules.flatMap((rule) => {
     try { return rule(f); }
-    catch (e) { console.error(e); return [{ code: 'internal', level: 'info' as const, field: null, message: 'Jednego ze sprawdzeń nie udało się wykonać. Przejrzyj wniosek uważniej.' }]; }
+    catch (e) { console.error(e); return [{ code: 'internal', level: 'info' as const, field: null, message: tr('Jednego ze sprawdzeń nie udało się wykonać. Przejrzyj wniosek uważniej.') }]; }
   });
 }
 export const validate = (c: Context): Warning[] => runAll(validators, c);

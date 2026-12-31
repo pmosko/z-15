@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { buildAnswers } from '../domain/answers';
 import { yearOf } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
@@ -23,7 +24,7 @@ export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { c
 
 /** Te błędy pole z numerem opisuje samo, także poza wnioskiem. */
 const JUDGED = new Set(['checksum', 'zus-account', 'foreign-account', 'duplicate-pesel', 'age', 'days-range', 'days-limit']);
-const HINT = 'Uzupełnij albo zostaw do sprawdzenia na druku';
+const HINT = tr('Uzupełnij albo zostaw do sprawdzenia na druku');
 /** Uwagi przy polach. `missing` włącza też te o pustych polach. Pola, w którym ktoś właśnie pisze, nie poprawiamy. */
 export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checked, 'answers' | 'warnings'>, missing: boolean) {
   rejudge(root);
@@ -42,11 +43,11 @@ export function markFields(root: HTMLElement, { answers, warnings }: Pick<Checke
   }
 }
 
-const PEOPLE = [['me', 'Ty'], ['parent', 'drugi rodzic'], ['other', 'inni']] as const;
+const PEOPLE = [['me', tr('Ty')], ['parent', tr('drugi rodzic')], ['other', tr('inni')]] as const;
 /** Pasek dni z podziałem na osoby; szerokości przez CSSOM, bo style w atrybutach są zablokowane. */
 export function daysBar(s: State, year: number, ceiling: number, now = 0): HTMLElement {
   const u = usage(s, year), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${Math.min(100, (n / ceiling) * 100)}%`; return el; };
-  return h('div', { className: 'bar', role: 'img', 'aria-label': `Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
+  return h('div', { className: 'bar', role: 'img', 'aria-label': tr`Wykorzystane dni w ${year} r.: ${u.all.total + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, u[k].total)), now ? part('now', now) : null);
 }
 export function legend(s: State, year: number): HTMLElement {
   const u = usage(s, year), parents = s.parents.filter((p) => p.firstName);
@@ -55,9 +56,9 @@ export function legend(s: State, year: number): HTMLElement {
 }
 export function counter({ s, d }: Checked): HTMLElement[] {
   const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
-  if (!birth) return picked ? [h('p', { className: 'year' }, `Wybrane dni: ${picked}`)] : [];
+  if (!birth) return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
   const checks = limitCheck(s, d), year = yearOf(today()), used = usage(s, year).all.total;
   return (checks.length ? checks : [{ year, usedBefore: used, after: used, over: 0, ceiling: LIMITS.total as number }]).map((y) =>
-    h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, `Dni opieki w ${y.year}`), h('span', { className: 'total' }, `${y.after} z ${y.ceiling}`),
+    h('div', { className: y.over ? 'year over' : 'year' }, h('strong', {}, tr`Dni opieki w ${y.year}`), h('span', { className: 'total' }, `${y.after} z ${y.ceiling}`),
       daysBar(s, y.year, y.ceiling, Math.max(0, y.after - usage(s, y.year).all.total)), legend(s, y.year)));
 }

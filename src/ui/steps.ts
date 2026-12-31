@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { newDraft } from '../domain/answers';
 import { ageOn, eachDay } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
@@ -14,13 +15,13 @@ import { STEPS, nextStep, prevStep, ready, sessionFor, startSession, unfinished,
 
 type Form = 1 | 2 | 3;
 const GROUPS_IN: Record<Form, GroupId[]> = { 1: ['period'], 2: ['child', 'disability', 'household', 'shared', 'parent', 'parentCare'], 3: ['me', 'address', 'account', 'spouse', 'payer', 'payerChange'] };
-const TITLE: Record<Form, string> = { 1: 'Kiedy zajmujesz się dzieckiem?', 2: 'Dziecko', 3: 'Ty i pracodawca' };
+const TITLE: Record<Form, string> = { 1: tr('Kiedy zajmujesz się dzieckiem?'), 2: tr('Dziecko'), 3: tr('Ty i pracodawca') };
 const LEAD: Record<Form, string> = {
-  1: 'Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.',
-  2: 'Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.',
-  3: 'Ostatnie dane do druku. Zostają w tej przeglądarce i nie wpiszesz ich drugi raz.',
+  1: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.'),
+  2: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać dziecko.'),
+  3: tr('Ostatnie dane do druku. Zostają w tej przeglądarce i nie wpiszesz ich drugi raz.'),
 };
-const NEXT: Record<Step, string> = { 1: 'dni', 2: 'dziecko', 3: 'Ty i pracodawca', 4: 'sprawdzenie druku' };
+const NEXT: Record<Step, string> = { 1: tr('dni'), 2: tr('dziecko'), 3: tr('Ty i pracodawca'), 4: tr('sprawdzenie druku') };
 
 /** Sesja do pierwszego kroku, gdy żadnej nie ma. */
 export function ensureSession(app: App) {
@@ -30,12 +31,12 @@ export function ensureSession(app: App) {
 }
 function childPick(app: App): HTMLElement | null {
   const s = app.store.get(), ses = app.session!;
-  if (ses.path === 'child') return h('p', { className: 'muted' }, 'Dane nowego dziecka podasz w następnym kroku.');
+  if (ses.path === 'child') return h('p', { className: 'muted' }, tr('Dane nowego dziecka podasz w następnym kroku.'));
   if (!ready(s) || (s.children.length === 1 && ses.draft.childId === s.children[0]!.id)) {
     const only = ready(s) ? s.children[0]! : null;
-    return only && h('p', { className: 'lead' }, `Wniosek na dziecko: ${only.firstName || 'bez imienia'}`);
+    return only && h('p', { className: 'lead' }, tr`Wniosek na dziecko: ${only.firstName || tr('bez imienia')}`);
   }
-  return choice('Na które dziecko?', s.children.map((c) => [c.id, c.firstName || 'bez imienia'] as [string, string]), ses.draft.childId, (id) => {
+  return choice(tr('Na które dziecko?'), s.children.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
     // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
     // Przy poprawianiu to nadal ten sam wniosek, tylko z właściwym dzieckiem.
     const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
@@ -44,7 +45,7 @@ function childPick(app: App): HTMLElement | null {
   }).el;
 }
 
-export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, `Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? ` Zostaje u pracodawcy: ${ses.payer.name || 'z tamtego dnia'}.` : ''}`) : null);
+export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, tr`Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${ses.payer ? tr` Zostaje u pracodawcy: ${ses.payer.name || tr('z tamtego dnia')}.` : ''}`) : null);
 /** Sam formularz kroku; strona startowa używa go razem z opisem aplikacji. */
 export function stepForm(app: App, step: Form): HTMLElement {
   const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);
@@ -61,7 +62,7 @@ export function stepForm(app: App, step: Form): HTMLElement {
     });
     if (id === 'parentCare') ctx.live(() => { const s = app.store.get(), child = s.children.find((x) => x.id === app.session!.draft.childId); card.hidden = !child || child.otherParentUnknown || !s.parents.some((p) => p.id === child.otherParentId); });
   }
-  const reset = tip(button('Zacznij od nowa', () => app.restart(), 'btn quiet reset'), TIPS.restart);
+  const reset = tip(button(tr('Zacznij od nowa'), () => app.restart(), 'btn quiet reset'), TIPS.restart);
   ctx.live(() => { reset.hidden = !unfinished(app.session); });
   const mark = () => {
     const c = check(app), tried = app.session!.tried.includes(step);
@@ -71,9 +72,9 @@ export function stepForm(app: App, step: Form): HTMLElement {
     } else markFields(root, c, tried);
   };
   const back = prevStep(ses.path, step);
-  root.append(h('p', { className: 'progress' }, h('strong', {}, `Krok ${at + 1} z ${steps.length}`), h('span', {}, `Dalej: ${after.join(', ')}`)),
-    box, extra, h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn') : h('span'),
-      reset, button('Dalej', () => { const now = app.session!; app.setSession({ ...now, touched: now.touched || !now.recordId, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
+  root.append(h('p', { className: 'progress' }, h('strong', {}, tr`Krok ${at + 1} z ${steps.length}`), h('span', {}, tr`Dalej: ${after.join(', ')}`)),
+    box, extra, h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn') : h('span'),
+      reset, button(tr('Dalej'), () => { const now = app.session!; app.setSession({ ...now, touched: now.touched || !now.recordId, tried: [...new Set([...now.tried, step])] }); app.go(nextStep(now.path, step)); }, 'btn primary big')));
   app.live(mark); mark();
   root.addEventListener('focusout', () => afterPress(mark));
   return root;

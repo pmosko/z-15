@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { rowForDay } from './care';
 import { eachDay, yearOf } from './dates';
 import { birthDateOf } from './identifiers';
@@ -7,10 +8,10 @@ import type { ApplicationRecord, Draft, IsoDate, ManualEntry, Payer, Row, RowDay
 export const LIMITS = { a: 60, b: 14, c: 30, total: 60, totalWithoutA: 30 } as const;
 /** Ta sama ocena przy polu i na druku. */
 export function daysMessage(row: Row | null, n: number): string | null {
-  if (!Number.isInteger(n) || n < 1) return 'Liczba dni musi być całkowita i większa od zera. Pole na druku zostanie puste.';
-  if (n > 99) return 'Pole na druku mieści dwie cyfry, więc zostanie puste.';
+  if (!Number.isInteger(n) || n < 1) return tr('Liczba dni musi być całkowita i większa od zera. Pole na druku zostanie puste.');
+  if (n > 99) return tr('Pole na druku mieści dwie cyfry, więc zostanie puste.');
   const max = LIMITS[row ?? 'a'];
-  return n > max ? `Roczny limit w tym wierszu to ${max} dni. Sprawdź liczbę.` : null;
+  return n > max ? tr`Roczny limit w tym wierszu to ${max} dni. Sprawdź liczbę.` : null;
 }
 export const ROWS: readonly Row[] = ['a', 'b', 'c'];
 export const zeroDays = (): RowDays => ({ a: 0, b: 0, c: 0 });

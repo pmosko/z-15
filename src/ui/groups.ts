@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { FieldKey, FormAnswers, Warning } from '../domain/types';
 import { FIELDS } from '../pdf/fields';
 
@@ -7,23 +8,23 @@ export interface Group { id: GroupId; page: number; title: string; keys: FieldKe
 
 /** Kolejność druku. Wzorce wykluczają się: o przynależności decyduje pierwszy pasujący. */
 const DEFS: [GroupId, string, Group['saves'], RegExp][] = [
-  ['me', 'Twoje dane', 'data', /^me\.(firstName|lastName|pesel|birthDate|document)$/],
-  ['address', 'Adres i telefon', 'data', /^me\./],
-  ['payer', 'Pracodawca', 'data', /^payer\./],
-  ['account', 'Konto do wypłaty', 'data', /^account$/],
-  ['period', 'Dni opieki', 'draft', /^period$/],
-  ['child', 'Dziecko', 'data', /^child\.(?!disability)/],
-  ['disability', 'Orzeczenie dziecka', 'draft', /^child\.disability/],
-  ['household', 'Domownik', 'draft', /^decl\.household/],
-  ['shared', 'Wspólne gospodarstwo', 'draft', /^decl\.shared/],
-  ['payerChange', 'Zmiana pracodawcy', 'draft', /^decl\.payer/],
-  ['parent', 'Drugi rodzic', 'data', /^parent\.(?!received|days|row)/],
-  ['parentCare', 'Zasiłek drugiego rodzica', 'draft', /^parent\.(received|days|row)/],
-  ['spouse', 'Małżonek', 'mixed', /^spouse\./],
-  ['rel1', 'Inny krewny: opieka nad tym dzieckiem', 'draft', /^rel1\./],
-  ['rel2', 'Inny krewny: opieka nad kimś innym', 'draft', /^rel2\./],
-  ['notes', 'Uwagi', 'draft', /^notes$/],
-  ['date', 'Data i miejscowość', 'draft', /^date(\.place)?$/],
+  ['me', tr('Twoje dane'), 'data', /^me\.(firstName|lastName|pesel|birthDate|document)$/],
+  ['address', tr('Adres i telefon'), 'data', /^me\./],
+  ['payer', tr('Pracodawca'), 'data', /^payer\./],
+  ['account', tr('Konto do wypłaty'), 'data', /^account$/],
+  ['period', tr('Dni opieki'), 'draft', /^period$/],
+  ['child', tr('Dziecko'), 'data', /^child\.(?!disability)/],
+  ['disability', tr('Orzeczenie dziecka'), 'draft', /^child\.disability/],
+  ['household', tr('Domownik'), 'draft', /^decl\.household/],
+  ['shared', tr('Wspólne gospodarstwo'), 'draft', /^decl\.shared/],
+  ['payerChange', tr('Zmiana pracodawcy'), 'draft', /^decl\.payer/],
+  ['parent', tr('Drugi rodzic'), 'data', /^parent\.(?!received|days|row)/],
+  ['parentCare', tr('Zasiłek drugiego rodzica'), 'draft', /^parent\.(received|days|row)/],
+  ['spouse', tr('Małżonek'), 'mixed', /^spouse\./],
+  ['rel1', tr('Inny krewny: opieka nad tym dzieckiem'), 'draft', /^rel1\./],
+  ['rel2', tr('Inny krewny: opieka nad kimś innym'), 'draft', /^rel2\./],
+  ['notes', tr('Uwagi'), 'draft', /^notes$/],
+  ['date', tr('Data i miejscowość'), 'draft', /^date(\.place)?$/],
 ];
 const idOf = (key: FieldKey): GroupId => {
   const def = DEFS.find(([, , , re]) => re.test(key));
@@ -40,27 +41,27 @@ export const groupOf = (key: FieldKey): Group => GROUP.get(idOf(key))!;
 
 /** Przy poprawianiu wniosek ma własnego pracodawcę, więc zmiana nie dotyka danych. */
 export function savesTo(g: Group, correcting: boolean): string {
-  if (g.saves === 'mixed') return 'Odpowiedź o małżonku zmieni się też w Twoich danych';
-  return g.saves === 'draft' || (g.id === 'payer' && correcting) ? 'Tylko w tym wniosku' : 'Zmieni się też w Twoich danych';
+  if (g.saves === 'mixed') return tr('Odpowiedź o małżonku zmieni się też w Twoich danych');
+  return g.saves === 'draft' || (g.id === 'payer' && correcting) ? tr('Tylko w tym wniosku') : tr('Zmieni się też w Twoich danych');
 }
 
 const NAMES: Record<string, string> = {
-  firstName: 'Imię', lastName: 'Nazwisko', pesel: 'PESEL', birthDate: 'Data urodzenia', document: 'Dokument tożsamości', relationship: 'Stopień pokrewieństwa',
-  street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon',
-  nip: 'NIP', regon: 'REGON', name: 'Nazwa', caregiverRelation: 'Pokrewieństwo opiekuna', caredRelation: 'Pokrewieństwo osoby pod opieką',
-  'received.yes': 'Zasiłek w tym roku, TAK,', 'received.no': 'Zasiłek w tym roku, NIE,', unknown: 'Drugi rodzic nieznany', days: 'Dni zasiłku',
-  'days.a': 'Dni na dzieci do 14 lat', 'days.b': 'Dni na chorych od 14 lat', 'days.c': 'Dni na dziecko z orzeczeniem', 'row.a': 'Krzyżyk: dzieci do 14 lat', 'row.b': 'Krzyżyk: chorzy od 14 lat', 'row.c': 'Krzyżyk: dziecko z orzeczeniem',
+  firstName: tr('Imię'), lastName: tr('Nazwisko'), pesel: 'PESEL', birthDate: tr('Data urodzenia'), document: tr('Dokument tożsamości'), relationship: tr('Stopień pokrewieństwa'),
+  street: tr('Ulica'), house: tr('Numer domu'), flat: tr('Numer lokalu'), postcode: tr('Kod pocztowy'), city: tr('Miejscowość'), country: tr('Państwo'), phone: tr('Telefon'),
+  nip: 'NIP', regon: 'REGON', name: 'Nazwa', caregiverRelation: tr('Pokrewieństwo opiekuna'), caredRelation: tr('Pokrewieństwo osoby pod opieką'),
+  'received.yes': tr('Zasiłek w tym roku, TAK,'), 'received.no': tr('Zasiłek w tym roku, NIE,'), unknown: tr('Drugi rodzic nieznany'), days: tr('Dni zasiłku'),
+  'days.a': tr('Dni na dzieci do 14 lat'), 'days.b': tr('Dni na chorych od 14 lat'), 'days.c': tr('Dni na dziecko z orzeczeniem'), 'row.a': tr('Krzyżyk: dzieci do 14 lat'), 'row.b': tr('Krzyżyk: chorzy od 14 lat'), 'row.c': tr('Krzyżyk: dziecko z orzeczeniem'),
 };
-const OWNER: Record<string, string> = { payer: 'pracodawcy', child: 'dziecka', parent: 'drugiego rodzica', spouse: 'małżonka', rel1: 'krewnego (część 1)', rel2: 'krewnego (część 2)', 'decl.payer': 'u poprzedniego pracodawcy' };
+const OWNER: Record<string, string> = { payer: tr('pracodawcy'), child: tr('dziecka'), parent: tr('drugiego rodzica'), spouse: tr('małżonka'), rel1: tr('krewnego (część 1)'), rel2: tr('krewnego (część 2)'), 'decl.payer': tr('u poprzedniego pracodawcy') };
 const WHOLE: Record<string, string> = {
-  account: 'Numer konta', period: 'Okres opieki', notes: 'Uwagi', date: 'Data wniosku', 'date.place': 'Miejscowość podpisania', 'spouse.none': 'Nie mam małżonka', 'parent.unknown': 'Drugi rodzic nieznany',
-  'child.disability.yes': 'Orzeczenie dziecka, TAK', 'child.disability.no': 'Orzeczenie dziecka, NIE', 'decl.household.yes': 'Domownik może zapewnić opiekę, TAK', 'decl.household.no': 'Domownik może zapewnić opiekę, NIE', 'decl.household.days': 'Dni domownika',
-  'decl.shared.yes': 'Wspólne gospodarstwo, TAK', 'decl.shared.no': 'Wspólne gospodarstwo, NIE', 'decl.payer.yes': 'Zmiana pracodawcy, był zasiłek', 'decl.payer.no': 'Zmiana pracodawcy, bez zasiłku', 'decl.payer.unchanged': 'Pracodawca bez zmian',
+  account: tr('Numer konta'), period: tr('Okres opieki'), notes: tr('Uwagi'), date: tr('Data wniosku'), 'date.place': tr('Miejscowość podpisania'), 'spouse.none': tr('Nie mam małżonka'), 'parent.unknown': tr('Drugi rodzic nieznany'),
+  'child.disability.yes': tr('Orzeczenie dziecka, TAK'), 'child.disability.no': tr('Orzeczenie dziecka, NIE'), 'decl.household.yes': tr('Domownik może zapewnić opiekę, TAK'), 'decl.household.no': tr('Domownik może zapewnić opiekę, NIE'), 'decl.household.days': tr('Dni domownika'),
+  'decl.shared.yes': tr('Wspólne gospodarstwo, TAK'), 'decl.shared.no': tr('Wspólne gospodarstwo, NIE'), 'decl.payer.yes': tr('Zmiana pracodawcy, był zasiłek'), 'decl.payer.no': tr('Zmiana pracodawcy, bez zasiłku'), 'decl.payer.unchanged': tr('Pracodawca bez zmian'),
 };
 export function fieldName(key: FieldKey): string {
   if (WHOLE[key]) return WHOLE[key];
   const owner = key.startsWith('decl.payer.') ? 'decl.payer' : key.split('.')[0]!, name = NAMES[key.slice(owner.length + 1)]!;
-  return owner === 'me' ? `${name} (Ty)` : `${name} ${OWNER[owner]}`;
+  return owner === 'me' ? tr`${name} (Ty)` : `${name} ${OWNER[owner]}`;
 }
 
 /** Ostrzeżenia, które znaczą „tu jest pusto”. Reszta to błędy i uwagi. */

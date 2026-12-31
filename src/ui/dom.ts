@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 type Child = Node | string | null | undefined | false;
 type Props = Record<string, unknown>;
 /** Tworzy element. Tekst zawsze trafia jako tekst, nigdy jako HTML. */
@@ -52,7 +53,7 @@ export function numberField(label: string, value: string, sizes: number[], commi
   let now = '', refused: string | null = null;
   const say = (typing: boolean) => {
     const verdict = !refused && now && (!typing || now.length === max) ? o.judge?.(now) ?? null : null;
-    note.textContent = refused ?? verdict?.text ?? (typing && max > 11 && now && now.length < max ? `Wpisano ${now.length} z ${max} cyfr` : '');
+    note.textContent = refused ?? verdict?.text ?? (typing && max > 11 && now && now.length < max ? tr`Wpisano ${now.length} z ${max} cyfr` : '');
     note.className = refused || (verdict && !verdict.ok) ? 'judge bad' : verdict ? 'judge good' : 'count';
     if (note.classList.contains('bad')) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
     // W niskim okienku uwaga pod polem byłaby schowana pod dolną krawędzią.
@@ -97,7 +98,7 @@ export const button = (text: string, onclick: () => void, className = 'btn') => 
 export interface FieldOptions { hint?: string; type?: string; inputMode?: string; wide?: boolean; list?: string[]; min?: string; max?: string; autocomplete?: string; /** Klucz pola druku: przy nim pokażą się uwagi. */ key?: string; /** Usuwa znaki, które w tym polu nie mają sensu. */ clean?: (raw: string) => string }
 /** Krzyżyk w polu. Poza kolejnością Tab, bo z klawiatury wystarczy zaznaczyć tekst i usunąć. */
 function clearable<T extends HTMLInputElement | HTMLTextAreaElement>(input: T, labelId: string): HTMLElement {
-  const x = h('button', { type: 'button', className: 'clear', tabIndex: -1, 'aria-label': 'Wyczyść', 'aria-describedby': labelId, onclick: () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); } }, '×');
+  const x = h('button', { type: 'button', className: 'clear', tabIndex: -1, 'aria-label': tr('Wyczyść'), 'aria-describedby': labelId, onclick: () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); } }, '×');
   if (input.type === 'date') {
     // Data nie ma „pustego” stanu w CSS, a wpisana do połowy też ma dać się usunąć.
     const see = () => { x.hidden = !input.value && !input.validity.badInput; };
@@ -108,7 +109,7 @@ function clearable<T extends HTMLInputElement | HTMLTextAreaElement>(input: T, l
 }
 /** Hasło wpisuje się raz, więc trzeba móc je zobaczyć. */
 function revealable(input: HTMLInputElement): HTMLElement {
-  const b = h('button', { type: 'button', className: 'clear show-pass', 'aria-pressed': 'false', onclick: () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; b.textContent = on ? 'Ukryj' : 'Pokaż'; b.setAttribute('aria-pressed', String(on)); } }, 'Pokaż');
+  const b = h('button', { type: 'button', className: 'clear show-pass', 'aria-pressed': 'false', onclick: () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; b.textContent = on ? tr('Ukryj') : tr('Pokaż'); b.setAttribute('aria-pressed', String(on)); } }, tr('Pokaż'));
   return h('div', { className: 'control' }, input, b);
 }
 /** Data ustawiona przez aplikację, a nie przez wpisanie. */
@@ -145,10 +146,10 @@ export function selectField<T extends string>(label: string, value: T, options: 
 /** Cofnięcie odpowiedzi: `given` mówi, czy jest co cofać, gdy odpowiedź mogła też przyjść z danych. */
 export interface Clear { act: () => void; label?: string; given?: () => boolean }
 /** Pytanie z odpowiedziami do wyboru; `set` odświeża zaznaczenie bez przebudowy ekranu. */
-export function choice<T extends string>(question: string, options: [T, string][], value: T | null, commit: (v: T) => void, hint?: Child, key?: string, clear?: Clear): { el: HTMLFieldSetElement; set: (v: T | null) => void } {
+export function choice<T extends string>(question: string, options: readonly [T, string][], value: T | null, commit: (v: T) => void, hint?: Child, key?: string, clear?: Clear): { el: HTMLFieldSetElement; set: (v: T | null) => void } {
   const name = uid('r');
   const inputs = options.map(([v]) => h('input', { type: 'radio', name, value: v, checked: v === value, onchange: () => { commit(v); see(); } }));
-  const undo = clear && button(clear.label ?? 'Wyczyść odpowiedź', () => { if (!clear.label) inputs.forEach((i) => { i.checked = false; }); clear.act(); see(); (inputs.find((i) => i.checked) ?? inputs[0])?.focus(); }, 'undo');
+  const undo = clear && button(clear.label ?? tr('Wyczyść odpowiedź'), () => { if (!clear.label) inputs.forEach((i) => { i.checked = false; }); clear.act(); see(); (inputs.find((i) => i.checked) ?? inputs[0])?.focus(); }, 'undo');
   const see = () => { if (undo && clear) undo.hidden = !(clear.given ? clear.given() : inputs.some((i) => i.checked)); };
   see();
   const el = h('fieldset', { className: options.length === 2 && options.every(([, x]) => x.length < 5) ? 'question short' : 'question', 'data-key': key }, h('legend', {}, question),

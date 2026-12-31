@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { childOf } from '../../domain/answers';
 import { digits, type Who } from '../../domain/identifiers';
 import type { Child, Draft, Payer, Person, State } from '../../domain/types';
@@ -22,13 +23,13 @@ export const draftOf = (c: FieldContext): Draft => c.app.session!.draft;
 export const childNow = (c: FieldContext): Child | undefined => (c.data ? state(c).children.find((x) => x.id === c.childId) : childOf(state(c), draftOf(c)));
 export const payerNow = (c: FieldContext): Payer => (!c.data && c.app.session?.payer) || state(c).payer;
 
-const PRINTED: [Who, string][] = [['me', 'Ty'], ['child', 'dziecko'], ['parent', 'drugi rodzic'], ['spouse', 'małżonek'], ['rel1', 'krewny, część 1'], ['rel2', 'krewny, część 2']];
+const PRINTED: [Who, string][] = [['me', tr('Ty')], ['child', tr('dziecko')], ['parent', tr('drugi rodzic')], ['spouse', tr('małżonek')], ['rel1', tr('krewny, część 1')], ['rel2', tr('krewny, część 2')]];
 /** Kto jeszcze ma ten numer: we wniosku osoby z druku, w Danych wszyscy zapamiętani. */
 export const twinOf = (c: FieldContext, who: Who, selfId: () => string | null) => (d: string): string | null => {
   const s = state(c), text = c.data ? null : check(c.app).answers.text;
   const other = text ? PRINTED.find(([k]) => k !== who && text[`${k}.pesel`] === d)?.[1]
-    : [{ ...s.applicant, id: 'me', role: 'Ty' }, ...s.children.map((x) => ({ ...x, role: 'dziecko' })), ...s.parents.map((x) => ({ ...x, role: 'drugi rodzic' }))].filter((x) => x.id !== selfId() && digits(x.identity.pesel) === d).map((x) => (x.role !== 'Ty' && x.firstName ? `${x.firstName} (${x.role})` : x.role))[0];
-  return other ? `Ten sam PESEL ma już ktoś inny: ${other}.` : null;
+    : [{ ...s.applicant, id: 'me', role: 'Ty' }, ...s.children.map((x) => ({ ...x, role: 'dziecko' })), ...s.parents.map((x) => ({ ...x, role: 'drugi rodzic' }))].filter((x) => x.id !== selfId() && digits(x.identity.pesel) === d).map((x) => (x.role !== tr('Ty') && x.firstName ? `${x.firstName} (${x.role})` : x.role))[0];
+  return other ? tr`Ten sam PESEL ma już ktoś inny: ${other}.` : null;
 };
 
 export function editChildById(app: App, id: string, o: Partial<Child>) {

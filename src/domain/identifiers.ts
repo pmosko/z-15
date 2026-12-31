@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+import { years } from '../i18n';
 import { ageOn, existsInCalendar } from './dates';
 import type { Identity, IsoDate } from './types';
 
@@ -23,29 +25,29 @@ export function peselMessage(s: string, whose = ''): string | null {
   const name = `PESEL${whose ? ` ${whose}` : ''}`;
   switch (peselProblem(s)) {
     case null: return null;
-    case 'length': return `${name} ma 11 cyfr, a wpisano ${s.length}.`;
-    case 'date': return `${name} zawiera datę, której nie ma w kalendarzu. Sprawdź pierwsze sześć cyfr.`;
-    case 'checksum': return `${name}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`;
+    case 'length': return tr`${name} ma 11 cyfr, a wpisano ${s.length}.`;
+    case 'date': return tr`${name} zawiera datę, której nie ma w kalendarzu. Sprawdź pierwsze sześć cyfr.`;
+    case 'checksum': return tr`${name}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`;
   }
 }
 export type Who = 'me' | 'child' | 'parent' | 'spouse' | 'rel1' | 'rel2';
-const WHOSE: Record<Exclude<Who, 'child'>, string> = { me: 'Twoje dane', parent: 'dane drugiego rodzica', spouse: 'dane małżonka', rel1: 'dane krewnego, który brał zasiłek', rel2: 'dane krewnego, który brał zasiłek' };
+const WHOSE: Record<Exclude<Who, 'child'>, string> = { me: tr('Twoje własne dane'), parent: tr('dane drugiego rodzica'), spouse: tr('dane małżonka'), rel1: tr('dane krewnego, który brał zasiłek'), rel2: tr('dane krewnego, który brał zasiłek') };
 /** Pomylone osoby najłatwiej poznać po wieku. */
 export function ageMessage(who: Who, birth: IsoDate, today: IsoDate): string | null {
-  if (birth > today) return 'Ta data urodzenia jest w przyszłości.';
+  if (birth > today) return tr('Ta data urodzenia jest w przyszłości.');
   const age = ageOn(birth, today);
-  if (who === 'child') return age >= 18 ? `Ta osoba ma ${age} lat. Sprawdź, czy to na pewno dane dziecka.` : null;
-  return age < 18 ? `Ta osoba ma ${age} ${age === 1 ? 'rok' : age > 1 && age < 5 ? 'lata' : 'lat'}. Sprawdź, czy to na pewno ${WHOSE[who]}.` : null;
+  if (who === 'child') return age >= 18 ? tr`Ta osoba ma ${years(age)}. Sprawdź, czy to na pewno dane dziecka.` : null;
+  return age < 18 ? tr`Ta osoba ma ${years(age)}. Sprawdź, czy to na pewno ${WHOSE[who]}.` : null;
 }
 const SEX: Record<string, 'male' | 'female'> = { syn: 'male', pasierb: 'male', córka: 'female', pasierbica: 'female' };
 export function sexMismatch(relationship: string, pesel: string): string | null {
   const said = SEX[relationship.trim().toLocaleLowerCase('pl')], real = sexFromPesel(digits(pesel));
-  return said && real && said !== real ? `Stopień pokrewieństwa to „${relationship.trim()}”, a PESEL dziecka należy do ${real === 'male' ? 'chłopca' : 'dziewczynki'}.` : null;
+  return said && real && said !== real ? tr`Stopień pokrewieństwa to „${tr(relationship.trim().toLocaleLowerCase('pl'))}”, a PESEL dziecka należy do ${real === 'male' ? tr('chłopca') : tr('dziewczynki')}.` : null;
 }
 export function accountMessage(s: string): string | null {
-  if (s.length !== 26) return `Numer konta ma 26 cyfr, a wpisano ${s.length}.`;
-  if (isZusContributionAccount(s)) return 'To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.';
-  return isValidNrb(s) ? null : 'Numer konta: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.';
+  if (s.length !== 26) return tr`Numer konta ma 26 cyfr, a wpisano ${s.length}.`;
+  if (isZusContributionAccount(s)) return tr('To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.');
+  return isValidNrb(s) ? null : tr('Numer konta: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.');
 }
 export function isValidPesel(s: string): boolean {
   if (birthDateFromPesel(s) === null) return false;

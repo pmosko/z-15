@@ -20,4 +20,4 @@ export function facts(c: Context): Facts {
 }
 export const warn = (code: string, field: string | null, message: string): Warning => ({ code, level: 'warning', field, message });
 export const info = (code: string, field: string | null, message: string): Warning => ({ code, level: 'info', field, message });
-export const plural = (n: number) => `${n} ${n === 1 ? 'dzień' : 'dni'}`;
+export { days as plural } from '../i18n';

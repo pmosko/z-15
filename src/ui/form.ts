@@ -1,3 +1,4 @@
+import { language, tr } from '../i18n';
 import { careYear, childOf, resolve } from '../domain/answers';
 import type { FieldKey, Warning, YesNo } from '../domain/types';
 import { FIELDS, frameOf, type FormField } from '../pdf/fields';
@@ -36,9 +37,9 @@ const question = (key: FieldKey) => key.replace(/\.(yes|no|unchanged)$/, '');
 /** Pole druku jako przycisk, ustawiony tam, gdzie wpis stanie w PDF. */
 function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean, missing: boolean, wrong: boolean): HTMLButtonElement {
   const [x0, y0, x1, y1] = frameOf(f), days = isDays(f), text = f.kind === 'check' ? (checked ? '✕' : '') : placed?.text ?? '';
-  const say = f.kind === 'check' ? (checked ? 'zaznaczone' : 'niezaznaczone') : text.replaceAll('\n', ' ') || 'puste';
+  const say = f.kind === 'check' ? (checked ? tr('zaznaczone') : tr('niezaznaczone')) : text.replaceAll('\n', ' ') || tr('puste');
   const comb = f.maxLength !== null && !days;
-  const b = h('button', { type: 'button', className: `f ${f.kind === 'check' ? 'box' : days ? 'mid' : comb ? 'comb' : isMultiline(f.key) ? 'multi' : 'line'}${missing ? ' missing' : ''}${wrong ? ' wrong' : ''}`, 'data-key': f.key, 'aria-label': `${fieldName(f.key)}: ${say}${wrong ? ', do poprawy' : ''}, zmień` },
+  const b = h('button', { type: 'button', className: `f ${f.kind === 'check' ? 'box' : days ? 'mid' : comb ? 'comb' : isMultiline(f.key) ? 'multi' : 'line'}${missing ? ' missing' : ''}${wrong ? ' wrong' : ''}`, 'data-key': f.key, 'aria-label': tr`${fieldName(f.key)}: ${say}${wrong ? tr(', do poprawy') : ''}, zmień` },
     ...(comb ? [...text].map((c) => h('span', {}, c)) : [text]));
   b.style.left = pct(x0, size.width); b.style.top = pct(size.height - y1, size.height); b.style.width = pct(x1 - x0, size.width); b.style.height = pct(y1 - y0, size.height);
   b.style.fontSize = `${((placed?.size ?? 10) / size.width) * 100}cqw`;
@@ -57,15 +58,15 @@ function redraw(box: Element, content: unknown, make: () => Node[]) {
 }
 
 /** Uwagi o konkretnym, źle wpisanym polu; pozostałe dotyczą całego wniosku. */
-const WRONG = new Set(['checksum', 'zus-account', 'foreign-account', 'sex-mismatch', 'duplicate-pesel', 'age', 'postcode', 'days-range', 'days-limit', 'date-order', 'text-too-long', 'glyph-missing']);
-const SAID: Record<YesNo, string> = { yes: 'TAK', no: 'NIE' };
+const WRONG = new Set(['checksum', 'zus-account', 'foreign-account', 'sex-mismatch', 'duplicate-pesel', 'age', 'postcode', 'days-range', 'days-limit', 'date-order', 'text-too-long', 'glyph-missing', 'cyrillic']);
+const SAID: Record<YesNo, string> = { yes: tr('TAK'), no: tr('NIE') };
 /** Oświadczenia, które aplikacja zaznaczyła za użytkownika. Podpisuje je on, więc musi je zobaczyć. */
 function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
-  const d = resolve(s, draft), child = childOf(s, d), v = (x: YesNo | null) => (x ? SAID[x] : 'brak odpowiedzi');
+  const d = resolve(s, draft), child = childOf(s, d), v = (x: YesNo | null) => (x ? SAID[x] : tr('brak odpowiedzi'));
   return [
-    ['disability', 'Dziecko ma orzeczenie', v(d.disability)], ['household', 'Domownik może się zająć dzieckiem', v(d.household)], ['shared', 'Wspólne gospodarstwo z dzieckiem powyżej 14 lat', d.shared === null && child ? 'czeka na PESEL dziecka' : v(d.shared)],
-    ['payerChange', `Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? 'brak odpowiedzi' : { unchanged: 'nie zmieniałem', no: 'zmieniłem, bez zasiłku', yes: 'zmieniłem i brałem zasiłek' }[d.payerChange]],
-    ['parentCare', `Drugi rodzic brał zasiłek w ${careYear(d)}\u00a0r.`, child?.otherParentUnknown ? 'nie dotyczy' : v(d.parentReceived)],
+    ['disability', tr('Dziecko ma orzeczenie'), v(d.disability)], ['household', tr('Domownik może się zająć dzieckiem'), v(d.household)], ['shared', tr('Wspólne gospodarstwo z dzieckiem powyżej 14 lat'), d.shared === null && child ? tr('czeka na PESEL dziecka') : v(d.shared)],
+    ['payerChange', tr`Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? tr('brak odpowiedzi') : { unchanged: tr('nie zmieniałem'), no: tr('zmieniłem, bez zasiłku'), yes: tr('zmieniłem i brałem zasiłek') }[d.payerChange]],
+    ['parentCare', tr`Drugi rodzic brał zasiłek w ${careYear(d)}\u00a0r.`, child?.otherParentUnknown ? tr('nie dotyczy') : v(d.parentReceived)],
   ];
 }
 
@@ -74,13 +75,13 @@ export function renderForm(root: HTMLElement, app: App) {
   let placed: Map<FieldKey, Placed> | null = null, fitted: Warning[] = [], run = 0, now = check(app), page = missingFields(now.warnings, now.answers)[0]?.group.page ?? 1;
   const aside = h('div', { className: 'stack' }), list = h('ul', { className: 'warnings' }), days = h('div', { className: 'counter' }), said = h('ul', { className: 'said' });
   const title = h('h2', { 'aria-live': 'polite' }), todo = h('ul', { className: 'todo' }), status = h('p', { role: 'status', className: 'status' });
-  const image = h('img', { alt: '' }), layer = h('div', { className: 'layer' }), sheet = h('div', { className: 'sheet' }, image, layer), frame = h('div', { className: 'frame' }, sheet);
+  const image = h('img', { alt: '' }), layer = h('div', { className: 'layer' }), sheet = h('div', { className: 'sheet', lang: 'pl' }, image, layer), frame = h('div', { className: 'frame' }, sheet);
   const count = h('span', { className: 'muted' }), where = h('span', { className: 'muted' });
   // Z dołu strony druku na początek następnej, bez przewijania w górę.
   const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); tabs[n - 1]!.focus({ preventScroll: true }); };
   const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else if (page < FORM) turn(page + 1); else { save.scrollIntoView({ block: 'center' }); save.focus({ preventScroll: true }); } }, 'btn primary');
   const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
-  const about = h('p', { className: 'note', hidden: true }, 'To informacja ZUS do wniosku. Nie trafia do Twojego PDF. ', outside('Otwórz cały druk ZUS (PDF)', templateUrl));
+  const about = h('p', { className: 'note', hidden: true }, tr('To informacja ZUS do wniosku. Nie trafia do Twojego PDF. '), outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl));
   sheet.style.aspectRatio = `${size.width} / ${size.height}`;
 
   const edit = (id: GroupId, key: FieldKey | null) => {
@@ -109,13 +110,13 @@ export function renderForm(root: HTMLElement, app: App) {
   }
   function drawAside() {
     const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = [...now.warnings, ...fitted].filter((w) => w.level === 'warning').length;
-    title.textContent = missing.length ? `Do uzupełnienia: ${missing.length}` : 'Wszystko wypełnione';
-    redraw(todo, missing.map((m) => m.key), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, `str. ${m.group.page}`)))));
-    redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn show', 'aria-label': `Pokaż na druku: ${fieldName(w.field)}`, onclick: () => goTo(w.field!) }, 'Pokaż') : null)));
+    title.textContent = missing.length ? tr`Do uzupełnienia: ${missing.length}` : tr('Wszystko wypełnione');
+    redraw(todo, missing.map((m) => m.key), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.group.title), h('small', {}, tr`str. ${m.group.page}`)))));
+    redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn show', 'aria-label': tr`Pokaż na druku: ${fieldName(w.field)}`, onclick: () => goTo(w.field!) }, tr('Pokaż')) : null)));
     const answers = declarations(now);
     redraw(said, answers, () => answers.map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
     days.replaceChildren(...counter(now));
-    save.textContent = n ? `Pobierz mimo ostrzeżeń: ${n}` : 'Pobierz PDF';
+    save.textContent = n ? tr`Pobierz mimo ostrzeżeń: ${n}` : tr('Pobierz PDF');
   }
   function update() {
     now = check(app); drawAside(); drawPage();
@@ -128,20 +129,20 @@ export function renderForm(root: HTMLElement, app: App) {
   function show(n: number) {
     page = n; image.src = PAGES[n - 1]!;
     tabs.forEach((t, i) => { t.setAttribute('aria-label', `Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-    const extra = n > FORM; count.textContent = where.textContent = extra ? `Informacja, strona ${n}` : `Strona ${n} z 5`; about.hidden = !extra; image.alt = extra ? `Strona ${n} druku: informacja ZUS. Tekst do odczytania jest w pliku PDF.` : '';
-    before.hidden = n === 1; after.textContent = n === FORM ? 'Przejdź do pobrania' : n === PAGES.length ? 'Wróć do wniosku' : `Strona ${n + 1} →`; before.textContent = `← Strona ${n - 1}`; drawPage();
+    const extra = n > FORM; count.textContent = where.textContent = extra ? tr`Informacja, strona ${n}` : tr`Strona ${n} z 5`; about.hidden = !extra; image.alt = extra ? tr`Strona ${n} druku: informacja ZUS. Tekst do odczytania jest w pliku PDF.` : '';
+    before.hidden = n === 1; after.textContent = n === FORM ? tr('Przejdź do pobrania') : n === PAGES.length ? tr('Wróć do wniosku') : tr`Strona ${n + 1} →`; before.textContent = tr`← Strona ${n - 1}`; drawPage();
   }
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
   async function submit() {
     // Zmiana w trakcie nie trafiłaby już do tego PDF.
-    save.disabled = paper.inert = aside.inert = said.inert = date.inert = true; status.textContent = 'Tworzę PDF…';
+    save.disabled = paper.inert = aside.inert = said.inert = date.inert = true; status.textContent = tr('Tworzę PDF…');
     try {
       const r = await createPdf(app, fitted);
-      status.textContent = r === 'check' ? 'Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.' : '';
+      status.textContent = r === 'check' ? tr('Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.') : '';
       if (r === 'check') update();
       if (r === 'done' && root.isConnected) app.go({ page: 'sign' });
     } catch (e) {
-      console.error(e); status.textContent = 'Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.';
+      console.error(e); status.textContent = tr('Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.');
     } finally { save.disabled = paper.inert = aside.inert = said.inert = date.inert = false; }
   }
   // Na telefonie pola są za małe dla palca: dotknięcie obok otwiera najbliższą część druku.
@@ -150,21 +151,22 @@ export function renderForm(root: HTMLElement, app: App) {
     const near = [...layer.querySelectorAll<HTMLElement>('.f')].map((b) => { const r = b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom); return { b, d: Math.hypot(dx / 4, dy) }; }).sort((a, b) => a.d - b.d)[0];
     if (near && near.d < 40) edit(groupOf(near.b.dataset.key!).id, near.b.dataset.key!);
   });
-  const zoom = h('button', { type: 'button', className: 'btn phone', 'aria-pressed': 'false', onclick: () => { const on = frame.classList.toggle('zoom'); zoom.setAttribute('aria-pressed', String(on)); zoom.textContent = on ? 'Pomniejsz' : 'Powiększ'; } }, 'Powiększ');
+  const zoom = h('button', { type: 'button', className: 'btn phone', 'aria-pressed': 'false', onclick: () => { const on = frame.classList.toggle('zoom'); zoom.setAttribute('aria-pressed', String(on)); zoom.textContent = on ? tr('Pomniejsz') : tr('Powiększ'); } }, tr('Powiększ'));
 
   const back = prevStep(ses.path, 4), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
   root.append(h('div', { className: 'form' },
-    h('div', { className: 'side' }, h('h1', {}, child?.firstName ? `Wniosek: ${child.firstName}` : 'Wniosek Z-15'),
+    h('div', { className: 'side' }, h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
       correctingNote(ses),
-      h('p', { className: 'lead' }, 'Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.'),
+      h('p', { className: 'lead' }, tr('Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.')),
+      language() === 'pl' ? null : h('p', { className: 'note' }, tr('Druk jest po polsku, bo czyta go polski urząd. Pokrewieństwo i uwagi wpisuj po polsku, a imiona tak jak w dokumencie.')),
       aside,
-      h('details', { className: 'more', open: true }, h('summary', {}, 'Sprawdź odpowiedzi'), h('p', {}, 'Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.'), said),
+      h('details', { className: 'more', open: true }, h('summary', {}, tr('Sprawdź odpowiedzi')), h('p', {}, tr('Podpowiedzieliśmy je z Twoich danych. Podpisujesz je jako swoje oświadczenie.')), said),
       days, date, save, status,
-      h('div', { className: 'actions between' }, back ? link('Wstecz', hashOf(back), 'btn quiet') : h('span'), tip(button('Zacznij od nowa', () => app.restart(), 'btn quiet'), TIPS.restart))),
+      h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn quiet') : h('span'), tip(button(tr('Zacznij od nowa'), () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper));
-  const pages = h('div', { className: 'pages', role: 'group', 'aria-label': 'Strony druku' }, ...tabs.slice(0, FORM), h('span', { className: 'info' }, 'Informacja ZUS', ...tabs.slice(FORM)), count, zoom);
+  const pages = h('div', { className: 'pages', role: 'group', 'aria-label': tr('Strony druku') }, ...tabs.slice(0, FORM), h('span', { className: 'info' }, tr('Informacja ZUS'), ...tabs.slice(FORM)), count, zoom);
   paper.append(pages, about, frame, h('div', { className: 'turn' }, before, where, after),
-      h('div', { className: 'phone parts' }, h('h2', {}, 'Części druku'), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, `str. ${g.page}`)))));
+      h('div', { className: 'phone parts' }, h('h2', {}, tr('Części druku')), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, g.title), h('small', {}, tr`str. ${g.page}`)))));
   aside.append(title, todo, list);
   app.live(() => { if (app.session) update(); });
   show(page); update();
