@@ -29,6 +29,6 @@ test('H-52 druk na wąskim telefonie: jeden rząd stron, informacja ZUS pod druk
     await page.setViewportSize({ width, height: 760 }); if (width === 320) { await open(page, baseState()); await toForm(page, '2027-01-07'); }
     const tops = await page.locator('.pages > button').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().top))); expect(tops).toHaveLength(6); expect(new Set(tops).size, `${width}`).toBe(1); expect(await fits(page)).toBe(true); await expect(page.locator('.pages .info')).toBeHidden();
   }
-  await page.getByRole('button', { name: 'Informacja ZUS (4 strony)' }).click(); await expect(page.locator('.turn')).toContainText('Informacja, strona 6'); await expect(page.getByRole('button', { name: 'Informacja ZUS (4 strony)' })).toBeHidden();
+  await page.getByRole('button', { name: 'Informacja ZUS (4 strony)' }).click(); await expect(page.locator('.turn')).toContainText('Informacja, strona 6'); await expect(page.locator('.turn button').last()).toBeFocused(); await expect(page.getByRole('button', { name: 'Informacja ZUS (4 strony)' })).toBeHidden();
   await page.getByRole('button', { name: 'Strona 1', exact: true }).click(); await expect(page.locator('.turn')).toContainText('Strona 1 z 5');
 });

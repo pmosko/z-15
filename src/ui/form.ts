@@ -75,7 +75,7 @@ export function renderForm(root: HTMLElement, app: App) {
   const image = h('img', { alt: '' }), layer = h('div', { className: 'layer' }), sheet = h('div', { className: 'sheet', lang: 'pl' }, image, layer), frame = h('div', { className: 'frame' }, sheet);
   const count = h('span', { className: 'muted count' }), where = h('span', { className: 'muted' });
   // Z dołu strony druku na początek następnej, bez przewijania w górę.
-  const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); tabs[n - 1]!.focus({ preventScroll: true }); };
+  const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); const tab = tabs[n - 1]!; (tab.offsetParent ? tab : after).focus({ preventScroll: true }); };
   const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else if (page < FORM) turn(page + 1); else void submit(true); }, 'btn primary');
   const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
   const about = h('p', { className: 'note', hidden: true }, tr('To informacja ZUS do wniosku. Nie trafia do Twojego PDF. '), outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl));

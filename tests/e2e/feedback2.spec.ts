@@ -46,9 +46,11 @@ test('H-33 miejscowość przy podpisie: z adresu, własna, pusta, na ekranie i w
   await open(page, baseState()); await toForm(page, '2027-01-07'); await show(page, 5); const place = page.getByLabel('Miejsce podpisania', { exact: true }); await expect(place).toHaveValue('Warszawa'); await expect(field(page, 'date.place')).toHaveText('WARSZAWA');
   await place.fill('Żory'); await expect(field(page, 'date.place')).toHaveText('ŻORY'); expect((await create(page)).pieces.filter((p) => p.page === 5).map((p) => p.text)).toContain('ŻORY'); expect((await stored(page)).applicant.address.city).toBe('Warszawa');
 });
-test('H-34 strony 6–9 druku są pod ręką, ale nie w PDF', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await show(page, 7); await expect(page.getByText('Nie trafia do Twojego PDF')).toBeVisible(); await expect(page.locator('.layer .f')).toHaveCount(0); await expect.poll(() => page.locator('.sheet img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
-  await expect(page.getByRole('link', { name: /Otwórz cały druk ZUS/ })).toHaveAttribute('href', /z15.*\.pdf$/); await show(page, 9); await page.getByRole('button', { name: 'Wróć do wniosku' }).click(); await expect(page.getByText('Strona 1 z 5').first()).toBeVisible(); expect((await create(page)).pages).toBe(5);
+test('H-34 strony 6–9 druku są pod ręką, ale nie w PDF', async ({ page }, info) => {
+  const phone = info.project.name.endsWith('telefon'), next = page.locator('.turn button').last(); await open(page, baseState()); await toForm(page, '2027-01-07');
+  if (phone) { await page.getByRole('button', { name: 'Informacja ZUS (4 strony)' }).click(); await next.click(); await expect(page.locator('.turn')).toContainText('Informacja, strona 7'); } else await show(page, 7);
+  await expect(page.getByText('Nie trafia do Twojego PDF')).toBeVisible(); await expect(page.locator('.layer .f')).toHaveCount(0); await expect.poll(() => page.locator('.sheet img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
+  await expect(page.getByRole('link', { name: /Otwórz cały druk ZUS/ })).toHaveAttribute('href', /z15.*\.pdf$/); if (phone) { await next.click(); await next.click(); await expect(page.locator('.turn')).toContainText('Informacja, strona 9'); } else await show(page, 9); await page.getByRole('button', { name: 'Wróć do wniosku' }).click(); await expect(page.locator('.turn')).toContainText('Strona 1 z 5'); expect((await create(page)).pages).toBe(5);
 });
 test('kod i telefon przyjmują tylko to, co ma sens', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/ty'); const code = page.getByLabel('Kod pocztowy'), phone = page.getByLabel('Telefon', { exact: true });
