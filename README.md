@@ -26,9 +26,9 @@ Na zrzutach są zmyślone osoby i numery.
 
 ## Gdzie są moje dane
 
-W Twojej przeglądarce. Nie ma konta, serwera ani analityki. Na telefon albo do drugiego rodzica przeniesiesz je zaszyfrowanym plikiem.
+W Twojej przeglądarce. Nie ma konta, serwera ani analityki. Na telefon albo do drugiego rodzica przeniesiesz je zaszyfrowanym plikiem, linkiem albo kodem QR.
 
-Są dwa wyjątki i oba zależą od Ciebie: szukanie firmy (po kliknięciu „Szukaj”) i podpowiedzi adresów (po włączeniu) pytają publiczne rejestry, wysyłając tylko wpisany tekst.
+Są dwa wyjątki i oba zależą od Ciebie: szukanie firmy (po kliknięciu „Szukaj”) i podpowiedzi adresów (domyślnie włączone, do wyłączenia w Ustawieniach) pytają publiczne rejestry, wysyłając tylko wpisany tekst.
 
 ## Czego nie robi
 
@@ -46,7 +46,7 @@ npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 
 - [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md)
 - [Scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
-- [Hosting](docs/hosting.md)
+- [Hosting](docs/hosting.md) i [plany na przyszłość](docs/plany.md)
 
 **Tłumaczenia** są w `src/i18n/en.ts` i `src/i18n/uk.ts`. Kluczem jest polski tekst, a test wskaże brakujące. Poprawki od osób, dla których to pierwszy język, są mile widziane.
 

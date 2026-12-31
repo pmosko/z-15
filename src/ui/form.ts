@@ -79,7 +79,7 @@ export function renderForm(root: HTMLElement, app: App) {
   const count = h('span', { className: 'muted' }), where = h('span', { className: 'muted' });
   // Z dołu strony druku na początek następnej, bez przewijania w górę.
   const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); tabs[n - 1]!.focus({ preventScroll: true }); };
-  const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else if (page < FORM) turn(page + 1); else { save.scrollIntoView({ block: 'center' }); save.focus({ preventScroll: true }); } }, 'btn primary');
+  const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else if (page < FORM) turn(page + 1); else void submit(true); }, 'btn primary');
   const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
   const about = h('p', { className: 'note', hidden: true }, tr('To informacja ZUS do wniosku. Nie trafia do Twojego PDF. '), outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl));
   sheet.style.aspectRatio = `${size.width} / ${size.height}`;
@@ -116,7 +116,7 @@ export function renderForm(root: HTMLElement, app: App) {
     const answers = declarations(now);
     redraw(said, answers, () => answers.map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
     days.replaceChildren(...counter(now));
-    save.textContent = n ? tr`Pobierz mimo ostrzeżeń: ${n}` : tr('Pobierz PDF');
+    save.textContent = n ? tr`Pobierz mimo ostrzeżeń: ${n}` : tr('Pobierz PDF'); if (page === FORM) after.textContent = save.textContent;
   }
   function update() {
     now = check(app); drawAside(); drawPage();
@@ -130,19 +130,19 @@ export function renderForm(root: HTMLElement, app: App) {
     page = n; image.src = PAGES[n - 1]!;
     tabs.forEach((t, i) => { t.setAttribute('aria-label', tr`Strona ${i + 1}`); if (i + 1 === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     const extra = n > FORM; count.textContent = where.textContent = extra ? tr`Informacja, strona ${n}` : tr`Strona ${n} z 5`; about.hidden = !extra; image.alt = extra ? tr`Strona ${n} druku: informacja ZUS. Tekst do odczytania jest w pliku PDF.` : '';
-    before.hidden = n === 1; after.textContent = n === FORM ? tr('Przejdź do pobrania') : n === PAGES.length ? tr('Wróć do wniosku') : tr`Strona ${n + 1} →`; before.textContent = tr`← Strona ${n - 1}`; drawPage();
+    before.hidden = n === 1; after.textContent = n === FORM ? save.textContent : n === PAGES.length ? tr('Wróć do wniosku') : tr`Strona ${n + 1} →`; before.textContent = tr`← Strona ${n - 1}`; drawPage();
   }
   const save = h('button', { type: 'button', className: 'btn primary big', onclick: () => void submit() });
-  async function submit() {
+  async function submit(below = false) {
     // Zmiana w trakcie nie trafiłaby już do tego PDF.
     save.disabled = paper.inert = aside.inert = said.inert = date.inert = true; status.textContent = tr('Tworzę PDF…');
     try {
       const r = await createPdf(app, fitted);
       status.textContent = r === 'check' ? tr('Nie wszystko zmieściło się na druku. Sprawdź ostrzeżenie i kliknij jeszcze raz.') : '';
-      if (r === 'check') update();
+      if (r === 'check') { update(); if (below) status.scrollIntoView({ block: 'center' }); }
       if (r === 'done' && root.isConnected) app.go({ page: 'sign' });
     } catch (e) {
-      console.error(e); status.textContent = tr('Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.');
+      console.error(e); status.textContent = tr('Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.'); if (below) status.scrollIntoView({ block: 'center' });
     } finally { save.disabled = paper.inert = aside.inert = said.inert = date.inert = false; }
   }
   // Na telefonie pola są za małe dla palca: dotknięcie obok otwiera najbliższą część druku.

@@ -11,7 +11,11 @@ main.wide, main.wide ~ footer, #app:has(main.wide) .bar-in { max-width: 84rem; }
 nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .85rem; border-radius: .5rem; color: var(--ink); text-decoration: none; font-weight: 500; }
 nav a:hover { background: var(--soft); }
 .menu a[aria-current] { background: var(--strong); color: var(--on-strong); font-weight: 600; }
-.theme { display: flex; border: 1px solid var(--edge); border-radius: .6rem; padding: 2px; } .theme button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: .45rem; background: none; color: var(--muted); cursor: pointer; } .theme button:hover { background: var(--soft); color: var(--ink); } .theme button[aria-pressed=true] { background: var(--strong); color: var(--on-strong); } .theme svg { width: 1.3rem; height: 1.3rem; }
+.icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--edge); border-radius: .6rem; background: none; color: var(--ink); cursor: pointer; } .icon:hover, .icon[aria-expanded=true] { background: var(--soft); } .icon svg { width: 1.35rem; height: 1.35rem; } .icon .flag { width: 1.6rem; height: auto; }
+.flag { flex: none; width: 1.5rem; border-radius: 2px; box-shadow: 0 0 0 1px var(--edge); }
+.lang { position: relative; } .langs { position: absolute; z-index: 8; top: calc(100% + .35rem); right: 0; margin: 0; padding: .3rem; list-style: none; border: 1px solid var(--edge); border-radius: .6rem; background: var(--card); box-shadow: 0 8px 24px rgb(10 16 32 / .25); }
+.langs button { display: flex; gap: .75rem; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 1rem 0 .75rem; border: 0; border-radius: .4rem; background: none; color: var(--ink); font: inherit; white-space: nowrap; cursor: pointer; } .langs button:hover { background: var(--soft); } .langs button[aria-current] { background: var(--soft); font-weight: 700; }
+.qr { display: block; width: min(100%, 26rem); height: auto; border-radius: .4rem; }
 main { flex: 1; padding-block: clamp(1.25rem, 3vw, 2.25rem); outline: none; }
 .page { display: grid; gap: 1.5rem; } .page > *, .stack > *, .form > *, .split > * { min-width: 0; }
 h1:focus-visible { outline: none; }
@@ -48,9 +52,9 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 .entries li > div:first-child { display: flex; flex-wrap: wrap; gap: 0 .9rem; } .entries .replaced > div:first-child { text-decoration: line-through; color: var(--muted); }
 .toast { position: fixed; z-index: 9; left: 50%; bottom: 1rem; translate: -50% 200%; background: var(--strong); color: var(--on-strong); padding: .75rem 1.25rem; border-radius: .5rem; width: max-content; max-width: calc(100vw - 2rem); visibility: hidden; } .toast.on { translate: -50% 0; visibility: visible; }
 footer { color: var(--muted); font-size: .9rem; padding-block: 1.5rem 2rem; display: grid; gap: .25rem; } footer a, .note a { color: inherit; }
-.tools { display: flex; gap: .5rem; align-items: center; } .tools select { width: auto; min-height: 2.75rem; padding: .3rem .5rem; font-weight: 600; }
+.tools { display: flex; gap: .5rem; align-items: center; }
 .gear svg { display: none; width: 1.35rem; height: 1.35rem; }
 @media (max-width: 719.98px) { .split { grid-template-columns: minmax(0, 1fr); } .sections { display: flex; flex-wrap: wrap; } .sections a { padding-inline: .7rem; background: none; border: 1px solid var(--line); }
-  .bar-in { gap: .25rem; } .brand { flex: 1; font-size: 1.1rem; white-space: nowrap; } .tools { gap: .35rem; } .tools select { padding-inline: .3rem; } .theme button { width: 2.2rem; } .menu { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; } .menu a { padding-inline: .25rem; font-size: .92rem; white-space: nowrap; } .menu .gear { padding-inline: .3rem; } .menu a[aria-current] { padding-inline: .4rem; } .gear span { display: none; } .gear svg { display: block; } }
+  .bar-in { gap: .25rem; } .brand { flex: 1; font-size: 1.1rem; white-space: nowrap; } .tools { gap: .35rem; } .menu { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; } .menu a { padding-inline: .25rem; font-size: .92rem; white-space: nowrap; } .menu .gear { padding-inline: .3rem; } .menu a[aria-current] { padding-inline: .4rem; } .gear span { display: none; } .gear svg { display: block; } }
 @media (max-width: 719.98px) { :lang(uk) .menu a { font-size: .86rem; } }
 @media (prefers-reduced-motion: no-preference) { .toast { transition: translate .2s; } }

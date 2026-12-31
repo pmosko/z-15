@@ -13,3 +13,4 @@ Przed pierwszą wersją i po każdej zmianie druku ZUS.
 | H-25 | Czytnik ekranu (NVDA albo VoiceOver) na druku | czyta nazwę i wartość pola, po zamknięciu okienka wraca na pole |
 | H-14 | Podpisać pobrany PDF w mObywatelu (podpis.mobywatel.gov.pl) | plik przyjęty, 5 stron, treść bez zmian |
 | A-02 | Obejrzeć polskie znaki na wydruku | czytelne |
+| H-41 | Zeskanować kod QR z ekranu komputera iPhonem i Androidem | strona otwiera się z kartą „Dane z linku”, hasło pasuje |

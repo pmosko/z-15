@@ -5,6 +5,8 @@ import { readPdf } from '../helpers/readPdf';
 
 export async function open(page: Page, state?: State, now = '2027-01-07T10:00:00+01:00') {
   await page.clock.setFixedTime(new Date(now));
+  // Testy nigdy nie pytają prawdziwych rejestrów; podstawione odpowiedzi mają pierwszeństwo.
+  await page.context().route(/^https:\/\//, (r) => r.abort());
   if (state) await page.addInitScript((s) => { if (!sessionStorage.getItem('seed')) { localStorage.setItem('z15.state', s); localStorage.setItem('z15.rev', '1'); sessionStorage.setItem('seed', '1'); } }, JSON.stringify(state));
   await page.goto('./');
 }
@@ -18,7 +20,9 @@ export const last = (page: Page) => page.getByLabel('Ostatni dzień', { exact: t
 export async function setPeriod(page: Page, from: string, to = from) { await first(page).fill(from); await last(page).fill(to); }
 /** Pulpit → dziecko → dni → druk. */
 export async function toForm(page: Page, from: string, to = from, child = /^Ola/) { await page.getByRole('button', { name: child }).first().click(); await setPeriod(page, from, to); await next(page); await expect(createButton(page)).toBeVisible(); }
-export const createButton = (page: Page) => page.getByRole('button', { name: /^Pobierz (PDF$|mimo)/ });
+export const createButton = (page: Page) => page.locator('.side').getByRole('button', { name: /^Pobierz (PDF$|mimo)/ });
+export const languages = (page: Page) => page.locator('header').getByRole('button', { name: /Language/ });
+export const pickLanguage = async (page: Page, name: string) => { await languages(page).click(); await page.locator('.langs').getByRole('button', { name }).click(); };
 export async function pdfFrom(d: Download) { return { name: d.suggestedFilename(), ...(await readPdf(new Uint8Array(readFileSync(await d.path())))) }; }
 export async function create(page: Page) {
   const wait = page.waitForEvent('download');

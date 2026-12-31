@@ -18,7 +18,7 @@ export function renderStart(root: HTMLElement, app: App) {
   root.append(...[whoPicker(app)].filter((x) => x !== null), h('div', { className: 'start' },
     h('div', { className: 'pitch' }, h('h1', {}, tr('Dziecko chore? Wniosek '), h('span', { className: 'nowrap' }, 'Z-15'), tr(' zrobisz tutaj')),
       h('p', { className: 'big' }, tr('Odpowiadasz na kilka pytań i pobierasz gotowy druk ZUS do podpisu. Za drugim razem wystarczy podać dni.')),
-      h('p', {}, h('strong', {}, tr('Dane zostają w tej przeglądarce.')), tr(' Wyjątek: szukanie firmy i podpowiedzi adresów, jeśli ich użyjesz. '), link(tr('Jak to działa'), '#/pomoc')),
+      h('p', {}, h('strong', {}, tr('Dane zostają w tej przeglądarce.')), tr(' Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. '), link(tr('Jak to działa'), '#/pomoc')),
       h('p', {}, link(tr('Mam już dane, wczytaj plik'), '#/dane/kopia')),
       app.store.get().applications.length ? h('p', {}, link(tr`Utworzone wnioski: ${app.store.get().applications.length}`, '#/dni')) : null),
     h('section', { className: 'card first', 'aria-labelledby': 'first' }, h('h2', { id: 'first' }, tr('Kiedy zajmujesz się dzieckiem?')), stepForm(app, 1))),

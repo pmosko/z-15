@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { STEPS, loadSession, nextStep, prevStep, saveSession, settle, startSession, sync, touch, unfinished, workState, type Session } from '../../src/ui/session';
+import { STEPS, loadParked, loadSession, nextStep, ownerNow, prevStep, saveParked, saveSession, sessionFor, settle, startSession, sync, touch, unfinished, workState, type Session } from '../../src/ui/session';
+import { addProfile, switchTo } from '../../src/domain/profiles';
 import { emptyState } from '../../src/store/store';
 import { NIP2, baseState, draft, period, record } from '../helpers/state';
 const mem = (o: Record<string, string> = {}) => ({ getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => { o[k] = v; }, removeItem: (k: string) => { delete o[k]; } }) as unknown as Storage;
@@ -46,4 +47,15 @@ test('bez danych krótka ścieżka wraca do pełnej', () => { expect(sync(emptyS
 test('dane do liczenia: bez poprawianego wniosku i z jego pracodawcą', () => {
   const s = baseState({ applications: [record({}, { id: 'a' }), record({}, { id: 'b' })] }), w = workState(s, ses({ corrects: 'a', payer: { ...s.payer, name: 'Dawna' } }));
   expect(w.applications.map((r) => r.id)).toEqual(['b']); expect(w.payer.name).toBe('Dawna');
+});
+test('H-39 odłożone wnioski: po jednym na osobę, a po usunięciu osoby znika', () => {
+  const box = new Map<string, string>(), storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) } as unknown as Storage;
+  const own = (who: string) => ({ ...sessionFor(draft()), who, touched: true });
+  saveParked(storage, { ewa: own('ewa'), adam: own('adam') }); expect(Object.keys(loadParked(storage))).toEqual(['ewa', 'adam']); expect(loadParked(storage).ewa!.who).toBe('ewa');
+  box.set('z15.sessions', JSON.stringify({ ewa: { path: 'nieznana' }, adam: own('adam') })); expect(Object.keys(loadParked(storage))).toEqual(['adam']);
+  box.set('z15.sessions', '[}'); expect(loadParked(storage)).toEqual({}); saveParked(storage, {}); expect(box.has('z15.sessions')).toBe(false);
+});
+test('H-39 po założeniu profilu wniosek „me” dostaje właściwego właściciela, także gdy wybrano już kogoś innego', () => {
+  const before = baseState(), added = addProfile(before, 'ewa'), me = added.applicant.id, switched = switchTo(added, 'ewa');
+  expect(me).not.toBe('me'); expect(ownerNow(before, added, 'me')).toBe(me); expect(ownerNow(before, switched, 'me')).toBe(me); expect(ownerNow(before, before, 'me')).toBe('me'); expect(ownerNow(added, switched, 'ewa')).toBe('ewa');
 });

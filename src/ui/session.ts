@@ -3,10 +3,11 @@ import { identityOnly } from '../domain/extra';
 import { careYear } from '../domain/ledger';
 import { withoutRecord } from '../domain/limits';
 import { firstDay, sharesDay } from '../domain/records';
+import { samePerson } from '../store/transfer';
 import type { Draft, IsoDate, Payer, State } from '../domain/types';
 import type { Route, Step } from './router';
 
-const KEY = 'z15.session';
+const KEY = 'z15.session', PARKED = 'z15.sessions';
 /** Pierwszy raz pytamy o wszystko, przy nowym dziecku tylko o nie, a potem wystarczą dni. */
 export type Path = 'first' | 'child' | 'short';
 export const STEPS: Record<Path, readonly Step[]> = { first: [1, 2, 3, 4], child: [1, 2, 4], short: [1, 4] };
@@ -85,8 +86,11 @@ export const freshDate = (ses: Session, today: IsoDate): Session => (ses.recordI
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 /** Zapis mógł powstać w innej wersji strony: brakujące pola dostają wartości początkowe, a niepewny zapis odrzucamy. */
 export function loadSession(storage: Storage | null): Session | null {
+  try { return revive(JSON.parse(storage?.getItem(KEY) ?? 'null')); } catch { return null; }
+}
+function revive(raw: unknown): Session | null {
   try {
-    const s = JSON.parse(storage?.getItem(KEY) ?? 'null') as Session | null, d = s?.draft;
+    const s = raw as Session | null, d = s?.draft;
     if (!s || !d || typeof d.childId !== 'string' || typeof d.date !== 'string' || !Array.isArray(d.periods) || !Object.hasOwn(STEPS, s.path) || !Array.isArray(s.tried)) return null;
     if (d.periods.some((p) => typeof p !== 'object' || !p)) return null;
     const { extra, place, ...rest } = d, good = extra && typeof extra.text === 'object' && extra.text && Object.values(extra.text).every((v) => typeof v === 'string') && Array.isArray(extra.checks);
@@ -97,4 +101,19 @@ export function loadSession(storage: Storage | null): Session | null {
 const newDraftBlank: Draft = { childId: '', periods: [], kind: 'sick', date: '', household: 'no', householdDays: '', shared: null, payerChange: null, previousPayerDays: null, disability: null, parentReceived: null, parentDays: null, notes: '' };
 export function saveSession(storage: Storage | null, s: Session | null): void {
   try { if (s) storage?.setItem(KEY, JSON.stringify(s)); else storage?.removeItem(KEY); } catch { /* pamięć zablokowana: sesja żyje do odświeżenia */ }
+}
+/** Zaczęte wnioski pozostałych osób, po jednym na osobę. Czekają, aż ktoś ją znów wybierze. */
+export type Parked = Record<string, Session>;
+export function loadParked(storage: Storage | null): Parked {
+  try { return Object.fromEntries(Object.entries(JSON.parse(storage?.getItem(PARKED) ?? '{}') as object).map(([id, raw]) => [id, revive(raw)] as const).filter((x): x is [string, Session] => !!x[1])); } catch { return {}; }
+}
+export function saveParked(storage: Storage | null, all: Parked): void {
+  try { if (Object.keys(all).length) storage?.setItem(PARKED, JSON.stringify(all)); else storage?.removeItem(PARKED); } catch { /* pamięć zablokowana: czekają do zamknięcia karty */ }
+}
+/** Pierwszy profil daje dawnemu „me” własny numer. Zaczęty wniosek ma pójść za tą samą osobą. */
+export function ownerNow(before: State, after: State, who: string): string {
+  if (who !== 'me' || after.applicant.id === 'me') return who;
+  const all = [after.applicant, ...(after.profiles ?? []).map((p) => after.parents.find((x) => x.id === p.id)).filter((p) => p !== undefined)];
+  const fresh = all.filter((p) => !before.parents.some((x) => x.id === p.id));
+  return (all.find((p) => samePerson(p, before.applicant)) ?? fresh.at(-1))?.id ?? who;
 }

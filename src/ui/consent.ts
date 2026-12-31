@@ -2,12 +2,12 @@ import { tr } from '../i18n';
 import { h } from './dom';
 
 export const HINTS_KEY = 'z15.podpowiedzi', HINTS_EVENT = 'z15-podpowiedzi';
-let memory = false;
-/** Zgoda na pytanie rejestru adresów w trakcie pisania. Domyślnie nie. */
-export function hintsOn(): boolean { try { return localStorage.getItem(HINTS_KEY) === '1' || memory; } catch { return memory; } }
+let memory = true;
+/** Pytanie rejestru adresów w trakcie pisania. Domyślnie tak, bo rejestr jest publiczny i bezpłatny; w pamięci zostaje tylko wyłączenie. */
+export function hintsOn(): boolean { try { return memory && localStorage.getItem(HINTS_KEY) !== '0'; } catch { return memory; } }
 export function setHints(on: boolean) {
   memory = on;
-  try { if (on) localStorage.setItem(HINTS_KEY, '1'); else localStorage.removeItem(HINTS_KEY); } catch { /* wybór działa do zamknięcia karty */ }
+  try { if (on) localStorage.removeItem(HINTS_KEY); else localStorage.setItem(HINTS_KEY, '0'); } catch { /* wybór działa do zamknięcia karty */ }
   dispatchEvent(new Event(HINTS_EVENT));
 }
 export function hintsSwitch(): HTMLElement {

@@ -1,5 +1,6 @@
 import { language, tr } from './i18n';
 import { daysBetween, formatPl } from './domain/dates';
+import type { State } from './domain/types';
 import { openStore } from './store/store';
 import { ZUS_PAGE, today, type App } from './ui/app';
 import { renderCare } from './ui/care';
@@ -12,28 +13,41 @@ import { renderHelp } from './ui/help';
 import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
 import { hashOf, parseRoute, type Route } from './ui/router';
-import { STEPS, belongs, freshDate, loadSession, ready, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
-import { languageSelect } from './ui/language';
+import { STEPS, belongs, freshDate, loadParked, loadSession, ownerNow, ready, saveParked, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
+import { takeLink } from './ui/linkIn';
+import { languageMenu } from './ui/language';
 import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
 import { VERSION, commitUrl } from './ui/version';
 import { renderStart } from './ui/start';
 import { ensureSession, renderStep } from './ui/steps';
-import { gear, themeSwitch } from './ui/themeSwitch';
+import { gear } from './ui/icons';
+import { themeSwitch } from './ui/themeSwitch';
 
 const reach = (get: () => Storage) => { try { return get(); } catch { return null; } };
 const storage = reach(() => window.localStorage), tabStorage = reach(() => window.sessionStorage);
 const store = openStore(storage), listeners = new Set<() => void>();
 const toast = h('div', { className: 'toast', role: 'status' }), main = h('main', { id: 'tresc', tabIndex: -1 });
-let route: Route = parseRoute(location.hash), toastTimer = 0;
+takeLink();
+let route: Route = parseRoute(location.hash), toastTimer = 0, parked = loadParked(tabStorage);
 /** Jedyne miejsce zapisu sesji: zawsze zgodna z bieżącymi danymi. */
 const keep = (s: Session | null) => { app.session = s && belongs(store.get(), s) ? sync(store.get(), s) : null; saveSession(tabStorage, app.session); };
+/** Wniosek zostaje przy swojej osobie: cudzy odkładamy, a odłożony wybranej osoby wraca. Zwraca true, gdy coś odłożono. */
+function follow(before: State): boolean {
+  const s = store.get(), me = s.applicant.id, all = [me, ...(s.profiles ?? []).map((p) => p.id)], own = (x: Session): Session => (x.who ? { ...x, who: ownerNow(before, s, x.who) } : x);
+  parked = Object.fromEntries(Object.values(parked).map(own).filter((x) => all.includes(x.who!)).map((x) => [x.who!, x]));
+  let now = app.session && own(app.session), put = false;
+  if (now && !belongs(s, now)) { if (unfinished(now) && all.includes(now.who!)) { parked[now.who!] = now; put = true; } now = null; }
+  now ??= parked[me] ?? null; delete parked[me];
+  keep(now); saveParked(tabStorage, parked);
+  return put;
+}
 const emit = () => [...listeners].forEach((f) => f());
 
 const MENU: [string, Route, Route['page'][]][] = [[tr('Start'), { page: 'home' }, ['home', 'step', 'sign']], [tr('Dni opieki'), { page: 'care' }, ['care']], [tr('Dane'), { page: 'data', section: 'ty' }, ['data']], [tr('Jak to działa'), { page: 'help' }, ['help']], [tr('Ustawienia'), { page: 'settings' }, ['settings']]];
 const menu = MENU.map(([label, r]) => link(label, hashOf(r)));
 // Na telefonie pięć napisów nie mieści się w jednej linii, więc ustawienia mają tam samą ikonę.
-menu.at(-1)!.replaceChildren(h('span', {}, tr('Ustawienia')), gear()); menu.at(-1)!.setAttribute('aria-label', 'Ustawienia'); menu.at(-1)!.className = 'gear';
+menu.at(-1)!.replaceChildren(h('span', {}, tr('Ustawienia')), gear()); menu.at(-1)!.setAttribute('aria-label', tr('Ustawienia')); menu.at(-1)!.className = 'gear';
 const theme = themeSwitch(() => { if (route.page === 'settings') app.refresh(); });
 
 const LEAVE = [tr('Porzucić niedokończony wniosek?'), tr('Dni i odpowiedzi z niego znikną. Twoje dane i utworzone wnioski zostaną.')] as const;
@@ -44,10 +58,10 @@ const app: App = {
   refresh() { render(false); },
   notify(text) { toast.textContent = text; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toast.classList.remove('on'), 7000); },
   save(fn) {
-    const r = store.update(fn);
-    if (r === 'conflict') { const foreign = !!app.session && !belongs(store.get(), app.session); app.refresh(); if (!foreign) app.notify(tr('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.')); return false; }
+    const before = store.get(), r = store.update(fn), put = follow(before);
+    if (put) app.notify(tr('Zaczęty wniosek czeka. Wróci, gdy znów wybierzesz tamtą osobę.'));
+    if (r === 'conflict') { app.refresh(); if (!put) app.notify(tr('Dane zmieniły się w innej karcie. Wczytałem je, powtórz ostatnią zmianę.')); return false; }
     if (r === 'memory-only') app.notify(tr('Przeglądarka nie pozwala zapisać danych. PDF utworzysz, ale po zamknięciu strony dane znikną. Zrób eksport.'));
-    if (app.session) keep(app.session);
     emit();
     return true;
   },
@@ -63,11 +77,13 @@ const app: App = {
   async abandon() {
     return !unfinished(app.session) || ask(...LEAVE, KEEP);
   },
+  waiting: (id) => id in parked,
+  forget() { parked = {}; saveParked(tabStorage, parked); app.setSession(null); },
   restart() {
     const s = store.get(), wipe = app.session?.path === 'first' && !s.applications.length && !s.manual.length && (s.children.length > 0 || s.parents.length > 0 || s.applicant.firstName + s.applicant.lastName !== '');
     void (unfinished(app.session) ? ask<boolean | 'all'>(...LEAVE, wipe ? [...KEEP, [tr('Wyczyść też wpisane dane'), 'all']] : KEEP) : Promise.resolve(true)).then((r) => {
       if (!r) return;
-      if (r === 'all') store.clear();
+      if (r === 'all') { store.clear(); app.forget(); }
       app.setSession(null); app.go({ page: 'home' });
     });
   },
@@ -80,14 +96,9 @@ function title(r: Route): string {
   if (r.page === 'step') return r.step === 4 ? tr('Druk') : tr`Krok ${r.step}`;
   return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Jak to działa'), settings: tr('Ustawienia') }[r.page];
 }
-/** W innej karcie mogła zostać wybrana inna osoba, a sesja przeżywa odświeżenie strony. */
-function dropForeign(): boolean {
-  if (!app.session || belongs(store.get(), app.session)) return false;
-  keep(null); app.notify(tr('W innej karcie wybrano inną osobę, więc zaczęty tu wniosek został zamknięty.'));
-  return true;
-}
 function render(moved: boolean) {
-  dropForeign();
+  // W innej karcie mogła zostać wybrana inna osoba, a sesja przeżywa odświeżenie strony.
+  if (app.session && !belongs(store.get(), app.session)) follow(store.get());
   listeners.clear(); closeDialogs();
   const lost = (route.page === 'step' && route.step > 1 && !app.session) || (route.page === 'sign' && !app.session?.recordId);
   if (lost) { route = { page: 'home' }; history.replaceState(null, '', hashOf(route)); }
@@ -150,23 +161,22 @@ async function watchUpdates() {
 const GUIDE = { pl: './poradnik/', en: './en/', uk: './uk/' }[language()];
 const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
-  h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageSelect(), theme))),
+  h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageMenu(), theme))),
   update, alarm, main, reminder,
   h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), VERSION.date, ' ', outside(VERSION.hash, commitUrl), ' · ', link(tr('Poradnik i częste pytania'), GUIDE)),
-    h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów, jeśli ich użyjesz. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
+    h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {
   // Sesji, z którą strona nie umie się otworzyć, nie ma co ratować. Dane i historia są osobno.
   console.error(e); keep(null); render(false);
 }
-addEventListener('hashchange', () => { route = parseRoute(location.hash); render(true); });
-addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) { 
-  store.reload();
+addEventListener('hashchange', () => { takeLink(); route = parseRoute(location.hash); render(true); });
+addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) {
+  const before = store.get(); store.reload();
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
-  if (reach(() => window.localStorage)?.getItem('z15.state') == null) { keep(null); app.refresh(); return; }
-  if (app.session && !belongs(store.get(), app.session)) { app.refresh(); return; }
-  if (app.session) keep(app.session);
-  if (dialogOpen()) emit(); else app.refresh();
+  if (reach(() => window.localStorage)?.getItem('z15.state') == null) { app.forget(); app.refresh(); return; }
+  if (follow(before)) app.notify(tr('W innej karcie wybrano inną osobę. Zaczęty tu wniosek czeka i wróci razem z tą osobą.'));
+  if (dialogOpen() && ownerNow(before, store.get(), before.applicant.id) === store.get().applicant.id) emit(); else app.refresh();
 } });
 fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = tr`Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });
 if ('serviceWorker' in navigator && import.meta.env.PROD) watchUpdates().catch(() => { /* bez trybu offline */ });

@@ -20,6 +20,10 @@ export interface App {
   settle(): boolean;
   /** Pyta o porzucenie niedokończonego wniosku; bez niego od razu „tak”. */
   abandon(): Promise<boolean | null>;
+  /** Czy ta osoba ma odłożony, niedokończony wniosek. */
+  waiting(id: string): boolean;
+  /** Zamyka zaczęte wnioski wszystkich osób, np. po usunięciu danych. */
+  forget(): void;
   /** „Zacznij od nowa”: porzuca wniosek, a w pierwszym także to, co wpisano po drodze. */
   restart(): void;
   /** Zaczyna nowy wniosek; przy niedokończonym najpierw pyta. */
@@ -28,6 +32,8 @@ export interface App {
   live(fn: () => void): () => void;
 }
 export const today = () => todayLocal(new Date());
+/** Godzina do nazwy pliku, np. 1140. */
+export const timeNow = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`; };
 /** Ten sam warunek co w form.css: wąski ekran albo telefon trzymany poziomo. */
 export const isPhone = () => matchMedia('(max-width: 719.98px), (max-height: 500px) and (pointer: coarse)').matches;
 export const newId = () => crypto.randomUUID();

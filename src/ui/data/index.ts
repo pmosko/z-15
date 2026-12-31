@@ -5,12 +5,12 @@ import { VIEWS, type FieldContext } from '../fields/index';
 import { hashOf, type Section } from '../router';
 import { childrenSection, meSection } from './people';
 import { payersSection, profilesSection, whoPicker } from '../profiles';
-import { transferCard, wipeCard } from './transfer';
+import { linkCard, transferCard, wipeCard } from './transfer';
 
 export const SECTION_NAMES: Record<Section, string> = { ty: tr('Ty'), dzieci: tr('Dzieci i drugi rodzic'), pracodawca: tr('Pracodawca'), osoby: tr('Profile'), kopia: tr('Kopia i przenoszenie') };
 const views: Record<Section, (c: FieldContext) => HTMLElement[]> = {
   ty: meSection, dzieci: childrenSection, pracodawca: (c) => payersSection(c.app, () => VIEWS.payer(c)), osoby: ({ app }) => profilesSection(app),
-  kopia: ({ app }) => [transferCard(app), wipeCard(app)],
+  kopia: ({ app }) => [linkCard(app), transferCard(app), wipeCard(app)].filter((x) => x !== null),
 };
 export function renderData(root: HTMLElement, app: App, section: Section) {
   const ctx: FieldContext = { app, data: true, live: (fn) => { fn(); app.live(fn); } };

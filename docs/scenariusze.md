@@ -231,7 +231,7 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-25 | Sama klawiatura | od pulpitu do PDF | E | M |
 | H-26 | Telefon: podgląd druku | lista części, powiększenie, nic nie wystaje | E | M |
 | H-27 | Szukanie firmy po nazwie albo NIP | wpisuje nazwę i NIP, dopiero po „Szukaj” | E | M |
-| H-28 | Podpowiedzi adresów | tylko po włączeniu; ulica od 3 liter, kod pocztowy z rejestru | E | M |
+| H-28 | Podpowiedzi adresów | domyślnie włączone; ulica od 3 liter, kod pocztowy z rejestru | E | M |
 | H-29 | Rejestr nie odpowiada | komunikat, wpisane dane zostają | E | M |
 | H-30 | Ten sam PESEL u dwóch osób, dorosły jako dziecko, dziecko jako rodzic lub małżonek, płeć niezgodna z pokrewieństwem | uwaga przy polu, także w Danych; PDF powstaje | V E | M |
 | H-31 | „Drugi rodzic nieznany” i małżonek jako ten rodzic | ostatnia odpowiedź wygrywa, druga się poprawia i jest o tym komunikat | R E | M |
@@ -242,6 +242,10 @@ F-02, F-03, F-04 i F-18 dodane do MVP 30.12.2026 decyzją użytkownika.
 | H-36 | Dwóch obecnych pracodawców | dwa wnioski na te same dni, dni liczone raz, bez „zmiany pracodawcy” | R E | M |
 | H-37 | Plik od drugiego rodzica | rozpoznany po PESEL, dołącza się jako profil, bez podwójnego dziecka | R E | M |
 | H-38 | Języki pl, en, uk | cały interfejs przetłumaczony, PDF po polsku | R E | M |
+| H-39 | Zmiana albo dodanie profilu w trakcie wniosku | bez pytania; zaczęty wniosek czeka przy swojej osobie i wraca razem z nią | E | M |
+| H-40 | Podpowiedzi adresów: wyłączenie | tylko w Ustawieniach; po wyłączeniu i dla adresu za granicą nic nie wychodzi | E | M |
+| H-41 | Dane linkiem albo kodem QR | zaszyfrowane, po znaku #, bez hasła; przed zapisem widać, co dojdzie; za dużo danych na kod zostawia link i plik | E | M |
+| H-42 | Hasło z przycisku | 16 czytelnych znaków, kopiowanie, zmiana hasła chowa stary kod | E | M |
 
 ## Przypomnienia po utworzeniu PDF
 

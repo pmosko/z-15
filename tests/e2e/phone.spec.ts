@@ -19,7 +19,7 @@ test('Powiększ: strona dwa razy szersza, przewija się tylko ramka', async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(await page.locator('.frame').evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true); await page.getByRole('button', { name: 'Pomniejsz' }).click(); expect(await w()).toBeCloseTo(before, 0); await create(page);
 });
 test('menu mieści się w jednej linii', async ({ page }) => {
-  await open(page, baseState()); const tops = await page.getByRole('navigation', { name: 'Główna' }).getByRole('link').evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().top))); expect(new Set(tops).size).toBe(1); await expect(page.getByRole('link', { name: 'Ustawienia' })).toBeVisible();
+  await open(page, baseState()); await expect(page.getByRole('link', { name: 'Ustawienia' })).toBeVisible(); const tops = await page.getByRole('navigation', { name: 'Główna' }).getByRole('link').evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().top))); expect(new Set(tops).size).toBe(1); await expect(page.getByRole('link', { name: 'Ustawienia' })).toBeVisible();
 });
 test('cele dotyku mają co najmniej 44 px', async ({ page }) => {
   await open(page, baseState()); const small = () => page.locator('header a, header button, main .btn, main .tile, main .option, main summary, .todo button, .said button, .pages button').evaluateAll((l) => l.filter((x) => { const r = x.getBoundingClientRect(); return r.height > 0 && r.height < 43.5; }).map((x) => x.textContent));

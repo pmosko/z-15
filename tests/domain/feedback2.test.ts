@@ -64,12 +64,12 @@ describe('miejscowość przy podpisie', () => {
     expect(p.page).toBe(5); expect(p.x).toBeGreaterThanOrEqual(x0); expect(p.x + p.w).toBeLessThanOrEqual(x1); expect(p.y).toBeGreaterThan(145.2); expect(p.y).toBeLessThan(y1); expect(y0).toBeGreaterThan(145);
   });
 });
-test('zaznaczenie części druku obejmuje jej pola i nie przecina napisów', async () => {
+test('zaznaczenie części druku obejmuje jej pola i zostawia odstęp od napisów', async () => {
   const { pieces } = await readPdf(new Uint8Array(readFileSync('src/assets/z15.pdf')));
   for (const g of GROUPS) {
     const [low, high] = BANDS[g.id], own = FIELDS.filter((f) => g.keys.includes(f.key));
     for (const f of own) { expect(f.rect[1]!, f.key).toBeGreaterThan(low); expect(f.rect[3]!, f.key).toBeLessThan(high); }
-    for (const p of pieces.filter((x) => x.page === g.page && x.h > 0)) for (const y of [low, high]) expect(y > p.y - p.h * 0.2 && y < p.y + p.h * 0.72, `${g.id} ${y}: ${p.text}`).toBe(false);
+    for (const p of pieces.filter((x) => x.page === g.page && x.h > 0)) for (const y of [low, high]) expect(y > p.y - p.h * 0.22 - 2 && y < p.y + p.h * 0.78 + 2, `${g.id} ${y}: ${p.text}`).toBe(false);
     for (const o of GROUPS.filter((x) => x.page === g.page && x !== g)) expect(BANDS[o.id][0] >= high || BANDS[o.id][1] <= low, `${g.id}/${o.id}`).toBe(true);
   }
 });

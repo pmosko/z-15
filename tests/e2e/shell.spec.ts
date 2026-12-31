@@ -13,12 +13,12 @@ test('nieznany adres i kroki bez wniosku otwierają start', async ({ page }) => 
 });
 test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' }); await open(page, baseState());
-  const now = page.locator('header .theme [aria-pressed=true]'); await expect(now).toHaveAttribute('aria-label', 'Jak w systemie'); await expect(page.locator('header .theme svg')).toHaveCount(3); await page.locator('header').getByRole('button', { name: 'Ciemny' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const now = page.locator('header .theme'); await expect(now).toHaveCount(1); await expect(now).toHaveAttribute('data-now', 'system'); await now.click(); await expect(now).toHaveAttribute('aria-label', /^Motyw: ciemny/); await now.click(); await expect(now).toHaveAttribute('data-now', 'light'); await now.click(); await expect(now).toHaveAttribute('data-now', 'system'); await now.click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.addInitScript(() => { new MutationObserver((_m, o) => { if (document.querySelector('#app > *')) { (window as unknown as { early: string }).early = document.documentElement.dataset.theme ?? 'brak'; o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
-  await page.reload(); await expect(now).toHaveAttribute('aria-label', 'Ciemny');
+  await page.reload(); await expect(now).toHaveAttribute('data-now', 'dark');
   expect(await page.evaluate(() => (window as unknown as { early: string }).early)).toBe('dark');
   await expect(page.locator('head > script[src$="motyw.js"]')).toHaveCount(1);
-  await at(page, '#/ustawienia'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme'); await expect(now).toHaveAttribute('aria-label', 'Jak w systemie');
+  await at(page, '#/ustawienia'); await page.getByRole('radio', { name: 'Jak w systemie' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme'); await expect(now).toHaveAttribute('data-now', 'system');
   expect(await page.evaluate(() => localStorage.getItem('z15.theme'))).toBeNull();
 });
 test('font jest z naszej strony', async ({ page }) => { await open(page, baseState()); await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Figtree') && f.status === 'loaded'))).toBe(true); });

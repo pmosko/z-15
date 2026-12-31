@@ -8,7 +8,7 @@ export const BANDS: Record<GroupId, [number, number]> = {
   account: [475.9, 519.7],
   period: [368.9, 424.8],
   child: [122.3, 317.8],
-  disability: [70.7, 104.1],
+  disability: [70.7, 109.5],
   household: [653.1, 727.8],
   shared: [625.6, 653.1],
   payerChange: [444.7, 625.6],

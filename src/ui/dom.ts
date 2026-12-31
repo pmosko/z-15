@@ -17,11 +17,11 @@ const bubble = h('div', { className: 'tip', role: 'tooltip', popover: 'manual' }
 let tipTimer = 0;
 const hideTip = () => { clearTimeout(tipTimer); if (bubble.isConnected && bubble.matches(':popover-open')) bubble.hidePopover(); };
 /** Dymek z wyjaśnieniem przy najechaniu i przy fokusie z klawiatury. Leży nad okienkami, więc nic go nie ucina. */
-export function tip<T extends HTMLElement>(el: T, text: string): T {
-  if (text !== el.getAttribute('aria-label')) el.setAttribute('aria-description', text);
+export function tip<T extends HTMLElement>(el: T, text: string | (() => string)): T {
+  if (typeof text === 'string' && text !== el.getAttribute('aria-label')) el.setAttribute('aria-description', text);
   const show = () => {
     if (!('showPopover' in bubble) || !el.isConnected) return;
-    bubble.textContent = text; if (!bubble.isConnected) document.body.append(bubble);
+    bubble.textContent = typeof text === 'string' ? text : text(); if (!bubble.isConnected) document.body.append(bubble);
     hideTip(); bubble.showPopover();
     // Obok przycisku, a gdy nie ma miejsca, pod nim. Nad nim zwykle jest pole, które ktoś właśnie wypełnił.
     const r = el.getBoundingClientRect(), b = bubble.getBoundingClientRect(), beside = r.right + 10 + b.width < innerWidth - 8, below = r.bottom + 8 + b.height < innerHeight;

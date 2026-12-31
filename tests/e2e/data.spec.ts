@@ -21,9 +21,9 @@ test('F-02 bez małżonka i F-03 nieznany rodzic', async ({ page }) => {
 });
 test('H-05 H-06 eksport, pusta przeglądarka, import', async ({ page, browser }, info) => {
   await open(page, baseState({ applications: [record({}, { id: 'a1' })] })); await at(page, '#/dane/kopia');
-  await page.getByLabel(/^Hasło do nowego pliku/).fill('krótkie'); await page.getByRole('button', { name: 'Eksportuj' }).click(); await expect(page.getByText('Hasło musi mieć co najmniej 12 znaków.')).toBeVisible();
+  await page.getByLabel(/^Hasło do nowego pliku/).fill('krótkie'); await page.getByRole('button', { name: 'Zapisz plik' }).click(); await expect(page.getByText('Hasło musi mieć co najmniej 12 znaków.')).toBeVisible();
   await page.getByLabel(/^Hasło do nowego pliku/).fill('bardzo długie hasło');
-  const wait = page.waitForEvent('download'); await page.getByRole('button', { name: 'Eksportuj' }).click(); const file = { name: 'dane.z15', mimeType: 'application/json', buffer: readFileSync(await (await wait).path()) };
+  const wait = page.waitForEvent('download'); await page.getByRole('button', { name: 'Zapisz plik' }).click(); const file = { name: 'dane.z15', mimeType: 'application/json', buffer: readFileSync(await (await wait).path()) };
   const ctx = await browser.newContext({ baseURL: info.project.use.baseURL! }), other = await ctx.newPage(); await open(other); await other.getByRole('link', { name: 'Mam już dane, wczytaj plik' }).click();
   await other.getByLabel('Plik eksportu').setInputFiles(file); await other.getByLabel('Hasło do pliku').fill('nie to hasło wcale'); await other.getByRole('button', { name: 'Wczytaj plik' }).click(); await expect(other.getByText(/Złe hasło/)).toBeVisible();
   await other.getByLabel('Hasło do pliku').fill('bardzo długie hasło'); await other.getByRole('button', { name: 'Wczytaj plik' }).click(); await other.getByRole('button', { name: 'Dołącz do obecnych' }).click(); await expect(other.getByText('Dane wczytane.')).toBeVisible();

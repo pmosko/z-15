@@ -3,12 +3,12 @@ import type { Applicant } from '../../domain/types';
 import { findCities, findPostcode, findStreets, type City } from '../../lookup/address';
 import { wasAborted } from '../../lookup/http';
 import { combo } from '../combo';
-import { HINTS_EVENT, hintsOn, hintsSwitch } from '../consent';
-import { button, h, selectField, textField, type FieldOptions } from '../dom';
+import { HINTS_EVENT, hintsOn } from '../consent';
+import { button, h, link, selectField, textField, type FieldOptions } from '../dom';
 import type { FieldView } from './context';
 
 type Address = Applicant['address'];
-const PAUSE = 600;
+const PAUSE = 350;
 const abroad = (country: string) => !['', 'polska', 'pl'].includes(country.trim().toLocaleLowerCase('pl'));
 /** Zapytanie po przerwie w pisaniu; każde nowe przerywa poprzednie. */
 function patient(run: (signal: AbortSignal) => Promise<void>, fail: () => void) {
@@ -70,10 +70,10 @@ export const addressView: FieldView = ({ app }) => {
   const streets = combo(street, (v) => { written = v; edit({ street: v }); street.querySelector('input')!.value = v; streetAsk.stop(); codeAsk.soon(0); });
   const house = field(tr('Numer domu'), 'house', () => { if (on()) codeAsk.soon(); }), post = field(tr('Kod pocztowy'), 'postcode', () => { fromRegister = ''; proposal.replaceChildren(); }, { inputMode: 'numeric', clean: (raw) => (abroad(now().country) ? raw : raw.replace(/\D/g, '').slice(0, 5).replace(/^(\d\d)(?=\d)/, '$1-')) });
   post.append(proposal);
-  const consent = hintsSwitch(), country = field(tr('Państwo'), 'country', () => refresh(), { hint: tr('Tylko gdy inne niż Polska') });
-  const refresh = () => { consent.hidden = abroad(now().country); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
+  const source = h('p', { className: 'muted' }, tr('Ulicę i kod podpowiada państwowy rejestr adresów. Wyłączysz to w '), link(tr('Ustawieniach'), '#/ustawienia'), '.'), country = field(tr('Państwo'), 'country', () => refresh(), { hint: tr('Tylko gdy inne niż Polska') });
+  const refresh = () => { source.hidden = !on(); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
   const changed = () => { if (!town.isConnected) return removeEventListener(HINTS_EVENT, changed); refresh(); if (on()) codeAsk.soon(0); };
   addEventListener(HINTS_EVENT, changed); refresh();
-  return [consent, h('div', { className: 'grid' }, h('div', {}, town, which), street, house, field(tr('Numer lokalu'), 'flat', () => { /* zostaje w przeglądarce */ }), post, country,
-    textField(tr('Telefon'), app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: tr('Dobrowolny'), key: 'me.phone', inputMode: 'tel', clean: (raw) => raw.replace(/[^\d+ ()-]/g, '') })), note];
+  return [h('div', { className: 'grid' }, h('div', {}, town, which), street, house, field(tr('Numer lokalu'), 'flat', () => { /* zostaje w przeglądarce */ }), post, country,
+    textField(tr('Telefon'), app.store.get().applicant.phone, (v) => app.save((s) => ({ ...s, applicant: { ...s.applicant, phone: v } })), { hint: tr('Dobrowolny'), key: 'me.phone', inputMode: 'tel', clean: (raw) => raw.replace(/[^\d+ ()-]/g, '') })), note, source];
 };

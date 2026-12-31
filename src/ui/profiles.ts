@@ -12,30 +12,24 @@ import { TIPS } from './tips';
 
 const nameOf = (s: State, id: string) => { const p = id === s.applicant.id ? s.applicant : s.parents.find((x) => x.id === id); return [p?.firstName, p?.lastName].filter(Boolean).join(' ') || tr('osoba bez imienia'); };
 const people = (s: State) => [s.applicant.id, ...(s.profiles ?? []).map((p) => p.id)].map((id) => ({ id, name: nameOf(s, id) })).sort((a, b) => a.name.localeCompare(b.name, 'pl') || a.id.localeCompare(b.id));
-/** Zmiana osoby to też koniec zaczętego wniosku, bo należał do poprzedniej. */
-export async function changePerson(app: App, id: string, then: () => void = () => app.refresh()): Promise<void> {
-  if (!(await app.abandon())) { app.refresh(); return; }
-  app.setSession(null);
-  if (app.save((s) => switchTo(s, id))) then();
-}
+/** Zaczęty wniosek należy do osoby, więc przy zmianie czeka odłożony i wraca razem z nią. */
+export function changePerson(app: App, id: string): void { if (app.save((s) => switchTo(s, id))) app.refresh(); }
 /** Pokazuje się dopiero, gdy jest z czego wybierać. */
 export function whoPicker(app: App): HTMLElement | null {
   const s = app.store.get();
   if (!s.profiles?.length) return null;
-  return h('div', { className: 'who' }, choice(tr('Kto składa wniosek?'), people(s).map((p) => [p.id, p.name] as [string, string]), s.applicant.id, (id) => void changePerson(app, id)).el);
+  return h('div', { className: 'who' }, choice(tr('Kto składa wniosek?'), people(s).map((p) => [p.id, p.name] as [string, string]), s.applicant.id, (id) => changePerson(app, id)).el);
 }
 export function profilesSection(app: App): HTMLElement[] {
   const s = app.store.get(), free = s.parents.filter((p) => !hasProfile(s, p.id)), year = yearOf(today()), used = usage(s, year);
   let first = '', last = '';
-  const open = (id: string, fresh?: { firstName: string; lastName: string }) => void app.abandon().then((yes) => {
-    if (!yes) return;
-    app.setSession(null);
+  const open = (id: string, fresh?: { firstName: string; lastName: string }) => {
     if (app.save((x) => switchTo(addProfile(x, id, fresh), id))) { app.go({ page: 'data', section: 'ty' }); app.notify(tr`Profil gotowy. Uzupełnij dane i pracodawcę osoby: ${nameOf(app.store.get(), id)}.`); }
-  });
+  };
   return [
     h('section', { className: 'card', 'aria-label': tr('Osoby z profilem') }, h('h2', {}, tr('Kto składa wnioski')),
-      h('ul', { className: 'entries' }, ...people(s).map(({ id, name }) => h('li', { 'data-person': id }, h('div', {}, h('strong', {}, name), h('span', { className: 'muted' }, id === s.applicant.id ? tr('wybrana osoba') : tr('drugi profil'))),
-        id === s.applicant.id ? null : h('div', { className: 'actions' }, button(tr('Przełącz'), () => void changePerson(app, id)), tip(confirmButton(tr('Usuń profil'), tr('Na pewno usunąć profil?'), () => { app.save((x) => removeProfile(x, id)); app.refresh(); }), TIPS.profile))))),
+      h('ul', { className: 'entries' }, ...people(s).map(({ id, name }) => h('li', { 'data-person': id }, h('div', {}, h('strong', {}, name), h('span', { className: 'muted' }, id === s.applicant.id ? tr('wybrana osoba') : tr('drugi profil')), app.waiting(id) ? h('span', {}, tr('ma zaczęty wniosek')) : null),
+        id === s.applicant.id ? null : h('div', { className: 'actions' }, button(tr('Przełącz'), () => changePerson(app, id)), tip(confirmButton(tr('Usuń profil'), tr('Na pewno usunąć profil?'), () => { app.save((x) => removeProfile(x, id)); app.refresh(); }), TIPS.profile))))),
       s.profiles?.length ? h('p', { className: 'muted' }, tr`W ${year} r. rodzina wykorzystała ${used.all.total} dni. Dzieci, dni i limit są wspólne, a wnioski, adres, konto i pracodawca osobne.`) : null),
     h('section', { className: 'card', 'aria-label': tr('Nowy profil') }, h('h2', {}, tr('Dodaj osobę')),
       h('p', { className: 'lead' }, tr('Gdy drugi rodzic też składa wnioski, daj mu profil. Dzieci i dni będą wspólne, więc jego wnioski same policzą się do limitu i trafią na Twój druk.')),
@@ -50,7 +44,7 @@ export function familyList(app: App): HTMLElement | null {
   const s = app.store.get(), list = familyRecords(s).sort((a, b) => b.record.createdAt.localeCompare(a.record.createdAt));
   if (!s.profiles?.length) return null;
   return h('section', { className: 'card', 'aria-label': tr('Wnioski rodziny') }, h('h2', {}, tr('Wnioski innych osób')), list.length ? h('ul', { className: 'entries' }, ...list.map(({ personId, record }) => h('li', {}, h('div', {}, h('strong', {}, nameOf(s, personId)), h('span', {}, record.childName), h('span', {}, describePeriods(record.draft)), h('span', { className: 'muted' }, tr`z ${formatPl(record.draft.date)}`)),
-    h('div', { className: 'actions' }, button(tr('Przełącz'), () => void changePerson(app, personId), 'btn quiet'))))) : h('p', { className: 'muted' }, tr('Na razie nikt inny nie ma tu wniosku.')));
+    h('div', { className: 'actions' }, button(tr('Przełącz'), () => changePerson(app, personId), 'btn quiet'))))) : h('p', { className: 'muted' }, tr('Na razie nikt inny nie ma tu wniosku.')));
 }
 
 export const payerName = (p: { name: string; nip: string }) => p.name.trim() || p.nip || tr('bez nazwy');

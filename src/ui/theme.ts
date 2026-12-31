@@ -10,3 +10,8 @@ export function setTheme(t: Theme): void {
   try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch { /* wybór działa do zamknięcia karty */ }
   dispatchEvent(new Event(THEME_EVENT));
 }
+/** Od ustawień systemu najpierw na przeciwny, żeby pierwsze kliknięcie było widać, a potem przez drugi z powrotem. */
+export function nextTheme(now: Theme, systemDark: boolean): Theme {
+  const same: Theme = systemDark ? 'dark' : 'light';
+  return now === 'system' ? (systemDark ? 'light' : 'dark') : now === same ? 'system' : same;
+}
