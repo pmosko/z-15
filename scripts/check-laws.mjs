@@ -42,7 +42,7 @@ export function report(x, law, title, answers) {
   const when = x.date ? `Wchodzi w życie: **${pl(x.date)}** (niektóre przepisy mogą wchodzić w innym dniu).` : 'API Sejmu nie podaje daty wejścia w życie.', act = `${API}${x.law}`;
   const top = x.type === 'ended' ? `Według API Sejmu ten akt już nie obowiązuje: ${act}. Trzeba znaleźć akt, który go zastąpił.`
     : `**${nameOf(x.id)}**${title ? `: ${title}` : ''}\n\n${when}\n\n- treść: ${API}${x.id}/text.pdf\n- rodzaj powiązania: ${x.kind}${law.known[x.id] ? `\n- notatka: ${law.known[x.id]}` : ''}`;
-  return `${top}\n\n## Co zrobić\n\n1. W treści znajdź przepis, który zmienia: ${law.name}. Często to jeden artykuł na końcu długiej ustawy.\n2. Jeśli zmienia limity albo wiek, popraw \`LIMITS\` w \`src/domain/ledger.ts\` i \`AGE\` w \`src/domain/care.ts\`.\n3. Sprawdź odpowiedzi poniżej oraz [listę ostrzeżeń](https://github.com/pmosko/z-15/wiki/Skąd-ostrzeżenia).\n4. Dopisz akt z notatką do \`known\` w \`scripts/laws.json\` i zamknij zgłoszenie.\n\nZmiany działają od swojej daty, więc nie publikuj ich wcześniej.\n\n## Odpowiedzi, które się na to powołują\n\n${answers.map((a) => `- ${a.q} (\`${a.id}\`): ${a.source}`).join('\n') || 'Brak.'}\n`;
+  return `${top}\n\n## Co zrobić\n\n1. ${x.kind === 'Akty zmieniające' ? `W treści znajdź artykuł, który zmienia akt: ${law.name}. Często jest daleko w długiej ustawie.` : 'Sprawdź w treści, czy dotyczy zasiłku opiekuńczego.'}\n2. Jeśli zmienia limity albo wiek, popraw \`LIMITS\` w \`src/domain/ledger.ts\` i \`AGE\` w \`src/domain/care.ts\`.\n3. Sprawdź odpowiedzi poniżej oraz [listę ostrzeżeń](https://github.com/pmosko/z-15/wiki/Skąd-ostrzeżenia).\n4. Dopisz akt z notatką do \`known\` w \`scripts/laws.json\` i zamknij zgłoszenie.\n\nZmiany działają od swojej daty, więc nie publikuj ich wcześniej.\n\n## Odpowiedzi, które się na to powołują\n\n${answers.map((a) => `- ${a.q} (\`${a.id}\`): ${a.source}`).join('\n') || 'Brak.'}\n`;
 }
 
 async function get(id) {
@@ -63,7 +63,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const found = plan(laws, acts, titles, new Date().toISOString().slice(0, 10)), index = readFileSync('src/help/index.ts', 'utf8'), words = readFileSync('src/help/pl.ts', 'utf8');
     if (dir) mkdirSync(dir, { recursive: true });
     for (const [i, x] of found.entries()) {
-      const title = x.id ? (await get(x.id)).title : '', law = laws[x.law];
+      const more = x.id ? await get(x.id) : {}, title = more.title ?? '', law = laws[x.law];
+      x.date ??= more.entryIntoForce?.slice(0, 10) ?? null;
       console.log(`! ${x.title}`);
       if (dir) { writeFileSync(`${dir}/${i}.title`, x.title); writeFileSync(`${dir}/${i}.md`, report(x, law, title, answersCiting(law.cited, index, words))); }
     }

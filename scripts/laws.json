@@ -6,9 +6,11 @@
     "known": {
       "DU/2026/26": "obowiązuje od 13.04.2026, sprzed uruchomienia automatu",
       "DU/2026/441": "obowiązuje od 1.07.2026, sprzed uruchomienia automatu",
+      "DU/2026/503": "wzory druków do kontroli zwolnień lekarskich. Bez wpływu na wniosek",
       "DU/2026/854": "tekst jednolity, do którego linkuje pomoc",
       "DU/2026/1123": "art. 9: nowe brzmienie art. 32 ust. 1 pkt 1 lit. a, dochodzi m.in. punkt opieki dziennej. Od 1.01.2028 popraw odpowiedzi „zamkniete-przedszkole” i „chory-opiekun”",
-      "DU/2026/1752": "art. 3: podstawa zasiłku doktorantów (art. 49 i 50). Zasady opieki bez zmian"
+      "DU/2026/1752": "art. 3: podstawa zasiłku doktorantów (art. 49 i 50). Zasady opieki bez zmian",
+      "DU/2026/1316": "rozporządzenie o dokumentach, pilnowane osobno niżej"
     }
   },
   "DU/2026/1316": { "name": "rozporządzenie o dokumentach do zasiłków", "cited": "rozporządzenia Dz\\.U\\. 2026 poz\\. 1316", "ignore": [], "known": {} },
