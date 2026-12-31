@@ -21,4 +21,5 @@ test('limity i wiek w wiki są takie jak w kodzie', () => {
   const t = read('Jak-liczymy-dni.md');
   for (const [row, n] of [['a', LIMITS.a], ['b', LIMITS.b], ['c', LIMITS.c]] as const) expect(t).toMatch(new RegExp(`^\\| \\*\\*${row}\\*\\* \\|.*\\| ${n} \\|$`, 'm'));
   expect(t).toContain(`najwyżej ${LIMITS.total} dni`); expect(t).toContain(`najwyżej ${LIMITS.totalWithoutA} dni`); for (const n of [AGE.healthy, AGE.sick, AGE.adult]) expect(t).toContain(`${n} lat`);
+  const en = read('English.md'); expect(en).toContain(`${LIMITS.total} days per calendar year`); expect(en).toContain(`aged ${AGE.sick} or over the limit is ${LIMITS.b} days`); expect(en).toContain(`it is ${LIMITS.c} days`);
 });

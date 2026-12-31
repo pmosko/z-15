@@ -5,7 +5,7 @@ import { birthDateOf } from '../domain/identifiers';
 import { AGE } from '../domain/care';
 import { today, type App } from './app';
 import { check, counter, markFields, warningItem } from './check';
-import { afterPress, button, choice, h, link, tip } from './dom';
+import { afterPress, button, choice, h, link, tip, redraw } from './dom';
 import { TIPS } from './tips';
 import { VIEWS, type FieldContext } from './fields/index';
 import { groupOf, isMissing, GROUP, type GroupId } from './groups';
@@ -49,7 +49,7 @@ export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { classNa
 /** Sam formularz kroku; strona startowa używa go razem z opisem aplikacji. */
 export function stepForm(app: App, step: Form): HTMLElement {
   const ses = app.session!, steps = STEPS[ses.path], at = steps.indexOf(step), after = steps.slice(at + 1).map((n) => NEXT[n]);
-  const box = h('div', { className: 'stack' }), extra = h('div', { 'aria-live': 'polite', className: 'stack' }), root = h('div', { className: 'step' });
+  const box = h('div', { className: 'stack' }), days = h('div', { className: 'stack' }), told = h('ul', { className: 'warnings' }), extra = h('div', { 'aria-live': 'polite', className: 'stack' }, days, told), root = h('div', { className: 'step' });
   const ctx: FieldContext = { app, live: (fn) => { fn(); app.live(fn); } };
   if (step === 1) box.append(...[childPick(app), ses.payer ? null : payerPicker(app, () => app.refresh())].filter((x) => x !== null), ...VIEWS.period(ctx));
   else for (const id of GROUPS_IN[step]) {
@@ -68,7 +68,7 @@ export function stepForm(app: App, step: Form): HTMLElement {
     const c = check(app), tried = app.session!.tried.includes(step);
     if (step === 1) {
       const list = c.warnings.filter((w) => w.field && GROUPS_IN[1].includes(groupOf(w.field).id) && (tried || !isMissing(w, c.answers) && w.code !== 'date-invalid'));
-      extra.replaceChildren(...counter(c), ...(list.length ? [h('ul', { className: 'warnings' }, ...list.map((w) => warningItem(w)))] : []));
+      days.replaceChildren(...counter(c)); days.hidden = !days.firstChild; redraw(told, list, () => list.map((w) => warningItem(w)));
     } else markFields(root, c, tried);
   };
   const back = prevStep(ses.path, step);

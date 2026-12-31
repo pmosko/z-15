@@ -10,7 +10,7 @@ Każdy dzień opieki trafia do jednego wiersza. Decyduje wiek dziecka w tym dniu
 |---|---|---|
 | **a** | chore dziecko do 14 lat i zdrowe do 8 lat, np. gdy zamknięto przedszkole | 60 |
 | **b** | chore dziecko od 14 lat bez orzeczenia i inny chory członek rodziny | 14 |
-| **c** | dziecko z orzeczeniem: chore od 14 do 18 lat albo zdrowe od 8 do 18 lat, gdy choruje, rodzi lub jest w szpitalu rodzic, który stale się nim opiekuje | 30 |
+| **c** | dziecko z orzeczeniem: chore od 14 do 18 lat albo zdrowe od 8 do 18 lat, gdy choruje, rodzi lub jest w szpitalu rodzic lub małżonek wnioskodawcy, który stale się nim opiekuje | 30 |
 
 Dzień urodzin należy już do starszej grupy. Zdrowe dziecko od 8 lat bez orzeczenia nie daje prawa do zasiłku, więc jego dni nie trafiają do żadnego wiersza.
 

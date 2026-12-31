@@ -19,7 +19,7 @@ import { isPhone, type App } from './app';
 import { check, counter, warningItem, type Checked } from './check';
 import { createPdf } from './create';
 import { openGroup } from './dialog';
-import { button, h, link, outside, tip } from './dom';
+import { button, h, link, outside, tip, redraw } from './dom';
 import { TIPS } from './tips';
 import { VIEWS } from './fields/index';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, type GroupId } from './groups';
@@ -47,14 +47,6 @@ function fieldButton(f: FormField, placed: Placed | undefined, checked: boolean,
   if (f.kind === 'text' && !comb && !days) b.style.paddingLeft = `calc(.4cqw + ${(Math.max(0, f.rect[0]! - x0) / size.width) * 100}cqw)`;
   if (comb) for (const s of b.children) (s as HTMLElement).style.width = pct(1, f.maxLength!);
   return b;
-}
-
-/** Przerysowuje tylko przy zmianie. Podmiana przycisku w trakcie kliknięcia gubi to kliknięcie. */
-const drawn = new WeakMap<Element, string>();
-function redraw(box: Element, content: unknown, make: () => Node[]) {
-  const sign = JSON.stringify(content);
-  if (drawn.get(box) === sign) return;
-  drawn.set(box, sign); box.replaceChildren(...make());
 }
 
 /** Uwagi o konkretnym, źle wpisanym polu; pozostałe dotyczą całego wniosku. */

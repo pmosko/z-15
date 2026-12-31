@@ -16,4 +16,4 @@ Raz w tygodniu automat pobiera druk ze strony ZUS i porównuje go z tym w repozy
 
 ## Gdy zmienią się przepisy, a druk nie
 
-Limity są w jednym miejscu, `LIMITS` w `src/domain/ledger.ts`, a granice wieku w `AGE` w `src/domain/care.ts`. Korzystają z nich licznik, ostrzeżenia i odpowiedzi w pomocy. Testy wskażą teksty, które trzeba poprawić, także tę wiki.
+Limity są w jednym miejscu, `LIMITS` w `src/domain/ledger.ts`, a granice wieku w `AGE` w `src/domain/care.ts`. Korzystają z nich licznik, ostrzeżenia i odpowiedzi w pomocy. Testy wskażą strony wiki z limitami, które trzeba poprawić. Opisy na stronie „Skąd ostrzeżenia” przejrzyj samodzielnie.

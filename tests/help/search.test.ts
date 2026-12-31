@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { ENTRIES, loadHelp } from '../../src/help';
 import { search } from '../../src/help/search';
@@ -17,3 +18,4 @@ test('bez polskich znaków, z odmianą i literówką', () => {
 });
 test('brak wyniku zamiast zgadywania', () => { for (const q of ['', '  ', 'a do i', '<>&', 'rower', 'kredyt hipoteczny', 'jest się']) expect(find(q), q).toEqual([]); });
 test('ten sam wynik za każdym razem', () => { expect(find('zwolnienie dziecko')).toEqual(find('zwolnienie dziecko')); });
+test('bez (?<=…): w Safari przed 16.4 takie wyrażenie zatrzymuje całą stronę', () => { for (const f of globSync('src/**/*.ts')) expect(/\(\?<[=!]/.test(readFileSync(f, 'utf8')), f).toBe(false); });

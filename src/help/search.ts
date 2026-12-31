@@ -2,7 +2,7 @@ import type { Entry, Words } from './index';
 
 const clean = (s: string) => s.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
 /** Słowa od trzech liter, liczby i krótkie symbole z cyfrą, np. L4. */
-const split = (s: string) => clean(s).replace(/(?<=\p{L})-(?=\d)/gu, '').match(/[\p{L}\d]+/gu)?.filter((w) => w.length > 2 || /\d/.test(w)) ?? [];
+const split = (s: string) => clean(s).replace(/(\p{L})-(?=\d)/gu, '$1').match(/[\p{L}\d]+/gu)?.filter((w) => w.length > 2 || /\d/.test(w)) ?? [];
 /** Słowa, które są w prawie każdym pytaniu, nie mówią, czego ktoś szuka. */
 const COMMON = new Set(split('czy jak jest się może mogę dla ale albo lub oraz przy jeśli gdy kiedy gdzie też tylko być mam mnie moje swoje tego what how can the and for does with when where which чи як коли для або якщо що мій моя'));
 

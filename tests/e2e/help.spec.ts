@@ -32,3 +32,13 @@ test('H-44 w okienku edycji Esc zamyka samą odpowiedź, a oczywista uwaga nie m
   await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'household'); const edit = page.locator('dialog.edit'); await edit.getByRole('radio', { name: 'Tak' }).check(); await edit.getByLabel('W które dni domownik').fill('07.01.2027'); await edit.getByRole('radio', { name: 'Tak' }).focus(); await expect(edit.locator('.why')).toHaveCount(1); await edit.locator('.why').click(); await expect(page.locator('dialog.why-box')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('dialog.why-box')).toHaveCount(0); await expect(edit).toBeVisible(); await expect(edit.getByLabel('W które dni domownik')).toHaveValue('07.01.2027'); await done(page);
   await page.getByRole('link', { name: 'Wstecz' }).click(); await setPeriod(page, '2027-01-07', '2027-01-01'); await next(page); await expect(page.locator('[data-code=date-order]')).toBeVisible(); await expect(page.locator('[data-code=date-order] .why')).toHaveCount(0);
 });
+test('H-44 krok 1: klawiatura trafia w „Dlaczego?”, a fokus wraca na przycisk', async ({ page, browserName }) => {
+  await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07', '2027-03-20'); const why = page.locator('[data-code=limit] .why'); await expect(why).toBeVisible();
+  // WebKit domyślnie nie zatrzymuje się na przyciskach po Tab.
+  if (browserName === 'webkit') await why.focus(); else for (let i = 0; i < 25 && !(await why.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(why).toBeFocused(); await page.keyboard.press('Enter'); await expect(page.locator('dialog.why-box')).toBeVisible(); await page.keyboard.press('Escape'); await expect(why).toBeFocused();
+});
+test('H-44 dwuklik i wolne wczytywanie dają jedno okno, a po zmianie ekranu żadnego', async ({ page }) => {
+  await open(page, baseState()); await toForm(page, '2027-01-07', '2027-03-20'); const why = page.locator('[data-code=limit] .why'); await why.evaluate((b: HTMLButtonElement) => { b.click(); b.click(); b.click(); }); await expect(page.locator('dialog.why-box')).toHaveCount(1); await page.waitForTimeout(300); await expect(page.locator('dialog.why-box')).toHaveCount(1); await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
+  await why.click(); await expect(page.locator('dialog.why-box')).toHaveCount(1); await page.keyboard.press('Escape'); await why.evaluate((b: HTMLButtonElement) => { b.click(); b.remove(); }); await page.waitForTimeout(300); await expect(page.locator('dialog.why-box')).toHaveCount(0);
+});

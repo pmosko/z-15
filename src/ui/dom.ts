@@ -166,3 +166,11 @@ export function confirmButton(text: string, sure: string, act: () => void): HTML
   } }, text);
   return b;
 }
+
+/** Rysuje od nowa tylko po zmianie treści, żeby przycisk nie zniknął pod palcem ani pod fokusem. */
+const drawn = new WeakMap<Element, string>();
+export function redraw(box: Element, content: unknown, make: () => Node[]) {
+  const sign = JSON.stringify(content);
+  if (drawn.get(box) === sign) return;
+  drawn.set(box, sign); box.replaceChildren(...make());
+}

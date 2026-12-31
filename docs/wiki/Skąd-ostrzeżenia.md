@@ -33,7 +33,7 @@ Strona sprawdza wniosek, ale niczego nie blokuje: PDF zawsze da się pobrać, a 
 
 | Kod | Kiedy się pojawia | Podstawa |
 |---|---|---|
-| `answer-missing` | brakuje odpowiedzi na pytanie z druku | druk, strona 3 |
+| `answer-missing` | brakuje odpowiedzi na pytanie z druku | druk, strony 2 i 3 |
 | `household-days` | zaznaczono, że domownik może pomóc, ale nie podano dni | druk, strona 3 |
 | `household-dates` | dni domownika wykraczają poza okres opieki | druk, strona 3 |
 | `disability-changed` | odpowiedź o orzeczeniu jest inna niż w poprzednim wniosku | porównanie z historią |

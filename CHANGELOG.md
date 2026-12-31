@@ -2,6 +2,13 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.2.1 – 2026-12-31
+
+### Poprawione
+- „Dlaczego?” w pierwszym kroku działa z klawiatury, a dwuklik nie otwiera dwóch okien.
+- Strona znów powinna otwierać się w Safari starszym niż 16.4.
+- Odpowiedzi w pomocy: choroba lub szpital małżonka, który stale opiekuje się dzieckiem, drugie urodziny i pytanie 2 przy młodszym dziecku.
+
 ## 1.2.0 – 2026-12-31
 
 ### Nowe

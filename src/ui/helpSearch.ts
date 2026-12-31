@@ -14,7 +14,7 @@ export const answer = (e: Entry, w: Words): Node[] => [h('p', {}, w.a), e.sure ?
 function item(e: Entry, w: Words, open = false): HTMLElement {
   const said = h('span', { role: 'status', className: 'muted' }), a = link(tr('Kopiuj link do tego pytania'), `#/pomoc/${e.id}`);
   // Zwykłe kliknięcie kopiuje. Gdy przeglądarka nie pozwala, link po prostu otwiera to pytanie.
-  a.addEventListener('click', (ev) => { if (!navigator.clipboard) return; ev.preventDefault(); void navigator.clipboard.writeText(a.href).then(() => { said.textContent = tr('Link skopiowany.'); }, () => { location.hash = a.hash; }); });
+  a.addEventListener('click', (ev) => { if (!navigator.clipboard || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); void navigator.clipboard.writeText(a.href).then(() => { said.textContent = tr('Link skopiowany.'); }, () => { location.hash = a.hash; }); });
   return h('details', { className: 'answer', open, 'data-entry': e.id }, h('summary', {}, w.q), ...answer(e, w), h('p', { className: 'basis' }, a, ' ', said));
 }
 /** Wyszukiwarka pytań. Wpisany tekst nie trafia ani do adresu strony, ani do pamięci. */

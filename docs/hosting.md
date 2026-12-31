@@ -20,7 +20,7 @@ Strona zmienia się tylko z nowym numerem wersji:
 2. Dopisz na górze `CHANGELOG.md` wpis z tym numerem i datą, językiem użytkownika strony.
 3. Scal do `main`. Po testach GitHub publikuje stronę, zakłada tag i wydanie z opisem z `CHANGELOG.md`.
 
-Zmiana bez nowego numeru przechodzi testy, ale strony nie rusza. Numer bez wpisu zatrzymuje testy. Automaty z punktu 2 same podbijają ostatnią cyfrę i dopisują wpis.
+Zmiana bez nowego numeru przechodzi testy, ale strony nie rusza. Numer bez wpisu zatrzymuje testy. Numer, który ma już tag, nie publikuje się drugi raz, także w kopii repozytorium: wtedy podbij wersję. Automaty z punktu 2 same podbijają ostatnią cyfrę i dopisują wpis.
 
 **Prywatność na wspólnym adresie:** przeglądarka trzyma dane osobno dla każdego adresu, a wszystkie strony `<konto>.github.io` mają ten sam. Inny projekt opublikowany z tego samego konta mógłby więc odczytać dane z Z-15. Jeśli publikujesz tam cudzy lub niepewny kod, użyj własnej domeny.
 

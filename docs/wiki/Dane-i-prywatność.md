@@ -15,10 +15,10 @@ Nie ma konta, serwera z danymi, ciasteczek ani statystyk. Dane w przeglądarce *
 | Kiedy | Dokąd | Co |
 |---|---|---|
 | wpisujesz swój adres | GUGiK (państwowy rejestr adresów) | miejscowość, ulica, numer domu |
-| klikasz „Szukaj” przy pracodawcy | GLEIF, KRS, wykaz podatników VAT | wpisana nazwa lub NIP |
+| klikasz „Szukaj” przy pracodawcy | GLEIF, KRS, wykaz podatników VAT | wpisana nazwa lub NIP, a po wyborze firmy jej numer KRS |
 | otwierasz stronę | GitHub Pages | zwykłe zapytanie o pliki, bez danych z wniosku |
 
-Podpowiedzi adresów wyłączysz w Ustawieniach. Każdy z tych serwerów widzi adres IP, jak przy każdej stronie. Imię, nazwisko, PESEL, numer konta i dane dziecka nigdy nie wychodzą.
+Podpowiedzi adresów wyłączysz w Ustawieniach. Każdy z tych serwerów widzi adres IP, jak przy każdej stronie. Twoje imię, nazwisko, PESEL, numer konta i dane dziecka nigdy nie wychodzą. Jeśli pracodawcą jest osoba i szukasz jej po nazwisku, rejestry dostaną to, co wpiszesz w szukanie.
 
 Pilnują tego trzy rzeczy: reguła wpisana w stronę (CSP), która dopuszcza tylko te cztery rejestry, testy podglądające ruch w sieci i otwarty kod.
 
