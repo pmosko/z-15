@@ -16,6 +16,7 @@ Nie ma konta, serwera z danymi, ciasteczek ani statystyk. Dane w przeglądarce *
 |---|---|---|
 | wpisujesz swój adres | GUGiK (państwowy rejestr adresów) | miejscowość, ulica, numer domu |
 | klikasz „Szukaj” przy pracodawcy | GLEIF, KRS, wykaz podatników VAT | wpisana nazwa lub NIP, a po wyborze firmy jej numer KRS |
+| klikasz „Zgłoś błąd” | formularz Google | wersja strony, nazwa ekranu i język; resztę wpisujesz samodzielnie |
 | otwierasz stronę | GitHub Pages | zwykłe zapytanie o pliki, bez danych z wniosku |
 
 Podpowiedzi adresów wyłączysz w Ustawieniach. Każdy z tych serwerów widzi adres IP, jak przy każdej stronie. Twoje imię, nazwisko, PESEL, numer konta i dane dziecka nigdy nie wychodzą. Jeśli pracodawcą jest osoba i szukasz jej po nazwisku, rejestry dostaną to, co wpiszesz w szukanie.

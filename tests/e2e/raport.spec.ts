@@ -36,6 +36,6 @@ test('licznik pokazuje ten wniosek osobno, a historia odmienia dni', async ({ pa
   await expect(page.locator('.legend .now')).toHaveText('ten wniosek: 1'); await page.goto('./#/dni'); await expect(page.locator('.entries').first()).toContainText('1 dzień · wniosek z 07.01.2027');
 });
 test('H-48 stopka ma link do zgłoszenia, a start prowadzi do odpowiedzi o danych', async ({ page }) => {
-  await open(page); await expect(page.locator('footer').getByRole('link', { name: 'Zgłoś błąd' })).toHaveAttribute('href', /^https:/);
-  await page.getByRole('link', { name: 'Co dzieje się z danymi' }).click(); await expect(page).toHaveURL(/#\/pomoc\/gdzie-dane$/);
+  await open(page); await expect(page.locator('footer').getByRole('link', { name: 'Zgłoś błąd' })).toHaveAttribute('href', /^https:\/\/docs\.google\.com\/forms\/.*=v[\d.]+%2C%20%23%2F%2C%20pl$/);
+  await page.getByRole('link', { name: 'Co dzieje się z danymi' }).click(); await expect(page).toHaveURL(/#\/pomoc\/gdzie-dane$/); await expect(page.locator('footer').getByRole('link', { name: 'Zgłoś błąd' })).toHaveAttribute('href', /%2Fpomoc%2Fgdzie-dane%2C%20pl$/);
 });

@@ -2,6 +2,12 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.4.1 – 2026-12-31
+
+### Zmienione
+- „Zgłoś błąd” otwiera krótki formularz, do którego nie trzeba konta. Do zgłoszenia trafia tylko wersja, ekran i język.
+- Raz w tygodniu automat sprawdza też, czy nie zmieniły się przepisy o zasiłku.
+
 ## 1.4.0 – 2026-12-31
 
 ### Nowe

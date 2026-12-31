@@ -28,7 +28,7 @@ Zmiana bez nowego numeru przechodzi testy, ale strony nie rusza. Numer bez wpisu
 
 ### Zgłoszenia błędów
 
-Link **Zgłoś błąd** może prowadzić do formularza Google, który zakłada zadania: [zgloszenia.md](zgloszenia.md).
+Link **Zgłoś błąd** prowadzi do formularza Google autora, a w kopii repozytorium do jej zgłoszeń na GitHubie. Własny formularz, który zakłada zadania: [zgloszenia.md](zgloszenia.md).
 
 ### Wiki
 

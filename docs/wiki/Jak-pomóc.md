@@ -2,7 +2,7 @@
 
 ## Bez programowania
 
-- **Zgłoś błąd** linkiem na dole strony albo w [Issues](https://github.com/pmosko/z-15/issues): co klikasz, co widzisz, co powinno być. Podaj wersję ze stopki strony.
+- **Zgłoś błąd** linkiem na dole strony (formularz bez zakładania konta, czyta go tylko autor) albo w [Issues](https://github.com/pmosko/z-15/issues): co klikasz, co widzisz, co powinno być. Podaj wersję ze stopki strony.
 - **Popraw tłumaczenie.** Ukraińskiego nie sprawdzał jeszcze nikt, dla kogo to język ojczysty. Teksty są w `src/i18n/uk.ts` i `src/help/uk.ts`, angielskie obok.
 - **Napisz, czego brakuje w pomocy**, najlepiej z odpowiedzią kadr albo ZUS.
 
