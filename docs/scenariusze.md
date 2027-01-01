@@ -1,6 +1,6 @@
 # Z-15 – katalog scenariuszy
 
-Aktualny dla wersji 1.8.1 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
+Aktualny dla wersji 1.9.0 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
 Źródła szczegółowe: `badania/druk.md` (D-…), `badania/przepisy.md` (P-…), `badania/praktyka.md` (S-…, V-…).
 
 ## Jak czytać
@@ -24,7 +24,7 @@ Tabele podają **różnice** względem WB. Wiersze dni: **a** (do 8 lat / chore 
 3. **Ten sam dzień jednego opiekuna** liczy się raz w każdym wierszu i raz w sumie. Dzieci w różnych wierszach w tym samym dniu: 1 w a, 1 w b, 1 w sumie (◐).
 4. **Dni bez podstawy** (np. zdrowe 9 lat bez orzeczenia) nie wchodzą do żadnego wiersza; aplikacja ostrzega.
 5. **Pkt 2** wynika z danych dziecka, jeśli choć jeden dzień opieki przypada od 14. urodzin. Wcześniej NIE.
-6. **Powód opieki** (chore albo zdrowe dziecko) wynika z pierwszego pytania kreatora, a przy kolejnym wniosku stoi pod dniami. Domyślnie „chore”. Dokładniejszego powodu aplikacja nie zapisuje, a listę załączników pokazuje w całości.
+6. **Powód opieki** (chore albo zdrowe dziecko) wynika z pierwszego pytania kreatora, a przy kolejnym wniosku stoi pod dniami. Domyślnie „chore”. Dokładniejszego powodu aplikacja nie zapisuje: pyta o niego dopiero po pobraniu PDF, żeby wskazać załącznik.
 7. **Zapis:** jeden dzień `07.01.2027`, okres `07.01.2027–13.01.2027`, kilka po średniku. Liczba dni bez zera z przodu, wyśrodkowana w ramce.
 8. **Zbyt długi tekst:** ostrzeżenie, a na druku mniejsza czcionka, najmniej 6 pt. Jeśli nadal się nie mieści, zostaje tyle całych słów, ile wejdzie, a ostrzeżenie mówi, co wypadło.
 
@@ -271,7 +271,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 ## Przypomnienia po utworzeniu PDF
 
 1. Podpisz na str. 5, na linii za miejscowością.
-2. Załączniki według sytuacji: oświadczenie o zamknięciu placówki, zaświadczenie o rodzicu, orzeczenie itd.
+2. Załączniki do tego wniosku. Przy zdrowym dziecku zależą od powodu, o który strona pyta na tym ekranie.
 
 ## Do ustalenia poza aplikacją
 

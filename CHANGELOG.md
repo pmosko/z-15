@@ -2,6 +2,21 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.9.0 – 2027-01-01
+
+### Nowe
+- Po pobraniu PDF strona mówi, co dołączyć do tego wniosku. Przy zdrowym dziecku pyta o powód opieki, tylko po to, żeby wskazać załącznik: odpowiedź nie trafia na druk i nie jest zapisywana.
+- Po pobraniu PDF jednym kliknięciem utworzysz profil drugiego rodzica, z tymi samymi dziećmi i dniami.
+- „Miejsce podpisania” podpowiada miejscowości.
+
+### Zmienione
+- Przyciski stron druku mają stałe miejsca: poprzednia po lewej, numer na środku, następna po prawej.
+- Gdy firm jest więcej niż 10, strona prosi o dokładniejszą nazwę.
+
+### Poprawione
+- Firmy jednoosobowe z CEIDG mają od razu NIP.
+- Przyciski w poradniku są równe.
+
 ## 1.8.1 – 2027-01-01
 
 ### Zmienione

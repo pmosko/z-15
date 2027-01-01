@@ -174,7 +174,7 @@ export function renderForm(root: HTMLElement, app: App) {
     paper), h('div', { className: 'phone get-bar' }, look, get));
   const pages = h('div', { className: 'pages', role: 'group', 'aria-label': tr('Strony druku') }, ...tabs.slice(0, FORM), h('span', { className: 'info' }, tr('Informacja ZUS'), ...tabs.slice(FORM)), count, zoom);
   const more = button(tr('Informacja ZUS (4 strony)'), () => turn(FORM + 1), 'btn quiet phone');
-  paper.append(pages, about, frame, h('div', { className: 'turn' }, before, where, after),
+  paper.append(pages, about, frame, h('div', { className: 'turn' }, h('span', {}, before), where, h('span', {}, after)),
       more,
       h('div', { className: 'phone parts' }, h('h2', {}, tr('Części druku')), ...GROUPS.map((g) => h('button', { type: 'button', className: 'btn', 'data-group': g.id, onclick: () => goTo(g.keys[0]!) }, h('span', {}, titleOf(g, kin())), h('small', {}, tr`str. ${g.page}`)))));
   aside.append(title, todo, list);

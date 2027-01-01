@@ -3,7 +3,8 @@ import templateUrl from '../assets/z15.pdf?url';
 import { ZUS_PAGE } from './app';
 import { h, link, outside } from './dom';
 import { helpSearch } from './helpSearch';
-import { attachments, signing } from './sign';
+import { attachments } from './attachments';
+import { signing } from './sign';
 import { howItWorks } from './start';
 
 const part = (title: string, ...body: Node[]) => h('section', { className: 'card' }, h('h2', {}, title), ...body);

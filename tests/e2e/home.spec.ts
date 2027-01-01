@@ -6,7 +6,8 @@ import { at, create, dialog, menu, open, openPart, stored, toForm, done, pdfFrom
 test('W-11 po PDF otwiera się podpis z załącznikami', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await create(page); await expect(page.getByText(/na linii za miejscowością/)).toBeVisible();
   const link = page.getByRole('link', { name: 'podpis.mobywatel.gov.pl' }); await expect(link).toHaveAttribute('href', 'https://podpis.mobywatel.gov.pl'); await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-  await page.getByText('Jakie załączniki?').click(); for (const t of [/niania/, /szpital/, /izolacja/, /przedszkole lub szkoła/]) await expect(page.locator('.done li').filter({ hasText: t })).toBeVisible();
+  await expect(page.locator('.papers li')).toHaveText([/^zwolnienia elektronicznego/, /^zwolnienie z\szagranicy/]); await expect(page.getByRole('group', { name: 'Dlaczego opiekujesz się zdrowym dzieckiem?' })).toHaveCount(0);
+  await page.getByText('Załączniki w innych sytuacjach').click(); for (const t of [/niania/, /szpital/, /izolacja/, /przedszkole lub szkoła/]) await expect(page.locator('.done li').filter({ hasText: t })).toBeVisible();
   const wait = page.waitForEvent('download'); await page.getByRole('button', { name: 'Pobierz PDF jeszcze raz' }).click(); expect((await pdfFrom(await wait)).name).toBe('20270107_Z-15_OLA.pdf'); expect((await stored(page)).applications).toHaveLength(1);
 });
 test('pasek dni i trzy ostatnie wnioski', async ({ page }) => {

@@ -1,3 +1,6 @@
+import { matchCities } from '../../lookup/cities';
+import { combo } from '../combo';
+import { hintsOn } from '../consent';
 import { typo } from '../../i18n/typo';
 import { tr } from '../../i18n';
 import { careYear, childOf, placeOf, printableDays, resolve, secondId } from '../../domain/answers';
@@ -95,5 +98,7 @@ export const dateView: FieldView = (c) => {
   const day = textField(tr('Data wniosku'), draftOf(c).date, (v) => c.app.setDraft({ date: v }), { type: 'date', key: 'date', hint: tr('Dzień podpisania') });
   const place = textField(tr('Miejsce podpisania'), placeOf(state(c), draftOf(c)), (v) => c.app.setDraft({ place: v }), { key: 'date.place', hint: tr('Miejscowość z Twojego adresu. Pojawi się obok podpisu, możesz ją zmienić albo usunąć.') }), input = place.querySelector('input')!;
   c.live(() => { if (!day.contains(document.activeElement)) setDate(day, draftOf(c).date); if (document.activeElement !== input) input.value = placeOf(state(c), draftOf(c)); });
+  const towns = combo(place, (v) => { input.value = v; c.app.setDraft({ place: v }); });
+  input.addEventListener('input', () => (hintsOn() ? towns.show(matchCities(input.value)) : towns.hide()));
   return [day, place];
 };

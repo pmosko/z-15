@@ -1,11 +1,11 @@
 import { tr } from '../../i18n';
-import { byName, byNip, nipOf, understand, type Company } from '../../lookup/company';
+import { MANY, byName, byNip, nipOf, understand, type Company } from '../../lookup/company';
 import { wasAborted } from '../../lookup/http';
 import { today } from '../app';
 import { button, h, textField } from '../dom';
 
 const NOTHING = tr('Nic nie znaleziono. Wpisz całe słowa z nazwy albo NIP z paska wypłaty. Możesz też wypełnić pola poniżej ręcznie.');
-/** Pyta dopiero po „Szukaj”. Wybrana firma z rejestru GLEIF dostaje NIP z KRS. */
+/** Pyta dopiero po „Szukaj”. Wybrana firma z rejestru GLEIF dostaje NIP z KRS, chyba że podał go już rejestr (CEIDG). */
 export function companySearch(use: (c: Company) => void): HTMLElement {
   let query = '', now: AbortController | null = null;
   const status = h('p', { role: 'status', className: 'status' }), results = h('ul', { className: 'found' });
@@ -27,7 +27,7 @@ export function companySearch(use: (c: Company) => void): HTMLElement {
     say(tr('Szukanie…'));
     const list = q.kind === 'nip' ? await byNip(q.nip, today(), signal) : await byName(q.name, signal);
     if (!box.isConnected) return;
-    say(list.length ? tr`Znalezione firmy: ${list.length}. Wybierz swojego pracodawcę.` : NOTHING);
+    say(list.length >= MANY ? tr`Pokazujemy pierwsze ${MANY} firm. Jeśli nie ma Twojej, wpisz więcej słów z nazwy albo NIP.` : list.length ? tr`Znalezione firmy: ${list.length}. Wybierz swojego pracodawcę.` : NOTHING);
     results.replaceChildren(...list.map((c) => h('li', {}, h('button', { type: 'button', onclick: () => void take(c) }, h('strong', {}, c.name), h('span', {}, [c.place, c.nip ? tr`NIP ${c.nip}` : c.krs && tr`KRS ${c.krs}`].filter(Boolean).join(', '))))));
   });
   const input = textField(tr('Znajdź pracodawcę'), '', (v) => { query = v; }, { hint: tr('Wpisz nazwę albo NIP. Gdy klikniesz „Szukaj”, tekst trafi do publicznych rejestrów firm.') });

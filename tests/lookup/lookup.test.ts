@@ -17,6 +17,7 @@ describe('firmy', () => {
     expect((await byName('przykład', go())).map((c) => c.name)).toEqual(['PRZYKŁAD', 'PRZYKŁAD.PL SA']); expect(asked).toHaveLength(2); expect((await byName('dwa słowa', go()))).toHaveLength(2); expect(asked).toHaveLength(3);
   });
   test('numer z innego rejestru nie udaje KRS', async () => { reply(() => ({ data: [entity('Szkoła', '1234567890', 'RA000654')] })); expect((await byName('szkoła jedna', go()))[0]).toEqual({ name: 'Szkoła', place: 'Katowice', nip: '', krs: '' }); });
+  test('firma z CEIDG ma NIP od razu, a błędny numer odrzucamy', async () => { reply(() => ({ data: [entity('ART-TEST Jan Kowalski', NIP, 'RA000486'), entity('ZŁY Jan Kowalski', '1234567890', 'RA000486')] })); expect((await byName('test jan', go())).map((c) => [c.nip, c.krs])).toEqual([[NIP, ''], ['', '']]); });
   test('po NIP', async () => { reply(() => ({ result: { subject: { name: 'FIRMA', workingAddress: null, residenceAddress: 'LIPOWA 1, 00-950 WARSZAWA' } } })); expect(await byNip(NIP, '2027-01-07', go())).toEqual([{ name: 'FIRMA', place: 'LIPOWA 1, 00-950 WARSZAWA', nip: NIP, krs: '' }]); reply(() => ({ result: { subject: null } })); expect(await byNip(NIP, '2027-01-07', go())).toEqual([]); });
   test('NIP z KRS: najpierw przedsiębiorcy, potem stowarzyszenia, zły numer odrzucony', async () => {
     const krs = (nip: string) => ({ odpis: { dane: { dzial1: { danePodmiotu: { identyfikatory: { nip } } } } } });

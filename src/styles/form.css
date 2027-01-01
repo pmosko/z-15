@@ -6,7 +6,7 @@
 .said button:hover { background: var(--soft); } .said strong { text-align: right; }
 .pages { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; } .pages .muted { margin-left: auto; } .pages .info { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-left: .5rem; padding-left: .9rem; border-left: 1px solid var(--edge); color: var(--muted); font-size: .9rem; }
 .pages button:not(.btn) { font: inherit; width: 2.75rem; height: 2.75rem; border: 1px solid var(--edge); border-radius: .5rem; background: var(--card); color: var(--ink); cursor: pointer; } .pages button[aria-current] { font-weight: 700; box-shadow: inset 0 0 0 2px var(--ink); border-color: var(--ink); }
-.turn { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; } .turn .primary { margin-left: auto; }
+.turn { display: grid; grid-template-columns: 1fr auto 1fr; gap: .5rem; align-items: center; text-align: center; } .turn > :first-child { text-align: left; } .turn > :last-child { text-align: right; }
 .frame { border: 1px solid var(--line); background: #ffffff; overflow: hidden; }
 .sheet { position: relative; container-type: inline-size; background: #ffffff; color: #000000; } .sheet img { display: block; width: 100%; height: 100%; } .layer { position: absolute; inset: 0; }
 .f { position: absolute; display: flex; align-items: center; margin: 0; padding: 0 .4cqw; border: 0; border-radius: 0; background: none; color: #000000; font-family: Arial, "Liberation Sans", Helvetica, sans-serif; line-height: 1.2; text-align: left; white-space: pre; overflow: hidden; cursor: pointer; }
@@ -26,3 +26,4 @@ dialog.edit::before { content: ""; position: absolute; left: 100%; top: var(--ar
 }
 .get-bar { position: sticky; bottom: 0; z-index: 5; gap: .75rem; justify-content: space-between; margin: 1.25rem calc(50% - 50vw) 0; padding: .6rem max(1rem, calc(50vw - 50%)) calc(.6rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); } .get-bar .primary { margin-left: auto; }
 @media (max-width: 719.98px), (max-height: 500px) and (pointer: coarse) { .get-bar { display: flex; } .side .save { display: none; } body:has(.get-bar) .toast { bottom: 5rem; } }
+.turn .btn { white-space: nowrap; padding-inline: .65rem; }
