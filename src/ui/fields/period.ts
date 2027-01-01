@@ -17,9 +17,11 @@ export const daysView: FieldView = (c) => {
         if (follow) setDate(to, v);
       }, { type: 'date', key: i ? undefined : 'period' });
       const to: HTMLElement = textField(tr('Ostatni dzień'), p.to, (v) => change({ to: v }), { type: 'date' });
-      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe. Znajdziesz go w aplikacji mojeIKP, na pacjent.gov.pl albo na zus.pl') });
+      const zla = textField(tr('Seria i numer zwolnienia'), p.zla, (v) => change({ zla: v }), { hint: tr('Nieobowiązkowe. Serię i numer znajdziesz w aplikacji mojeIKP, na pacjent.gov.pl albo na zus.pl.') });
       const more = tip(button(tr('+ Dodaj numer zwolnienia'), () => { zla.hidden = false; more.hidden = true; zla.querySelector('input')!.focus(); }, 'btn quiet'), TIPS.zla);
       zla.hidden = !p.zla; more.hidden = !!p.zla;
+      // Na zdrowe dziecko nie ma zwolnienia lekarskiego.
+      c.live(() => { if (zla.hidden) more.hidden = draftOf(c).kind === 'healthy'; });
       const remove = many && button(tr('✕ Usuń'), () => {
         c.app.setDraft({ periods: list().filter((_, j) => j !== i) }); draw();
         starts()[Math.min(i, list().length - 1)]?.focus();
@@ -33,10 +35,10 @@ export const daysView: FieldView = (c) => {
   return [box];
 };
 const KIND: [string, string][] = [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]];
-const healthyHint = () => h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'));
+const healthyHint = () => h('small', {}, tr('Ta odpowiedź nie trafia na druk, ale od niej zależy, które limity obowiązują.'));
 /** Dni razem z powodem: przy kolejnym wniosku i w okienku na druku. W kreatorze powód wynika z pierwszego pytania. */
 export const periodView: FieldView = (c) => (draftOf(c).kind === 'relative' ? daysView(c)
   : [...daysView(c), choice(tr('Powód opieki'), KIND, draftOf(c).kind === 'healthy' ? 'healthy' : 'sick', (v) => c.app.setDraft({ kind: v as 'sick' | 'healthy' }), healthyHint()).el]);
 /** Jedyny przypadek, którego strona nie wypełni. Ta sama informacja w kreatorze i na druku. */
-export const newbornNote = (): HTMLElement[] => [h('p', {}, tr('To dodatkowy zasiłek: osobne 56 dni poza wspólnym limitem, z innymi załącznikami. Tego wniosku strona nie wypełni, więc użyj pustego druku ZUS.')),
-  h('p', {}, outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl), ' · ', link(tr('Kiedy przysługuje'), '#/pomoc/pelny-druk'))];
+export const newbornNote = (): HTMLElement[] => [h('p', {}, tr('To dodatkowy zasiłek: osobne 56 dni poza wspólnym limitem i inne załączniki. Ta strona nie wypełni takiego wniosku, więc użyj pustego druku ZUS.')),
+  h('p', {}, outside(tr('Otwórz pusty druk ZUS (PDF)'), templateUrl), ' · ', link(tr('Kiedy przysługuje ten zasiłek'), '#/pomoc/pelny-druk'))];

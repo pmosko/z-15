@@ -19,14 +19,14 @@ export function renderHome(root: HTMLElement, app: App) {
   const s = app.store.get(), year = yearOf(today()), ses = app.session;
   const records = activeRecords(s).slice().sort((a, b) => firstDay(b.draft).localeCompare(firstDay(a.draft)));
   const begin = (id: string | null, relative = false) => { const ses = startSession(app.store.get(), id, today(), relative); app.begin(ses, { page: 'step', step: ses.step }); };
-  root.append(h('h1', {}, tr('Na kogo dziś wniosek?')), ...[whoPicker(app)].filter((x) => x !== null));
+  root.append(h('h1', {}, tr('Na kogo składasz wniosek?')), ...[whoPicker(app)].filter((x) => x !== null));
   if (unfinished(ses)) {
     const child = s.children.find((c) => c.id === ses!.draft.childId), when = describePeriods(ses!.draft);
     root.append(h('div', { className: 'note resume' }, h('p', {}, h('strong', {}, tr('Niedokończony wniosek')), ` ${[child?.firstName, when].filter(Boolean).join(', ')}`), button(tr('Wróć do niego'), () => app.go({ page: 'step', step: ses!.step }), 'btn primary')));
   }
   root.append(h('div', { className: 'tiles' }, ...inCare(s).map((c, i) => {
     const last = records.find((r) => r.draft.childId === c.id);
-    return h('button', { type: 'button', className: `tile t${i % 2}`, onclick: () => begin(c.id) }, h('strong', {}, c.firstName || tr('bez imienia')), h('span', {}, last ? tr`Ostatnio ${describePeriods(last.draft)}` : tr('Jeszcze bez wniosku')));
+    return h('button', { type: 'button', className: `tile t${i % 2}`, onclick: () => begin(c.id) }, h('strong', {}, c.firstName || tr('bez imienia')), h('span', {}, last ? tr`Ostatnio ${describePeriods(last.draft)}` : tr('Nie ma jeszcze wniosku')));
   }), h('button', { type: 'button', className: 'tile add', onclick: () => begin(null) }, h('strong', {}, tr('Dodaj dziecko'))), h('button', { type: 'button', className: 'tile add', onclick: () => begin(null, true) }, h('strong', {}, tr('Ktoś inny z rodziny')))));
 
   const limit = yearLimit(s, year), u = usage(s, year), { rows, total: used } = u.all, over = Math.max(used - (rows.a ? limit : Math.min(limit, LIMITS.totalWithoutA)), ...ROWS.map((r) => rows[r] - LIMITS[r]));

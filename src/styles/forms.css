@@ -46,5 +46,4 @@ details summary { cursor: pointer; color: var(--link); padding: .6rem 0; min-hei
 .ask-card h1, .ask-card > h2 { font-size: clamp(1.35rem, 3vw, 1.65rem); line-height: 1.2; } .ask-card .lead { margin-top: -.5rem; } .tall .options { display: grid; }
 /* Puste miejsce na komunikat nie rozpycha ramki, ale zostaje dla czytnika ekranu. */
 .ask-card .stack > :empty:not(input), .ask-card > [aria-live]:not(:has(> :not(:empty, [hidden]))) { margin-top: -1.1rem; }
-/* Na wąskim ekranie ikony schodzą pod hasło, żeby było widać je całe. */
-@media (max-width: 479.98px) { .control.secret:has(.tool + .tool) > input { height: 5.6rem; padding: .3rem .8rem 2.8rem; letter-spacing: 0; } .control.secret:has(.tool + .tool) .in-field { top: auto; bottom: 1px; height: 2.75rem; } }
+.option small { display: block; font-size: .88rem; line-height: 1.4; color: var(--muted); } .days > .grid { margin-top: .5rem; }

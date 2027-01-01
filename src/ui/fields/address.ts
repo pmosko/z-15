@@ -72,7 +72,7 @@ export const addressView: FieldView = ({ app }) => {
   const streets = combo(street, (v) => { written = v; edit({ street: v }); street.querySelector('input')!.value = v; streetAsk.stop(); codeAsk.soon(0); });
   const house = field(tr('Numer domu'), 'house', () => { if (on()) codeAsk.soon(); }), post = field(tr('Kod pocztowy'), 'postcode', () => { fromRegister = ''; proposal.replaceChildren(); }, { inputMode: 'numeric', clean: (raw) => (abroad(now().country) ? raw : raw.replace(/\D/g, '').slice(0, 5).replace(/^(\d\d)(?=\d)/, '$1-')) });
   post.append(proposal);
-  const source = h('p', { className: 'muted' }, tr('Ulicę i kod podpowiada państwowy rejestr adresów. Wyłączysz to w '), link(tr('Ustawieniach'), '#/ustawienia'), '.'), country = field(tr('Państwo'), 'country', () => refresh(), { hint: tr('Tylko gdy inne niż Polska') });
+  const source = h('p', { className: 'muted' }, tr('Ulicę i kod podpowiada państwowy rejestr adresów. Podpowiedzi wyłączysz w '), link(tr('Ustawieniach'), '#/ustawienia'), '.'), country = field(tr('Państwo'), 'country', () => refresh(), { hint: tr('Wypełnij, jeśli inne niż Polska') });
   const refresh = () => { source.hidden = !on(); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); towns.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
   const changed = () => { if (!town.isConnected) return removeEventListener(HINTS_EVENT, changed); refresh(); if (on()) codeAsk.soon(0); };
   addEventListener(HINTS_EVENT, changed); refresh();

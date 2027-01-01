@@ -24,5 +24,5 @@ export function judgeAccount(d: string): Verdict {
   return bad ? { ok: false, text: bad } : { ok: true, text: tr`✓ Numer poprawny${bank ? `: ${bank}` : ''}` };
 }
 const plain = (name: string, valid: (d: string) => boolean, lengths: number[]) => (d: string): Verdict =>
-  valid(d) ? { ok: true, text: tr('✓ Numer poprawny') } : { ok: false, text: lengths.includes(d.length) ? tr`${name}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.` : tr`${name} ma ${lengths.join(tr(' albo '))} cyfr, a wpisano ${d.length}.` };
+  valid(d) ? { ok: true, text: tr('✓ Numer poprawny') } : { ok: false, text: lengths.includes(d.length) ? tr`${name}: ten numer jest błędny. Sprawdź, czy nie ma w nim pomyłki.` : tr`${name} ma ${lengths.join(tr(' albo '))} cyfr, a wpisano ${d.length}.` };
 export const judgeNip = plain('NIP', isValidNip, [10]), judgeRegon = plain('REGON', isValidRegon, [9, 14]);

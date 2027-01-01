@@ -32,7 +32,7 @@ test('H-23 nowy wniosek przy niedokończonym pyta, czy go porzucić', async ({ p
   for (const start of [() => page.getByRole('button', { name: /^Ola/ }).click(), () => page.getByRole('button', { name: 'Popraw' }).click(), async () => { await menu(page, 'Dni opieki'); await page.getByRole('button', { name: 'Użyj ponownie' }).click(); }]) {
     await start(); await dialog(page).getByRole('button', { name: 'Wróć do niedokończonego' }).click(); await expect(first(page)).toHaveValue('2027-01-07'); await menu(page, 'Start');
   }
-  await page.getByRole('button', { name: /^Ola/ }).click(); await page.keyboard.press('Escape'); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible();
+  await page.getByRole('button', { name: /^Ola/ }).click(); await page.keyboard.press('Escape'); await expect(page.getByRole('heading', { name: 'Na kogo składasz wniosek?' })).toBeVisible();
   await page.getByRole('button', { name: /^Ola/ }).click(); await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(first(page)).toHaveValue('');
 });
 test('Wróć do niego otwiera ostatni krok', async ({ page }) => {

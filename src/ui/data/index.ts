@@ -16,6 +16,6 @@ export function renderData(root: HTMLElement, app: App, section: Section) {
   const ctx: FieldContext = { app, data: true, live: (fn) => { fn(); app.live(fn); } };
   root.append(h('div', { className: 'split' },
     h('nav', { className: 'sections', 'aria-label': tr('Dane') }, ...(Object.keys(SECTION_NAMES) as Section[]).map((k) => { const a = link(SECTION_NAMES[k], hashOf({ page: 'data', section: k })); if (k === section) a.setAttribute('aria-current', 'page'); return a; })),
-    h('div', {}, h('h1', {}, SECTION_NAMES[section]), ['ty', 'pracodawca'].includes(section) ? whoPicker(app) : null, section === 'kopia' || section === 'osoby' ? null : h('p', { className: 'lead' }, tr('Zapisuje się samo, tylko w tej przeglądarce. Zmiana dotyczy nowych wniosków, a wcześniejsze zostają bez zmian.')), ...views[section](ctx))));
+    h('div', {}, h('h1', {}, SECTION_NAMES[section]), ['ty', 'pracodawca'].includes(section) ? whoPicker(app) : null, section === 'kopia' || section === 'osoby' ? null : h('p', { className: 'lead' }, tr('Dane zapisują się same, tylko w tej przeglądarce. Zmiany dotyczą nowych wniosków, a wcześniejsze zostają takie, jakie były.')), ...views[section](ctx))));
   app.live(() => rejudge(root));
 }

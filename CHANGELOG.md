@@ -2,6 +2,20 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.8.1 – 2027-01-01
+
+### Zmienione
+- Teksty na całej stronie przeszły korektę językową: pytania są krótsze i pełne, a odpowiedzi do nich pasują.
+- „Czy w tym roku zmienił się Twój pracodawca?” ma odpowiedzi „Nie”, „Tak, ale u poprzedniego nie było zasiłku opiekuńczego” i „Tak, u poprzedniego był zasiłek opiekuńczy”. Strona mówi też, kiedy na druku pojawi się NIE.
+- Kreator i okienka na druku zadają te same pytania tymi samymi słowami.
+- Pierwsze pytanie ma objaśnienie przy każdej odpowiedzi, a o liczbę dni pyta jedno pytanie z trzema krótkimi polami.
+- Strona mówi, gdy sama zaznaczyła odpowiedź, i po utworzeniu PDF pokazuje treść ostrzeżeń, a nie tylko ich liczbę.
+- Ikony hasła są na telefonie w jednym wierszu z hasłem.
+
+### Poprawione
+- Przy opiece nad mężem lub żoną strona nie pyta już, czy masz małżonka.
+- Przy zdrowym dziecku nie ma przycisku do numeru zwolnienia.
+
 ## 1.8.0 – 2027-01-01
 
 ### Nowe

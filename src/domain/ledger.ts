@@ -9,8 +9,8 @@ import type { ApplicationRecord, Draft, IsoDate, ManualEntry, Payer, Profile, Ro
 export const LIMITS = { a: 60, b: 14, c: 30, total: 60, totalWithoutA: 30 } as const;
 /** Ta sama ocena przy polu i na druku. */
 export function daysMessage(row: Row | null, n: number): string | null {
-  if (!Number.isInteger(n) || n < 1) return tr('Liczba dni musi być całkowita i większa od zera. Pole na druku zostanie puste.');
-  if (n > 99) return tr('Pole na druku mieści dwie cyfry, więc zostanie puste.');
+  if (!Number.isInteger(n) || n < 1) return tr('Wpisz całkowitą liczbę dni, większą od zera. Inaczej to pole na druku zostanie puste.');
+  if (n > 99) return tr('To pole na druku mieści tylko dwie cyfry, więc zostanie puste.');
   const max = LIMITS[row ?? 'a'];
   return n > max ? tr`Roczny limit w tym wierszu to ${max} dni. Sprawdź liczbę.` : null;
 }

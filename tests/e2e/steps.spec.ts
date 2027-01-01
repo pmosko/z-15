@@ -3,7 +3,7 @@ import { ACCOUNT, NIP, PESEL, baseState, child } from '../helpers/state';
 import { makePesel } from '../helpers/ids';
 import { answer, at, zla, create, dialog, field, first, fits, gaps, last, menu, next, skipDays, to, open, openPart, setPeriod, stored, issues } from './helpers';
 
-const DISABILITY = /orzeczenie o\sznacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
+const DISABILITY = /orzeczenie o\sznacznym/, PARENT = /drugi rodzic.* dostał/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const fill = async (page: Page, name: string, values: [string, string][]) => { for (const [l, v] of values) await card(page, name).getByLabel(l, { exact: true }).fill(v); };
 
@@ -17,11 +17,11 @@ test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
   await open(page); await expect(page.getByRole('radio', { name: 'Chorym dzieckiem' })).toBeChecked(); await next(page); await first(page).fill('2027-01-07'); await expect(page.getByText('Wybrane dni: 1')).toBeVisible(); await next(page);
   await expect(page.getByText('Pytanie 3 z 13')).toBeVisible();
   await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola]]); await page.getByRole('radio', { name: 'córka', exact: true }).check(); await expect(page.locator('.step .next')).toHaveText('Dalej'); await next(page);
-  await expect(page.locator('.step .next')).toHaveText('Pomiń na razie'); await answer(page, DISABILITY, 'Nie').check(); await next(page); await expect(answer(page, /domownik, który/, 'Nie')).not.toBeChecked(); await answer(page, /domownik, który/, 'Nie').check(); await next(page); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]); expect(await fits(page)).toBe(true); await next(page);
+  await expect(page.locator('.step .next')).toHaveText('Pomiń na razie'); await answer(page, DISABILITY, 'Nie').check(); await next(page); await expect(answer(page, /kto z\sTobą mieszka/, 'Nie')).not.toBeChecked(); await answer(page, /kto z\sTobą mieszka/, 'Nie').check(); await next(page); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]); expect(await fits(page)).toBe(true); await next(page);
   await expect(answer(page, PARENT, 'Nie')).toBeChecked(); await next(page); await page.getByRole('radio', { name: 'Tak, Ewa (drugi rodzic)' }).check(); await next(page); await answer(page, /ktoś jeszcze z\srodziny/, 'Nie').check(); await next(page);
   await expect(page.getByText('Pytanie 10 z 14')).toBeVisible();
   await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await next(page); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]); await next(page);
-  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await next(page); expect(await fits(page)).toBe(true); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page); await expect(page.getByRole('radio', { name: 'Nie było' })).toBeChecked(); await next(page);
+  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await next(page); expect(await fits(page)).toBe(true); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page); await expect(page.getByRole('radio', { name: 'Nie', exact: true })).toBeChecked(); await next(page);
   await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await issues(page, 0);
   const pdf = await create(page);
   expect(pdf.name).toBe('20270107_Z-15_OLA.pdf'); expect(pdf.pages).toBe(5);
@@ -38,7 +38,7 @@ test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
 });
 test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
   await open(page); await next(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
-  await expect(box.locator('.judge')).toHaveText(/suma kontrolna|w\skalendarzu/); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveCount(0);
+  await expect(box.locator('.judge')).toHaveText(/jest błędny|w\skalendarzu/); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveCount(0);
 });
 test('nowe dziecko: dni, dziecko, druk', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Pytanie 1 z 7')).toBeVisible(); await setPeriod(page, '2027-01-07'); await to(page, 'dziecko');
@@ -59,7 +59,7 @@ test('pytanie o wspólne gospodarstwo tylko przy dziecku od 14 lat', async ({ pa
   await at(page, '#/wniosek/dziecko'); await fill(page, 'Dziecko', [['PESEL', makePesel('2010-01-05')]]); await to(page, 'gospodarstwo'); await expect(page.getByRole('group', { name: SHARED })).toBeVisible(); await expect(answer(page, SHARED, 'Tak')).toBeChecked();
 });
 test('nieznany drugi rodzic chowa pytanie o jego zasiłek', async ({ page }) => {
-  await open(page); await skipDays(page); await to(page, 'rodzic'); await page.getByRole('radio', { name: 'Nieznany' }).check(); await next(page); await expect(page).toHaveURL(/malzonek$/); await expect(page.getByRole('group', { name: PARENT })).toHaveCount(0); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
+  await open(page); await skipDays(page); await to(page, 'rodzic'); await page.getByRole('radio', { name: 'Rodzic jest nieznany' }).check(); await next(page); await expect(page).toHaveURL(/malzonek$/); await expect(page.getByRole('group', { name: PARENT })).toHaveCount(0); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
 });
 test('C1 I10 zmiana dziecka: nowy wniosek bez numeru zwolnienia', async ({ page }) => {
   await open(page, baseState({ children: [child(), child({ id: 'jan', firstName: 'Jan', relationship: 'syn', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })] }));

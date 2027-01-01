@@ -19,7 +19,7 @@ export function identityFields(c: FieldContext, prefix: Who, i: Identity, commit
     ? [numberField('PESEL', now.pesel, [11], (v) => put({ pesel: v }), { key: `${prefix}.pesel`, judge: judgePerson(prefix === 'child' && isRelative(c) ? 'relative' : prefix, twinOf(c, prefix, selfId)) })]
     : [textField(tr('Data urodzenia'), now.birthDate, (v) => put({ birthDate: v }), { type: 'date', key: `${prefix}.birthDate` }), textField(tr('Rodzaj, seria i numer dokumentu'), now.document, (v) => put({ document: v }), { key: `${prefix}.document` })]));
   draw();
-  const pick = choice<Kind>(tr('Numer PESEL'), [['pesel', mine ? tr('Mam') : tr('Ma')], ['document', mine ? tr('Nie mam') : tr('Nie ma')]], kind, (v) => { kind = v; put(v === 'pesel' ? { birthDate: '', document: '' } : { pesel: '' }); draw(); });
+  const pick = choice<Kind>(mine ? tr('Czy masz numer PESEL?') : tr('Czy ta osoba ma numer PESEL?'), [['pesel', tr('Tak')], ['document', tr('Nie')]], kind, (v) => { kind = v; put(v === 'pesel' ? { birthDate: '', document: '' } : { pesel: '' }); draw(); });
   return h('div', { className: 'wide identity' }, pick.el, box);
 }
 export const personFields = (c: FieldContext, prefix: 'me' | 'child' | 'parent', p: Person, edit: (o: Partial<Person>) => void, selfId: () => string | null = () => p.id): HTMLElement[] => [
@@ -39,12 +39,12 @@ const OTHER = 'Inne, wpiszę';
 /** Dla kogoś spoza listy obowiązują inne zasady (art. 32 ustawy zasiłkowej), więc mówimy, czego licznik nie policzy. */
 function relationshipField(value: string, commit: (v: string) => void): HTMLElement {
   const listed = RELATIONS.find((r) => r === value.trim().toLocaleLowerCase('pl')), own = h('div', { className: 'stack', hidden: !value.trim() || !!listed },
-    textField(tr('Wpisz stopień pokrewieństwa'), listed ? '' : value, (v) => commit(v)),
-    h('p', { className: 'muted' }, tr('Wnuk, wnuczka czy rodzeństwo to dla ZUS zwykle „inny członek rodziny”: do 14 dni w roku i tylko przy wspólnym gospodarstwie. Zrób wtedy wniosek przez „Ktoś inny z rodziny”. Tu wpisz tylko dziecko, które wychowujesz i utrzymujesz.')));
-  const q = choice(tr('Stopień pokrewieństwa'), [...RELATIONS, OTHER].map((r) => [r, tr(r)] as [string, string]), listed ?? (value.trim() ? OTHER : null), (v) => {
+    textField(tr('Wpisz, kim jest dla Ciebie'), listed ? '' : value, (v) => commit(v)),
+    h('p', { className: 'muted' }, tr('Wnuk, wnuczka, brat lub siostra to dla ZUS zwykle „inny członek rodziny”. Zasiłek przysługuje wtedy do 14 dni w roku i tylko przy wspólnym gospodarstwie. W takim przypadku wybierz „Ktoś inny z rodziny”. Tu wpisz tylko dziecko, które wychowujesz i utrzymujesz.')));
+  const q = choice(tr('Kim jest dla Ciebie to dziecko?'), [...RELATIONS, OTHER].map((r) => [r, r === OTHER ? tr('ktoś inny, wpiszę') : tr(r)] as [string, string]), listed ?? (value.trim() ? OTHER : null), (v) => {
     own.hidden = v !== OTHER; commit(v === OTHER ? own.querySelector('input')!.value : v);
     if (v === OTHER) own.querySelector('input')!.focus();
-  }, h('small', {}, tr('Kim jest dla Ciebie. Dziecko przysposobione to też syn albo córka.')), 'child.relationship', { act: () => { own.hidden = true; own.querySelector('input')!.value = ''; commit(''); } });
+  }, h('small', {}, tr('Dziecko przysposobione, czyli adoptowane, to też syn albo córka.')), 'child.relationship', { act: () => { own.hidden = true; own.querySelector('input')!.value = ''; commit(''); } });
   return h('div', { className: 'wide stack' }, q.el, own);
 }
 /** Kto według ustawy jest „innym członkiem rodziny”. Na druk trafia dokładnie to słowo. */
@@ -77,7 +77,7 @@ export const childView: FieldView = (c) => {
 /** Małżonek, który miał być tym rodzicem, nie może nim być, skoro rodzic jest nieznany. */
 export function dropSpouse(app: App) {
   if (withoutUnknownSpouse(app.store.get()) === app.store.get()) return;
-  app.save(withoutUnknownSpouse); app.notify(tr('Drugi rodzic jest nieznany, więc w pytaniu o małżonka zaznaczyliśmy „ktoś inny niż rodzic dziecka”.'));
+  app.save(withoutUnknownSpouse); app.notify(tr('Drugi rodzic jest nieznany, więc w pytaniu o małżonka zaznaczyliśmy „Tak, ale to nie jest rodzic dziecka”.'));
 }
 /** Kto jest drugim rodzicem tego dziecka. Wpisana osoba zostaje w Danych i można ją wybrać przy kolejnym dziecku. */
 export const parentView: FieldView = (c) => {
@@ -86,13 +86,13 @@ export const parentView: FieldView = (c) => {
   const draw = () => {
     const s = state(c), child = childNow(c), known = s.parents.filter((p) => p.firstName || p.lastName || p.id === child?.otherParentId), one = parentNow(c) ?? (!child && s.parents.length === 1 ? s.parents[0] : undefined); // nowe dziecko dostanie jedynego znanego rodzica
     const value = child?.otherParentUnknown ? 'unknown' : adding ? 'new' : one?.id ?? (known.length ? null : 'new');
-    const options: [string, string][] = [...known.map((p) => [p.id, p.firstName || tr('osoba bez imienia')] as [string, string]), ['new', known.length ? tr('Inna osoba') : tr('Podam dane')], ['unknown', tr('Nieznany')]];
-    const pick = choice(tr('Drugi rodzic dziecka'), options, value, (v) => {
+    const options: [string, string][] = [...known.map((p) => [p.id, p.firstName || tr('osoba bez imienia')] as [string, string]), ['new', known.length ? tr('Inna osoba') : tr('Wpiszę dane')], ['unknown', tr('Rodzic jest nieznany')]];
+    const pick = choice(tr('Kto jest drugim rodzicem dziecka?'), options, value, (v) => {
       adding = v === 'new';
       editChild(c, v === 'unknown' ? { otherParentUnknown: true, otherParentId: null } : { otherParentUnknown: false, otherParentId: v === 'new' ? null : v });
       if (v === 'unknown') dropSpouse(c.app);
       draw(); box.querySelector<HTMLInputElement>('input:checked')?.focus();
-    }, h('small', {}, tr('Druk pyta o niego także wtedy, gdy nie mieszkacie razem. „Nieznany” wybierz tylko wtedy, gdy to prawda.')), 'parent.unknown');
+    }, h('small', {}, tr('Podaj drugiego rodzica także wtedy, gdy nie mieszkacie razem. „Rodzic jest nieznany” wybierz tylko wtedy, gdy to prawda.')), 'parent.unknown');
     const empty: Person = { id: '', firstName: '', lastName: '', identity: blankIdentity() };
     let id = value === 'new' ? null : one?.id ?? null;
     const edit = (o: Partial<Person>) => {

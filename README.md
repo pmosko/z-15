@@ -16,7 +16,7 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 - **Profile rodziców.** Każde z Was ma własne dane i pracodawcę, a dzieci i wykorzystane dni są wspólne. Dni z wniosku jednego rodzica same trafiają do limitu i na druk drugiego.
 - **Licznik dni.** Pilnuje rocznego limitu rodziny i osobnego limitu na inne chore osoby, także gdy pracujesz u dwóch pracodawców.
 - **Podpowiedzi.** Nazwa i NIP pracodawcy, ulica, kod pocztowy, nazwa banku, płeć i data z numeru PESEL.
-- **Ostrzeżenia zamiast blokad.** Mówi, co może być nie tak i dlaczego, ale PDF zawsze powstaje.
+- **Ostrzeżenia zamiast blokad.** Strona mówi, co może być nie tak i dlaczego, ale PDF zawsze powstaje.
 - **Odpowiedzi pod ręką.** Wyszukiwarka pytań o zasiłek, z podstawą prawną.
 - **Trzy języki.** Polski, angielski i ukraiński. Druk zostaje po polsku.
 - **Offline i na telefonie.** Po pierwszym otwarciu działa bez internetu.
@@ -29,11 +29,11 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 
 W Twojej przeglądarce. Nie ma konta, serwera ani analityki. Na telefon albo do drugiego rodzica przeniesiesz je zaszyfrowanym plikiem, linkiem albo kodem QR.
 
-Są dwa wyjątki i oba zależą od Ciebie: szukanie firmy (po kliknięciu „Szukaj”) i podpowiedzi adresów (domyślnie włączone, do wyłączenia w Ustawieniach) pytają publiczne rejestry, wysyłając tylko wpisany tekst.
+Są dwa wyjątki i oba zależą od Ciebie: szukanie firmy (po kliknięciu „Szukaj”) i podpowiedzi adresów (domyślnie włączone, do wyłączenia w Ustawieniach) wysyłają wpisany tekst do publicznych rejestrów. Nic więcej nie wysyłamy.
 
 ## Czego nie robi
 
-Nie wysyła wniosku do ZUS ani do pracodawcy i nie obsługuje dodatkowych 56 dni opieki nad noworodkiem. Do nich potrzebny jest pusty druk ZUS. To nieoficjalne narzędzie, niezwiązane z ZUS, i nie jest poradą prawną. Sprawdź wniosek przed podpisaniem.
+Nie wysyła wniosku do ZUS ani do pracodawcy i nie obsługuje dodatkowych 56 dni opieki nad noworodkiem. W takim przypadku potrzebny jest pusty druk ZUS. To nieoficjalne narzędzie, niezwiązane z ZUS, i nie jest poradą prawną. Sprawdź wniosek przed podpisaniem.
 
 ## Praca z kodem
 
@@ -51,7 +51,7 @@ npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 - [Lista zmian](CHANGELOG.md)
 - [Wiki](https://github.com/pmosko/z-15/wiki): jak liczymy dni, skąd ostrzeżenia, co z danymi, jak pomóc
 
-**Tłumaczenia** są w `src/i18n/en.ts` i `src/i18n/uk.ts`. Kluczem jest polski tekst, a test wskaże brakujące. Poprawki od osób, dla których to pierwszy język, są mile widziane.
+**Tłumaczenia** są w `src/i18n/en.ts` i `src/i18n/uk.ts`. Kluczem jest polski tekst, a test wskaże brakujące. Poprawki od osób, dla których to język ojczysty, są mile widziane.
 
 Raz w tygodniu automat sprawdza, czy ZUS nie zmienił druku, a Sejm ustaw, odświeża listę banków i pyta rejestry firm, czy odpowiadają jak dotąd.
 

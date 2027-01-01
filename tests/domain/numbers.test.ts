@@ -24,7 +24,7 @@ const kid = (pesel: string, o = {}) => baseState({ children: [child({ identity: 
 describe('ostrzeżenia o PESEL', () => {
   test('komunikat mówi, co poprawić', () => {
     const of = (p: string) => warns(kid(p)).find((w) => w.code === 'checksum')!.message;
-    expect(of('123')).toBe('PESEL dziecka powinien mieć 11 cyfr, a wpisano 3.'); expect(of('23333333333')).toMatch(/^PESEL dziecka zawiera datę, której nie ma w kalendarzu\./); expect(of(breakLast(PESEL.ola))).toMatch(/suma kontrolna/);
+    expect(of('123')).toBe('PESEL dziecka powinien mieć 11 cyfr, a wpisano 3.'); expect(of('23333333333')).toMatch(/^PESEL dziecka zawiera datę, której nie ma w kalendarzu\./); expect(of(breakLast(PESEL.ola))).toMatch(/ten numer jest błędny/);
   });
   test('bez daty urodzenia pytanie 2 czeka na PESEL i mówi o tym', () => expect(warns(kid('23333333333'), draft({ shared: null })).find((w) => w.field === 'decl.shared.yes')!.message).toBe('Brak odpowiedzi: wspólne gospodarstwo. Wyliczymy ją sami, gdy PESEL dziecka będzie poprawny.'));
   test('pokrewieństwo niezgodne z płcią', () => {

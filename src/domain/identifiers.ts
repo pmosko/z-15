@@ -27,11 +27,11 @@ export function peselMessage(s: string, name = 'PESEL'): string | null {
     case null: return null;
     case 'length': return tr`${name} powinien mieć 11 cyfr, a wpisano ${s.length}.`;
     case 'date': return tr`${name} zawiera datę, której nie ma w kalendarzu. Sprawdź pierwsze sześć cyfr.`;
-    case 'checksum': return tr`${name}: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.`;
+    case 'checksum': return tr`${name}: ten numer jest błędny. Sprawdź, czy nie ma w nim pomyłki.`;
   }
 }
 export type Who = 'me' | 'child' | 'parent' | 'spouse' | 'rel1' | 'rel2';
-const WHOSE: Record<Exclude<Who, 'child'>, string> = { me: tr('Twoje własne dane'), parent: tr('dane drugiego rodzica'), spouse: tr('dane małżonka'), rel1: tr('dane krewnego, który brał zasiłek'), rel2: tr('dane krewnego, który brał zasiłek') };
+const WHOSE: Record<Exclude<Who, 'child'>, string> = { me: tr('Twoje własne dane'), parent: tr('dane drugiego rodzica'), spouse: tr('dane małżonka'), rel1: tr('dane członka rodziny, który brał zasiłek'), rel2: tr('dane członka rodziny, który brał zasiłek') };
 /** Pomylone osoby najłatwiej poznać po wieku. */
 export function ageMessage(who: Who | 'relative', birth: IsoDate, today: IsoDate): string | null {
   if (birth > today) return tr('Ta data urodzenia jest w przyszłości.');
@@ -50,7 +50,7 @@ export function sexMismatch(relationship: string, pesel: string, relative = fals
 export function accountMessage(s: string): string | null {
   if (s.length !== 26) return tr`Numer konta ma 26 cyfr, a wpisano ${s.length}.`;
   if (isZusContributionAccount(s)) return tr('To rachunek do opłacania składek ZUS, a nie konto, na które można dostać zasiłek.');
-  return isValidNrb(s) ? null : tr('Numer konta: suma kontrolna się nie zgadza. Sprawdź, czy nie ma literówki.');
+  return isValidNrb(s) ? null : tr('Ten numer konta jest błędny. Sprawdź, czy nie ma w nim pomyłki.');
 }
 export function isValidPesel(s: string): boolean {
   if (birthDateFromPesel(s) === null) return false;

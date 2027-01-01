@@ -74,7 +74,7 @@ const app: App = {
     if (!app.session) return false;
     const { session, split } = settle(store.get(), app.session, today());
     keep(session);
-    if (split) app.notify(tr('To zupełnie inne dni niż w pobranym PDF, więc to nowy wniosek. Poprzedni zostaje bez zmian. Sprawdź odpowiedzi.'));
+    if (split) app.notify(tr('Dni są zupełnie inne niż w pobranym PDF, więc to nowy wniosek. Poprzedni zostaje bez zmian. Sprawdź odpowiedzi.'));
     return split;
   },
   async abandon() {
@@ -140,7 +140,7 @@ const alarm = h('p', { className: 'note', role: 'alert', hidden: true });
 function trouble() {
   const p = store.problem();
   alarm.hidden = !p;
-  if (p) alarm.replaceChildren(p.kind === 'newer' ? tr('Dane w tej przeglądarce są z nowszej wersji aplikacji. Odśwież stronę. Do tego czasu nic nie zapisujemy, żeby ich nie zepsuć. ') : tr('Nie udało się odczytać zapisanych danych. Pobierz ich kopię, zanim wpiszesz nowe. '),
+  if (p) alarm.replaceChildren(p.kind === 'newer' ? tr('Dane w tej przeglądarce są z nowszej wersji strony. Odśwież stronę. Do tego czasu nic nie zapisujemy, żeby nie zepsuć danych. ') : tr('Nie udało się odczytać zapisanych danych. Pobierz ich kopię, zanim wpiszesz nowe. '),
     button(tr('Pobierz kopię'), () => download(p.raw, 'z15-kopia-nieczytelnych-danych.txt', 'text/plain'), 'btn quiet'));
 }
 
@@ -167,8 +167,8 @@ const form = h('span', {}, tr('Druk Z-15'));
 document.getElementById('app')!.append(
   h('header', {}, h('div', { className: 'bar-in' }, link(tr('Z-15 w minutę'), '#/', 'brand'), h('nav', { className: 'menu', 'aria-label': tr('Główna') }, ...menu), h('div', { className: 'tools' }, languageMenu(), theme))),
   update, alarm, main, reminder,
-  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona druku w ZUS'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.number, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()]), ' · ', report),
-    h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
+  h('footer', {}, h('p', {}, form, ' · ', outside(tr('strona ZUS z tym drukiem'), ZUS_PAGE), tr(' · Wersja '), outside(VERSION.number, releaseUrl), ` (${VERSION.date})`, ' · ', link(tr('Poradnik i częste pytania'), GUIDE[language()]), ' · ', report),
+    h('p', {}, tr('Nieoficjalne narzędzie, niezwiązane z ZUS. Dane zostają w Twojej przeglądarce. Wyjątek: przy szukaniu firmy i podpowiadaniu adresów wpisany tekst trafia do publicznych rejestrów. Ostrzeżenia pomagają, ale nie są poradą prawną.'))),
   toast);
 try { render(false); } catch (e) {
   // Sesji, z którą strona nie umie się otworzyć, nie ma co ratować. Dane i historia są osobno.
@@ -179,7 +179,7 @@ addEventListener('storage', (e) => { if (e.key === 'z15.rev' || e.key === null) 
   const before = store.get(); store.reload();
   // Po „Usuń wszystko” w innej karcie nie może tu zostać nic z wniosku.
   if (reach(() => window.localStorage)?.getItem('z15.state') == null) { app.forget(); app.refresh(); return; }
-  if (follow(before)) app.notify(tr('W innej karcie wybrano inną osobę. Zaczęty tu wniosek czeka i wróci razem z tą osobą.'));
+  if (follow(before)) app.notify(tr('W innej karcie wybrano inną osobę. Zaczęty tu wniosek czeka i wróci, gdy znów wybierzesz poprzednią osobę.'));
   if (dialogOpen() && ownerNow(before, store.get(), before.applicant.id) === store.get().applicant.id) emit(); else app.refresh();
 } });
 fetch('./szablon.json').then((r) => r.json()).then((t: { form: string; lastCheckedAt: string }) => { form.textContent = tr`Druk Z-15 nr ${t.form}, sprawdzony ${formatPl(t.lastCheckedAt)}`; }).catch(() => { /* bez tej informacji strona działa */ });

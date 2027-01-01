@@ -32,12 +32,12 @@ export async function createPdf(app: App, shown: Warning[]): Promise<'done' | 'c
     replacedBy: app.store.get().applications.find((r) => r.id === id)?.replacedBy ?? null,
   };
   if (!app.save((x) => ({ ...saveRecord(x, rec, ses.corrects), ...remembered(x, d, !!ses.payer) }))) {
-    app.notify(tr('PDF się pobrał, ale wniosek nie trafił do historii, bo dane zmieniły się w innej karcie. Pobierz PDF jeszcze raz.'));
+    app.notify(tr('PDF się pobrał, ale wniosek nie trafił do „Dni opieki”, bo dane zmieniły się w innej karcie. Pobierz PDF jeszcze raz.'));
     return 'conflict';
   }
   // Ktoś mógł w tym czasie zacząć inny wniosek; jego sesji nie ruszamy.
   if (app.session?.id === ses.id) app.setSession({ ...app.session, recordId: id, touched: false });
-  else app.notify(tr('PDF się pobrał, a wniosek jest w historii.'));
+  else app.notify(tr('PDF się pobrał. Wniosek znajdziesz w „Dniach opieki”.'));
   void navigator.storage?.persist?.();
   return 'done';
 }

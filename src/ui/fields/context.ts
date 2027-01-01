@@ -26,7 +26,7 @@ export const payerNow = (c: FieldContext): Payer => (!c.data && c.app.session?.p
 
 /** Małżonek pod opieką stoi na druku dwa razy: jako chory i jako małżonek. */
 const sameTwice = (a: string, b: string, child?: Child) => !!child?.relative && [a, b].every((k) => k === 'child' || k === 'spouse') && isSpouse(child);
-const PRINTED: [Who, string][] = [['me', tr('Ty')], ['child', tr('dziecko')], ['parent', tr('drugi rodzic')], ['spouse', tr('małżonek')], ['rel1', tr('krewny, część 1')], ['rel2', tr('krewny, część 2')]];
+const PRINTED: [Who, string][] = [['me', tr('Ty')], ['child', tr('dziecko')], ['parent', tr('drugi rodzic')], ['spouse', tr('małżonek')], ['rel1', tr('inny członek rodziny, część 1')], ['rel2', tr('inny członek rodziny, część 2')]];
 /** Kto jeszcze ma ten numer: we wniosku osoby z druku, w Danych wszyscy zapamiętani. */
 export const twinOf = (c: FieldContext, who: Who, selfId: () => string | null) => (d: string): string | null => {
   const s = state(c), text = c.data ? null : check(c.app).answers.text;

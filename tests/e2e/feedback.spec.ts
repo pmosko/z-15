@@ -19,9 +19,9 @@ test('PESEL i NIP też przyjmują tylko cyfry', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/ty'); await page.getByLabel('PESEL', { exact: true }).fill('90a05 17-1111'); await expect(page.getByLabel('PESEL', { exact: true })).toHaveValue('90051711' + '11'); await at(page, '#/dane/pracodawca'); await page.getByLabel('NIP pracodawcy').fill('123-456-78-54x'); await expect(page.getByLabel('NIP pracodawcy')).toHaveValue('123 456 78 54'); expect((await stored(page)).payer.nip).toBe('1234567854');
 });
 test('pokrewieństwo: gotowe odpowiedzi albo własna', async ({ page }) => {
-  await open(page, baseState()); await at(page, '#/dane/dzieci'); const g = page.getByRole('group', { name: 'Stopień pokrewieństwa' }); await expect(g.getByRole('radio', { name: 'córka' })).toBeChecked(); await expect(g.locator('.option')).toHaveText(['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej', 'Inne, wpiszę']);
-  await g.getByRole('radio', { name: 'Inne, wpiszę' }).check(); await page.getByLabel('Wpisz stopień pokrewieństwa').fill('wnuczka'); expect((await stored(page)).children[0]!.relationship).toBe('wnuczka'); await expect(page.getByText(/do 14 dni w\sroku/)).toBeVisible();
-  await page.reload(); await expect(g.getByRole('radio', { name: 'Inne, wpiszę' })).toBeChecked(); await expect(page.getByLabel('Wpisz stopień pokrewieństwa')).toHaveValue('wnuczka');
+  await open(page, baseState()); await at(page, '#/dane/dzieci'); const g = page.getByRole('group', { name: 'Kim jest dla Ciebie to dziecko?' }); await expect(g.getByRole('radio', { name: 'córka' })).toBeChecked(); await expect(g.locator('.option')).toHaveText(['syn', 'córka', 'pasierb', 'pasierbica', 'dziecko w rodzinie zastępczej', 'ktoś inny, wpiszę']);
+  await g.getByRole('radio', { name: 'ktoś inny, wpiszę' }).check(); await page.getByLabel('Wpisz, kim jest dla Ciebie').fill('wnuczka'); expect((await stored(page)).children[0]!.relationship).toBe('wnuczka'); await expect(page.getByText(/do 14 dni w\sroku/)).toBeVisible();
+  await page.reload(); await expect(g.getByRole('radio', { name: 'ktoś inny, wpiszę' })).toBeChecked(); await expect(page.getByLabel('Wpisz, kim jest dla Ciebie')).toHaveValue('wnuczka');
 });
 test('małżonek jako rodzic dziecka da się wybrać, zanim wpisano jego dane', async ({ page }) => {
   await open(page); await next(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola'); await to(page, 'malzonek');
@@ -34,7 +34,7 @@ test('kreator: Zacznij od nowa czyści wniosek, a na życzenie też wpisane dane
   await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wyczyść też wpisane dane' }).click(); await toDays(page); await expect(first(page)).toHaveValue(''); expect(await page.evaluate(() => localStorage.getItem('z15.state'))).toBeNull(); await skipDays(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('');
 });
 test('kreator przy zapisanych danych czyści tylko wniosek', async ({ page }) => {
-  await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await expect(dialog(page).getByRole('button', { name: /wpisane dane/ })).toHaveCount(0); await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); expect((await stored(page)).children).toHaveLength(1);
+  await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await expect(dialog(page).getByRole('button', { name: /wpisane dane/ })).toHaveCount(0); await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(page.getByRole('heading', { name: 'Na kogo składasz wniosek?' })).toBeVisible(); expect((await stored(page)).children).toHaveLength(1);
 });
 test('okienko nie zasłania części, której dotyczy, a ona jest zaznaczona', async ({ page }, info) => {
   test.skip(info.project.name.endsWith('telefon'), 'na telefonie okienko leży na dole'); await open(page, baseState({ children: [child()] }));
@@ -64,8 +64,8 @@ test('PESEL oceniany od razu, także w Danych: płeć i data albo co poprawić',
 });
 test('konto: suma kontrolna i nazwa banku', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/ty'); const box = page.getByLabel('Numer konta'), note = page.getByRole('region', { name: 'Konto do wypłaty' }).locator('.judge'); await expect(note).toHaveText('✓ Numer poprawny: NBP');
-  await box.fill('12' + '2'.repeat(24)); await expect(note).toHaveText(/suma kontrolna się nie zgadza/);
-  await at(page, '#/dane/pracodawca'); await expect(page.locator('.judge')).toHaveText('✓ Numer poprawny'); await page.getByLabel('NIP pracodawcy').fill('1234567855'); await expect(page.locator('.judge')).toHaveText(/NIP: suma kontrolna/);
+  await box.fill('12' + '2'.repeat(24)); await expect(note).toHaveText(/jest błędny/);
+  await at(page, '#/dane/pracodawca'); await expect(page.locator('.judge')).toHaveText('✓ Numer poprawny'); await page.getByLabel('NIP pracodawcy').fill('1234567855'); await expect(page.locator('.judge')).toHaveText(/NIP: ten numer jest błędny/);
 });
 test('błędny PESEL jest na czerwono na druku, a „Pokaż” do niego prowadzi', async ({ page }) => {
   await open(page, baseState({ children: [child({ identity: { pesel: '23333333333', birthDate: '', document: '' } })] })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByRole('button', { name: 'Strona 2', exact: true }).click();
@@ -75,7 +75,7 @@ test('błędny PESEL jest na czerwono na druku, a „Pokaż” do niego prowadzi
 });
 test('dni małżonka spoza rodziców od razu wchodzą do licznika', async ({ page }) => {
   await open(page, baseState({ applicant: { ...baseState().applicant, spouseId: null } })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await next(page); await expect(page.locator('.year .total')).toHaveText('1 z 60');
-  await page.locator('.todo [data-group=spouse]').click(); await expect(dialog(page).getByText(/limit dni jest wspólny dla całej rodziny/)).toBeVisible(); await dialog(page).getByRole('group', { name: /Czy małżonek dostał/ }).getByRole('radio', { name: 'Tak' }).check(); await dialog(page).getByLabel('Dni na dzieci do 14 lat').fill('5'); await page.keyboard.press('Escape'); await expect(page.locator('.year .total')).toHaveText('6 z 60');
+  await page.locator('.todo [data-group=spouse]').click(); await expect(dialog(page).getByText(/Limit dni jest wspólny dla całej rodziny/)).toBeVisible(); await dialog(page).getByRole('group', { name: /małżonek.* dostał/ }).getByRole('radio', { name: 'Tak' }).check(); await dialog(page).getByLabel('Na dzieci do 14 lat').fill('5'); await page.keyboard.press('Escape'); await expect(page.locator('.year .total')).toHaveText('6 z 60');
 });
 test('dymek przy przycisku: mysz i klawiatura, a w okienku nie jest ucięty', async ({ page }, info) => {
   test.skip(info.project.name.endsWith('telefon'), 'dymki są dla myszy i klawiatury'); await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); const b = page.getByRole('button', { name: '+ Dodaj numer zwolnienia' }), t = page.getByRole('tooltip');

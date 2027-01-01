@@ -14,7 +14,7 @@ import { MAX_QR, qrCode } from '../qr';
 import { THEME_KEY, setTheme } from '../theme';
 
 export const LAST_EXPORT = 'z15.lastExport';
-export const wipeCard = (app: App) => h('section', { className: 'card' }, h('h2', {}, tr('Usuń dane')), h('p', { className: 'lead' }, tr('Usuwa z tej przeglądarki wszystkie dane i historię. Tego nie da się cofnąć.')),
+export const wipeCard = (app: App) => h('section', { className: 'card' }, h('h2', {}, tr('Usuń dane')), h('p', { className: 'lead' }, tr('Usuwa z tej przeglądarki wszystkie dane, wnioski i dni opieki. Tego nie da się cofnąć.')),
   confirmButton(tr('Usuń wszystko'), tr('Tak, usuń wszystko'), () => {
     app.store.clear();
     try { localStorage.removeItem(LAST_EXPORT); localStorage.removeItem(THEME_KEY); localStorage.removeItem(LANG_KEY); } catch { /* pamięć zablokowana */ }
@@ -43,7 +43,7 @@ function incoming(app: App, read: (password: string) => Promise<Decrypted>, wron
   const load = async (password: string) => {
     preview.replaceChildren(); msg.textContent = tr('Odszyfrowywanie…');
     const r = await read(password);
-    if (!r.ok) { msg.textContent = r.reason === 'newer' ? tr('Dane pochodzą z nowszej wersji aplikacji. Odśwież stronę i spróbuj ponownie. Twoje dane są bez zmian.') : wrong[r.reason]; return; }
+    if (!r.ok) { msg.textContent = r.reason === 'newer' ? tr('Wczytywane dane są z nowszej wersji strony. Odśwież ją i spróbuj ponownie. Twoje obecne dane są bez zmian.') : wrong[r.reason]; return; }
     const st = r.state, apply = (fn: (x: State) => State, fresh: boolean) => {
       if (!app.save(fn)) return;
       // Dołączenie niczego nie zabiera, więc zaczęty wniosek może czekać dalej.
@@ -63,7 +63,7 @@ export function linkCard(app: App): HTMLElement | null {
   if (!code) return null;
   let pass = '';
   const into = incoming(app, (p) => decryptLink(code, p), { password: tr('Złe hasło albo niepełny link. Twoje dane są bez zmian.'), corrupt: tr('Ten link jest niepełny albo zmieniony. Twoje dane są bez zmian.') }, dropLink);
-  return h('section', { className: 'card', 'aria-label': tr('Dane z linku') }, h('h2', {}, tr('Dane z linku')), h('p', { className: 'lead' }, tr('W linku są zaszyfrowane dane do wniosków. Wpisz hasło, które do nich ustawiono. Zanim cokolwiek się zmieni, zobaczysz, co zostanie dodane.')),
+  return h('section', { className: 'card', 'aria-label': tr('Dane z linku') }, h('h2', {}, tr('Dane z linku')), h('p', { className: 'lead' }, tr('W linku są zaszyfrowane dane do wniosków. Wpisz hasło ustawione przy tworzeniu linku. Zanim cokolwiek się zmieni, zobaczysz, co zostanie dodane.')),
     passwordField(tr('Hasło do linku'), (v) => { pass = v; }), h('div', { className: 'actions' }, button(tr('Wczytaj dane'), () => void into.load(pass), 'btn primary'), button(tr('Odrzuć'), () => { dropLink(); app.refresh(); }, 'btn quiet')), into.msg, into.preview);
 }
 export function transferCard(app: App): HTMLElement {
@@ -76,7 +76,7 @@ export function transferCard(app: App): HTMLElement {
   const msg = h('p', { role: 'status', className: 'status' }), shown = h('div', { className: 'stack' });
   // Kod powstał ze starym hasłem, więc po zmianie hasła znika.
   const copy = iconButton(tr('Kopiuj hasło'), copyIcon(), () => copyPassword()); copy.disabled = true;
-  const secret = passwordField(tr`Hasło do nowego pliku lub linku (co najmniej ${MIN_PASSWORD} znaków)`, (v) => { out = v; copy.disabled = !v; shown.replaceChildren(); }, tr('Podaj je drugiej osobie inną drogą niż plik lub link, np. przez telefon.'), [iconButton(tr('Wygeneruj hasło'), dice(), () => generate()), copy]);
+  const secret = passwordField(tr`Hasło do nowego pliku lub linku (co najmniej ${MIN_PASSWORD} znaków)`, (v) => { out = v; copy.disabled = !v; shown.replaceChildren(); }, tr('Przekaż hasło drugiej osobie inną drogą niż plik lub link, np. przez telefon.'), [iconButton(tr('Wygeneruj hasło'), dice(), () => generate()), copy]);
   const copied = async (text: string, ok: string, field: HTMLInputElement) => {
     try { await navigator.clipboard.writeText(text); msg.textContent = ok; } catch { field.focus(); field.select(); msg.textContent = tr('Przeglądarka nie pozwala kopiować. Tekst jest zaznaczony, skopiuj go samodzielnie.'); }
   };
@@ -103,9 +103,9 @@ export function transferCard(app: App): HTMLElement {
     const send = () => { void navigator.share({ url }).then(() => { msg.textContent = tr('Link wysłany.'); }, () => { msg.textContent = tr('Nie wysłano. Możesz skopiować link i wysłać go samodzielnie.'); }); };
     msg.textContent = '';
     shown.replaceChildren(h('div', { className: 'note stack', role: 'group', 'aria-label': tr('Link i kod QR') },
-      code ? h('p', {}, tr('Zeskanuj kod aparatem telefonu i na telefonie wpisz hasło. W kodzie i w linku hasła nie ma.')) : h('p', {}, tr('Danych jest za dużo na kod QR. Wyślij link albo plik. Hasła w linku nie ma.')), code, field,
+      code ? h('p', {}, tr('Zeskanuj kod aparatem telefonu i na telefonie wpisz hasło. Hasła nie ma ani w kodzie, ani w linku.')) : h('p', {}, tr('Danych jest za dużo na kod QR. Wyślij link albo plik. W linku nie ma hasła.')), code, field,
       h('div', { className: 'actions' }, button(tr('Kopiuj link'), () => void copied(url, tr('Link skopiowany.'), text)), isPhone() && !!navigator.share && button(tr('Wyślij link'), send)),
-      h('small', {}, tr('Link zawiera dane z tej chwili. Późniejsze zmiany same do niego nie trafią.'))));
+      h('small', {}, tr('Link zawiera dane z chwili utworzenia. Późniejszych zmian w nim nie będzie.'))));
   };
   const canShare = isPhone() && !!navigator.canShare?.({ files: [new File(['{}'], 'z15.json', { type: 'application/json' })] });
   const card = h('section', { className: 'card drop', 'aria-label': tr('Przenoszenie danych') }, h('h2', {}, tr('Zaszyfrowana kopia')),

@@ -10,6 +10,7 @@ import { check, counter, markFields, warningItem } from './check';
 import { afterPress, button, choice, h, link, redraw, tip, uid } from './dom';
 import { TIPS } from './tips';
 import { VIEWS, type FieldContext } from './fields/index';
+import { HOME_CHILD, HOME_KIN, askPayer } from './fields/answers';
 import { daysView, newbornNote } from './fields/period';
 import { groupOf, isMissing, missingFields, GROUP, type GroupId, titleOf } from './groups';
 import { payerPicker } from './profiles';
@@ -23,26 +24,26 @@ const GROUPS_IN: Record<Ask, GroupId[]> = { kto: [], dni: ['period'], dziecko: [
 /** Tytuł jest pytaniem, więc powtórzony nad odpowiedziami zostaje tylko dla czytników ekranu. */
 const SOLO: readonly Ask[] = ['kto', 'domownik', 'gospodarstwo', 'krewni', 'zmiana-pracodawcy'];
 const PARTS: [string, Ask[]][] = [[tr('Opieka'), ['kto', 'dni']], [tr('Osoba'), ['dziecko', 'orzeczenie', 'domownik', 'gospodarstwo']], [tr('Rodzina'), ['rodzic', 'rodzic-zasilek', 'malzonek', 'krewni']], [tr('Ty'), ['ty', 'adres', 'konto']], [tr('Praca'), ['pracodawca', 'zmiana-pracodawcy']]];
-const KEPT = tr('Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.');
+const KEPT = tr('Te dane zostają w tej przeglądarce. Następnym razem nie trzeba ich wpisywać.');
 /** Tytuł i objaśnienie; drugi tytuł jest dla osoby, która nie jest dzieckiem. */
 const TEXT: Record<Ask, { title: string | ((year: number) => string); kin?: string; lead?: string }> = {
   kto: { title: tr('Kim się opiekujesz?') },
-  dni: { title: tr('W jakie dni sprawujesz opiekę?'), lead: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.') },
+  dni: { title: tr('Za które dni chcesz dostać zasiłek?'), lead: tr('Liczą się dni kalendarzowe, więc także weekendy i święta.') },
   dziecko: { title: tr('Dziecko'), kin: tr('Osoba pod opieką'), lead: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać osobę.') },
-  orzeczenie: { title: tr('Orzeczenie dziecka'), lead: tr('Od tego zależy limit dni, gdy dziecko ma od 8 do 18 lat.') },
-  domownik: { title: tr('Czy ktoś w domu może się wtedy zająć dzieckiem?'), kin: tr('Czy ktoś w domu może się wtedy zająć tą osobą?'), lead: tr('Chodzi o osobę, z którą mieszkasz i która w te dni może zapewnić opiekę.') },
+  orzeczenie: { title: tr('Orzeczenie o niepełnosprawności'), lead: tr('Od odpowiedzi zależy limit dni, jeśli dziecko ma od 8 do 18 lat.') },
+  domownik: { title: HOME_CHILD, kin: HOME_KIN, lead: tr('Jeśli mieszkasz tylko z dzieckiem, zaznacz „Nie”.') },
   gospodarstwo: { title: tr('Czy mieszkasz razem z tym dzieckiem?'), lead: tr('Druk pyta o to, gdy dziecko ma co najmniej 14 lat.') },
-  rodzic: { title: tr('Drugi rodzic'), lead: tr('Zapamiętamy go i podpowiemy przy kolejnym dziecku.') },
-  'rodzic-zasilek': { title: tr('Zasiłek drugiego rodzica'), lead: tr('Limit dni jest wspólny, więc druk pyta też o dni drugiego rodzica.') },
-  malzonek: { title: tr('Małżonek'), lead: tr('Jeśli to drugi rodzic dziecka, wystarczy go wskazać.') },
-  krewni: { title: (y) => tr`Czy w ${y} r. zasiłek opiekuńczy brał ktoś jeszcze z rodziny?`, lead: tr('Np. babcia, która opiekowała się tym samym dzieckiem. Drugiego rodzica i małżonka tu nie licz.') },
+  rodzic: { title: tr('Drugi rodzic'), lead: tr('Druk prosi o dane obojga rodziców. Zapamiętamy je na następny raz.') },
+  'rodzic-zasilek': { title: tr('Zasiłek drugiego rodzica'), lead: tr('Limit dni jest wspólny dla całej rodziny, więc druk pyta też o dni drugiego rodzica.') },
+  malzonek: { title: tr('Mąż lub żona'), lead: tr('Jeśli to drugi rodzic dziecka, nie trzeba wpisywać danych jeszcze raz.') },
+  krewni: { title: (y) => tr`Czy w ${y} r. ktoś jeszcze z rodziny dostał zasiłek opiekuńczy?`, lead: tr('Np. babcia, która opiekowała się tym samym dzieckiem. Nie chodzi o drugiego rodzica ani o małżonka.') },
   ty: { title: tr('Twoje dane'), lead: KEPT }, adres: { title: tr('Adres i telefon'), lead: KEPT }, konto: { title: tr('Konto do wypłaty'), lead: KEPT },
   pracodawca: { title: tr('Pracodawca'), lead: KEPT },
-  'zmiana-pracodawcy': { title: (y) => tr`Czy w ${y} r. zmienił się Twój pracodawca?`, lead: tr('Dni wykorzystane u poprzedniego pracodawcy też liczą się do limitu.') },
+  'zmiana-pracodawcy': { title: askPayer, lead: tr('Dni wykorzystane u poprzedniego pracodawcy też liczą się do limitu.') },
 };
 /** Druk dotyczy roku opieki, a nie dzisiejszego: w styczniu to często rok poprzedni. */
 export function questionTitle(q: Ask, kin = false, year = yearOf(today())): string { const { title, kin: other } = TEXT[q]; return (kin && other) || (typeof title === 'string' ? title : title(year)); }
-const KIN_LEAD: Partial<Record<Ask, string>> = { malzonek: tr('Przy opiece nad kimś innym niż dziecko druk zawsze pyta o małżonka.'), krewni: tr('Np. Twoje rodzeństwo, które opiekowało się tą samą osobą. Małżonka tu nie licz.') };
+const KIN_LEAD: Partial<Record<Ask, string>> = { malzonek: tr('Przy opiece nad kimś innym niż dziecko druk zawsze pyta o małżonka.'), krewni: tr('Np. Twoja siostra, która opiekowała się tą samą osobą. Nie chodzi o małżonka.'), domownik: tr('Jeśli nikt inny z Tobą nie mieszka, zaznacz „Nie”.') };
 
 /** Sesja do pierwszego kroku, gdy żadnej nie ma. */
 export function ensureSession(app: App) {
@@ -57,7 +58,7 @@ function childPick(app: App): HTMLElement | null {
     const only = ready(s) ? people[0] ?? null : null;
     return only && h('p', { className: 'lead' }, only.relative ? tr`Wniosek na osobę: ${only.firstName || tr('bez imienia')}` : tr`Wniosek na dziecko: ${only.firstName || tr('bez imienia')}`);
   }
-  return choice(people.some((c) => c.relative) ? tr('Na kogo?') : tr('Na które dziecko?'), people.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
+  return choice(people.some((c) => c.relative) ? tr('Kogo dotyczy wniosek?') : tr('Na które dziecko?'), people.map((c) => [c.id, c.firstName || tr('bez imienia')] as [string, string]), ses.draft.childId, (id) => {
     // Inne dziecko to zawsze nowy wniosek. Numer zwolnienia należy do poprzedniego dziecka.
     // Przy poprawianiu to nadal ten sam wniosek, tylko z właściwym dzieckiem.
     const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
@@ -75,7 +76,7 @@ function carePick(app: App): HTMLElement[] {
   const see = () => stop.replaceChildren(...(ses().special ? [h('div', { className: 'note' }, ...newbornNote())] : []));
   const kind = ses().draft.kind, now: Care = ses().special ? 'newborn' : kind === 'relative' || kind === 'healthy' ? kind : 'sick';
   see();
-  const ask = choice<Care>(tr('Kim się opiekujesz?'), [['sick', tr('Chorym dzieckiem')], ['healthy', tr('Zdrowym dzieckiem, bo np. zamknięto przedszkole lub szkołę')], ['newborn', tr('Noworodkiem do 8 tygodni, którym jego mama nie może się zająć')], ['relative', tr('Kimś innym z rodziny')]], now, (v) => {
+  const ask = choice<Care>(tr('Kim się opiekujesz?'), [['sick', tr('Chorym dzieckiem'), tr('Do 18 lat.')], ['healthy', tr('Zdrowym dzieckiem'), tr('Np. zamknięto przedszkole lub szkołę albo choruje niania. Także wtedy, gdy drugi rodzic, który zajmuje się dzieckiem, choruje, rodzi lub jest w szpitalu.')], ['newborn', tr('Noworodkiem do 8 tygodni'), tr('Gdy jego mama nie może się nim zająć, np. jest w szpitalu.')], ['relative', tr('Kimś innym z rodziny'), tr('Np. mężem, mamą, dorosłym dzieckiem albo wnukiem.')]], now, (v) => {
     const relative = v === 'relative', turned = relative !== (ses().draft.kind === 'relative');
     app.setSession({ ...ses(), special: v === 'newborn' });
     if (turned) turnTo(app, relative);
@@ -83,7 +84,7 @@ function carePick(app: App): HTMLElement[] {
     see();
     // Inna osoba to inna lista pytań.
     if (turned) { app.refresh(); document.querySelector<HTMLInputElement>('[data-key="cared"] input:checked')?.focus(); }
-  }, h('small', {}, tr('Ktoś inny to np. mąż, mama, dorosłe dziecko albo wnuk. Zdrowe dziecko wybierz też wtedy, gdy choruje niania albo drugi rodzic, który się nim zajmuje, choruje, rodzi lub jest w szpitalu.')), 'cared').el;
+  }, null, 'cared').el;
   ask.classList.add('tall');
   return [ask, stop];
 }
@@ -101,8 +102,8 @@ export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { classNa
 function relativesView(app: App, ctx: FieldContext): HTMLElement[] {
   const ses = () => app.session!, parts = () => (['rel1', 'rel2'] as const), box = h('div', { className: 'stack' }), known = () => relativesKnown(app.store.get(), careYear(ses().draft));
   const now = parts().some((p) => extraStarted(ses().draft, p)) ? 'yes' : ses().relatives ?? (known() ? 'yes' : null);
-  const draw = (v: YesNo | null) => box.replaceChildren(...(v === 'yes' ? parts().map((id) => h('details', { className: 'card', open: extraStarted(ses().draft, id) }, h('summary', {}, titleOf(GROUP.get(id)!, false)), ...VIEWS[id](ctx)))
-    : v === 'no' && known() ? [h('p', { className: 'note' }, tr('W dopisanych dniach jest zasiłek innego krewnego z tego roku. Liczy się do limitu i druk zapyta o tę osobę. Jeśli to pomyłka, popraw wpis: '), link(tr('Dni opieki'), '#/dni/dopisane'))] : []));
+  const draw = (v: YesNo | null) => box.replaceChildren(...(v === 'yes' ? [h('p', {}, tr('Kim ta osoba się opiekowała? Rozwiń właściwą część albo obie.')), ...parts().map((id) => h('details', { className: 'card', open: extraStarted(ses().draft, id) }, h('summary', {}, id === 'rel2' ? tr('Kimś innym z rodziny') : ses().draft.kind === 'relative' ? tr('Tą samą osobą') : tr('Tym samym dzieckiem')), ...VIEWS[id](ctx)))]
+    : v === 'no' && known() ? [h('p', { className: 'note' }, tr('Masz już wpisany zasiłek innego członka rodziny z tego roku. Te dni liczą się do limitu, a druk zapyta o tę osobę. Jeśli to pomyłka, popraw wpis: '), link(tr('Dni opieki'), '#/dni/dopisane'))] : []));
   draw(now);
   return [choice(questionTitle('krewni', false, careYear(ses().draft)), [['yes', tr('Tak')], ['no', tr('Nie')]], now, (v) => {
     if (v === 'no' && parts().some((p) => extraStarted(ses().draft, p))) app.setDraft({ extra: parts().reduce(clearExtra, ses().draft).extra });
@@ -139,7 +140,7 @@ export function stepForm(app: App, step: Ask, level: 'h1' | 'h2' = 'h1'): HTMLEl
   ctx.live(() => { reset.hidden = !unfinished(app.session); });
   const noDays = () => step === 'dni' && check(app).warnings.some((w) => w.code === 'period-missing');
   const where = h('div', {}), count = () => where.replaceChildren(progress(app, step));
-  const jump = long && step !== 'dni' && step !== 'kto' ? h('p', { className: 'skip-all' }, link(tr('Przejdź od razu do druku'), hashOf({ page: 'step', step: PRINT })), h('small', {}, tr(' Brakujące pola uzupełnisz na nim.'))) : null;
+  const jump = long && step !== 'dni' && step !== 'kto' ? h('p', { className: 'skip-all' }, link(tr('Przejdź od razu do druku'), hashOf({ page: 'step', step: PRINT })), h('small', {}, tr(' Brakujące dane uzupełnisz na druku.'))) : null;
   const mark = () => {
     const c = check(app), tried = app.session!.tried.includes(step);
     if (step === 'dni') {
@@ -150,7 +151,7 @@ export function stepForm(app: App, step: Ask, level: 'h1' | 'h2' = 'h1'): HTMLEl
     }
     markFields(root, c, tried); count();
     const special = step === 'kto' && !!app.session!.special, skip = special || unanswered(app, step);
-    go.textContent = special ? tr('To jednak zwykły zasiłek, dalej') : skip ? tr('Pomiń na razie') : tr('Dalej');
+    go.textContent = special ? tr('Wypełnij zwykły wniosek') : skip ? tr('Pomiń na razie') : tr('Dalej');
     go.classList.toggle('primary', !skip);
   };
   const back = prevStep(app.store.get(), ses, step);

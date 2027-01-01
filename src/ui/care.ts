@@ -31,7 +31,7 @@ export function renderCare(root: HTMLElement, app: App) {
   root.append(h('h1', {}, tr('Dni opieki')), h('section', { className: 'card' }, h('h2', {}, tr('Wykorzystane dni')),
     h('table', {}, h('thead', {}, h('tr', {}, ...[tr('Rok'), tr('Ty'), tr('Drugi rodzic'), tr('Inni'), tr('Razem')].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, ...years.map((y) => { const u = usage(s, y); return h('tr', {}, h('th', { scope: 'row' }, String(y)), ...[u.me, u.parent, u.other, u.all].map((x) => h('td', {}, String(x.total)))); }))),
-    h('p', { className: 'lead' }, tr`Limit rodziny to ${LIMITS.total} dni w roku kalendarzowym, a ${LIMITS.totalWithoutA}, jeśli nie było opieki nad dzieckiem do 14 lat. Na dzieci od tego wieku bez orzeczenia i inne chore osoby przypada z tego najwyżej ${LIMITS.b} dni. Rozstrzyga ZUS, licznik tylko pomaga.`)));
+    h('p', { className: 'lead' }, tr`Cała rodzina ma razem ${LIMITS.total} dni w roku kalendarzowym. Na dzieci od 14 lat bez orzeczenia i inne chore osoby można z tego wykorzystać najwyżej ${LIMITS.b} dni. Jeśli w danym roku nikt nie opiekował się dzieckiem do 14 lat, limit to ${LIMITS.totalWithoutA} dni. Licznik tylko pomaga, rozstrzyga ZUS.`)));
 
   const records = [...s.applications].sort((a, b) => start(b).localeCompare(start(a)));
   root.append(h('section', { className: 'card' }, h('h2', {}, tr('Wnioski')),
@@ -45,8 +45,8 @@ export function renderCare(root: HTMLElement, app: App) {
       : h('p', { className: 'muted' }, tr('Tu pojawią się utworzone wnioski.'))));
 
   const family = familyList(app); if (family) root.append(family);
-  root.append(h('section', { className: 'card' }, h('h2', { id: 'dopisane' }, tr('Dni spoza aplikacji')),
-    h('p', { className: 'lead' }, tr('Dopisz dni drugiego rodzica, innych członków rodziny albo swoje sprzed używania tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).')),
+  root.append(h('section', { className: 'card' }, h('h2', { id: 'dopisane' }, tr('Dni spoza tej strony')),
+    h('p', { className: 'lead' }, tr('Dopisz dni drugiego rodzica, innych członków rodziny albo własne, z wniosków zrobionych bez tej strony. Nie wpisuj dodatkowego zasiłku na noworodka (do 56 dni).')),
     s.manual.length ? h('ul', { className: 'entries' }, ...s.manual.map((m) => manualItem(app, m, unsure.has(m.id)))) : null,
     h('details', { className: 'more', open: false }, h('summary', {}, tr('Dopisz dni')), manualForm(app))));
 }
@@ -79,11 +79,11 @@ function manualForm(app: App, old?: ManualEntry, cancel?: () => void): HTMLEleme
     box.replaceChildren(h('div', { className: 'manual' },
       selectField(tr('Kto brał zasiłek?'), current, who, (v) => { e = v.startsWith('p:') ? { ...e, who: 'parent', personId: v.slice(2), atPreviousPayer: false } : { ...e, who: v as 'me' | 'other', personId: null }; draw(); }),
       e.who === 'other' && textField(tr('Kto to?'), e.label, (v) => { e = { ...e, label: v }; }, { hint: tr('Np. babcia') }),
-      choice(tr('Jak podać dni?'), [['dates', tr('Znam daty')], ['number', tr('Znam tylko liczbę')]], e.period ? 'dates' : 'number', (v) => { e = { ...e, period: v === 'dates' ? { from: '', to: '', zla: '' } : null }; draw(); }).el,
+      choice(tr('Co wiesz o tych dniach?'), [['dates', tr('Znam daty')], ['number', tr('Znam tylko liczbę')]], e.period ? 'dates' : 'number', (v) => { e = { ...e, period: v === 'dates' ? { from: '', to: '', zla: '' } : null }; draw(); }).el,
       ...(e.period ? [
         h('div', { className: 'grid' }, textField(tr('Pierwszy dzień'), e.period.from, (v) => { e = { ...e, period: { ...e.period!, from: v } }; }, { type: 'date' }), textField(tr('Ostatni dzień'), e.period.to, (v) => { e = { ...e, period: { ...e.period!, to: v } }; }, { type: 'date' })),
-        selectField(tr('Na kogo?'), about, [...kids(s.children).map((c) => [`a:${c.id}`, tr`${c.firstName} (do 14 lat)`] as [string, string]), ['a:', tr('inne dziecko do 14 lat')], ['b:', tr('dziecko od 14 lat lub inna chora osoba')], ['c:', tr('dziecko z orzeczeniem (wiersz trzeci druku)')]], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
-      ] : [numberField(tr('Rok'), String(e.year), [4], (v) => { e = { ...e, year: Number(v) }; }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, tr('Liczba'))]),
+        selectField(tr('Na kogo był zasiłek?'), about, [...kids(s.children).map((c) => [`a:${c.id}`, tr`${c.firstName} (do 14 lat)`] as [string, string]), ['a:', tr('inne dziecko do 14 lat')], ['b:', tr('dziecko od 14 lat lub inna chora osoba')], ['c:', tr('dziecko z orzeczeniem (chore od 14 lat, zdrowe od 8 lat)')]], (v) => { const [row, id] = v.split(':') as [Row, string]; e = { ...e, row, childId: id || null }; }),
+      ] : [numberField(tr('Rok'), String(e.year), [4], (v) => { e = { ...e, year: Number(v) }; }), daysInputs(e.days, (d) => { e = { ...e, days: d }; }, tr('Ile to było dni?'))]),
       e.who === 'me' && h('label', { className: 'option' }, h('input', { type: 'checkbox', checked: e.atPreviousPayer, onchange: (ev: Event) => { e = { ...e, atPreviousPayer: (ev.target as HTMLInputElement).checked }; } }), h('span', {}, tr('To było u poprzedniego pracodawcy'))),
       h('div', { className: 'actions' }, button(old ? tr('Zapisz zmianę') : tr('Dopisz dni'), () => {
         const bad = e.period ? !e.period.from || !e.period.to || e.period.to < e.period.from : total(e.days) <= 0 || Object.values(e.days).some((d) => d < 0 || !Number.isInteger(d)) || !(e.year > 1999 && e.year < 2101);

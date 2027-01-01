@@ -9,7 +9,7 @@ test('Wstecz wraca do poprzedniego ekranu, a fokus idzie na nagłówek', async (
 });
 test('nieznany adres i kroki bez wniosku otwierają start', async ({ page }) => {
   await open(page, baseState());
-  for (const h of ['#/wniosek/2', '#/wniosek/5', '#/podpis', '#/cokolwiek']) { await page.evaluate((x) => { location.hash = x; }, h); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); }
+  for (const h of ['#/wniosek/2', '#/wniosek/5', '#/podpis', '#/cokolwiek']) { await page.evaluate((x) => { location.hash = x; }, h); await expect(page.getByRole('heading', { name: 'Na kogo składasz wniosek?' })).toBeVisible(); }
 });
 test('H-24 motyw zapamiętany i ustawiony przed pierwszym rysowaniem', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' }); await open(page, baseState());

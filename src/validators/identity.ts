@@ -20,7 +20,7 @@ const people: Validator = ({ state, child }) => {
 };
 const payer: Validator = ({ state: { payer: p } }) => {
   const [nip, regon, pesel] = [digits(p.nip), digits(p.regon), digits(p.pesel)];
-  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, tr`${n} pracodawcy: suma kontrolna się nie zgadza.`)];
+  const bad = (f: string, n: string) => [warn('checksum', `payer.${f}`, tr`${n} pracodawcy: ten numer jest błędny. Sprawdź, czy nie ma w nim pomyłki.`)];
   if (nip) return isValidNip(nip) ? [] : bad('nip', 'NIP');
   if (regon) return isValidRegon(regon) ? [] : bad('regon', 'REGON');
   if (pesel) return isValidPesel(pesel) ? [] : bad('pesel', 'PESEL');
@@ -75,5 +75,5 @@ const ages: Validator = ({ answers, today, child }) => PEOPLE.flatMap((p) => {
   return bad ? [warn('age', field, bad)] : [];
 });
 /** Imiona z ukraińskiego dokumentu wpisuje się tak, jak zapisano je w polskim. */
-const alphabet: Validator = ({ answers }) => Object.entries(answers.text).filter(([, v]) => /\p{Script=Cyrillic}/u.test(v)).map(([k]) => warn('cyrillic', k, tr('Wpisz to literami łacińskimi, tak jak w polskim dokumencie. Druk czyta polski urząd.')));
+const alphabet: Validator = ({ answers }) => Object.entries(answers.text).filter(([, v]) => /\p{Script=Cyrillic}/u.test(v)).map(([k]) => warn('cyrillic', k, tr('Użyj liter łacińskich, tak jak w polskim dokumencie. Druk czyta polski urząd.')));
 export const identityRules: Validator[] = [people, payer, account, address, phone, missing, spouse, extras, sex, twice, ages, alphabet];

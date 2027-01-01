@@ -9,7 +9,7 @@ const stranger = () => baseState({ applicant: { ...baseState().applicant, spouse
 const show = (page: Page, n: number) => page.getByRole('button', { name: `Strona ${n}`, exact: true }).click();
 const openField = async (page: Page, key: string) => { await show(page, FIELDS.find((f) => f.key === key)!.page); await field(page, key).click(); await expect(dialog(page)).toBeVisible(); };
 const radio = (page: Page, group: RegExp | string, name: string) => dialog(page).getByRole('group', { name: group }).getByRole('radio', { name, exact: true });
-const DAYS = { a: /do 14 lat/, b: /od 14 lat lub inną/, c: /z\sorzeczeniem/ };
+const DAYS = { a: /do 14 lat/, b: /od 14 lat albo inną/, c: /z\sorzeczeniem/ };
 
 /** Co kliknąć i wpisać w okienku, żeby zmienić dany klucz. Zwraca oczekiwany tekst pola. */
 async function change(page: Page, key: string): Promise<string> {
@@ -20,26 +20,26 @@ async function change(page: Page, key: string): Promise<string> {
   if (key === 'notes') return put('Uwagi na druku', 'uwaga testowa');
   if (key === 'date.place') return put('Miejsce podpisania', 'żory');
   if (key === 'date') { await put('Data wniosku', '2027-01-06'); return '06012027'; }
-  if (part === 'payer') { const kind = { nip: 'NIP', regon: 'REGON', pesel: 'PESEL', document: 'Dokument' }[name]; if (!kind) return put('Nazwa pracodawcy', 'inna firma'); await radio(page, 'Numer pracodawcy', kind).check(); return put(name === 'document' ? 'Rodzaj, seria i numer dokumentu' : `${kind} pracodawcy`, name === 'document' ? 'paszport p1' : '1234567890'); }
+  if (part === 'payer') { const kind = { nip: 'NIP', regon: 'REGON', pesel: 'PESEL', document: 'Dokument' }[name]; if (!kind) return put('Nazwa pracodawcy', 'inna firma'); await radio(page, 'Jaki numer pracodawcy podasz?', kind).check(); return put(name === 'document' ? 'Rodzaj, seria i numer dokumentu' : `${kind} pracodawcy`, name === 'document' ? 'paszport p1' : '1234567890'); }
   const yes = name.endsWith('yes'), tick = async (g: RegExp, o: string) => { await radio(page, g, o).check(); return '✕'; };
   if (key.startsWith('child.disability')) return tick(/orzeczenie o\sznacznym/, yes ? 'Tak' : 'Nie');
-  if (key === 'decl.household.days') { await tick(/domownik, który/, 'Tak'); return put(/W\sktóre dni/, '07.01.2027'); }
-  if (key.startsWith('decl.household')) return tick(/domownik, który/, yes ? 'Tak' : 'Nie');
+  if (key === 'decl.household.days') { await tick(/kto z\sTobą mieszka/, 'Tak'); return put(/W\sktóre dni/, '07.01.2027'); }
+  if (key.startsWith('decl.household')) return tick(/kto z\sTobą mieszka/, yes ? 'Tak' : 'Nie');
   if (key.startsWith('decl.shared')) return tick(/powyżej 14 lat/, yes ? 'Tak' : 'Nie');
   const m = /(days|row)\.([abc])$/.exec(key), typeDays = async () => { const r = m![2] as 'a'; const v = await put(DAYS[r], '4'); return m![1] === 'row' ? '✕' : v; };
-  if (key.startsWith('decl.payer')) { if (m) { await tick(/zmiana pracodawcy/, 'Była, z zasiłkiem'); return typeDays(); } return tick(/zmiana pracodawcy/, { yes: 'Była, z zasiłkiem', no: 'Była, bez zasiłku', unchanged: 'Nie było' }[name.split('.')[1]!]!); }
-  if (key === 'parent.unknown') return tick(/Drugi rodzic dziecka/, 'Nieznany');
-  if (key === 'spouse.none') return tick(/Czy masz małżonka/, 'Nie mam małżonka');
+  if (key.startsWith('decl.payer')) { if (m) { await tick(/zmienił się Twój pracodawca/, 'Tak, u poprzedniego był zasiłek opiekuńczy'); return typeDays(); } return tick(/zmienił się Twój pracodawca/, { yes: 'Tak, u poprzedniego był zasiłek opiekuńczy', no: 'Tak, ale u poprzedniego nie było zasiłku opiekuńczego', unchanged: 'Nie' }[name.split('.')[1]!]!); }
+  if (key === 'parent.unknown') return tick(/drugim rodzicem dziecka/, 'Rodzic jest nieznany');
+  if (key === 'spouse.none') return tick(/Czy masz męża lub żonę/, 'Nie');
   if (part === 'parent' && (await d.getByRole('radio', { name: 'Ewa', exact: true }).count())) await d.getByRole('radio', { name: 'Ewa', exact: true }).check();
-  const received = part === 'spouse' ? /Czy małżonek dostał/ : /drugiemu rodzicowi/;
+  const received = part === 'spouse' ? /małżonek.* dostał/ : /drugi rodzic.* dostał/;
   if (name.startsWith('received')) return tick(received, yes ? 'Tak' : 'Nie');
   if (m) { if (part !== 'rel2') await tick(received, 'Tak'); return typeDays(); }
   if (key === 'rel1.days') return put('Dni zasiłku', '5');
   if (name === 'pesel') { await pesel(true); return put('PESEL', '99010112345'); }
   if (name === 'birthDate') { await pesel(false); await put('Data urodzenia', '1980-02-03'); return '03021980'; }
   if (name === 'document') { await pesel(false); return put('Rodzaj, seria i numer dokumentu', 'dowód abc'); }
-  if (name === 'relationship') { await d.getByRole('radio', { name: 'Inne, wpiszę' }).check(); return put('Wpisz stopień pokrewieństwa', 'zmiana'); }
-  const label = { firstName: 'Imię', lastName: 'Nazwisko', street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon', caregiverRelation: 'Kto się opiekował?', caredRelation: 'Kim się opiekował?' }[name]!;
+  if (name === 'relationship') { await d.getByRole('radio', { name: 'ktoś inny, wpiszę' }).check(); return put('Wpisz, kim jest dla Ciebie', 'zmiana'); }
+  const label = { firstName: 'Imię', lastName: 'Nazwisko', street: 'Ulica', house: 'Numer domu', flat: 'Numer lokalu', postcode: 'Kod pocztowy', city: 'Miejscowość', country: 'Państwo', phone: 'Telefon', caregiverRelation: 'Kto się opiekował?', caredRelation: 'Kim się opiekowała ta osoba?' }[name]!;
   return put(label, name === 'postcode' ? '11-111' : name === 'phone' ? '600 700 800' : 'zmiana');
 }
 for (const n of [1, 2, 3, 4, 5]) test(`H-20 każde pole ze strony ${n} da się zmienić w okienku`, async ({ page }) => {
@@ -68,7 +68,7 @@ test('żółte znikają po uzupełnieniu', async ({ page }) => {
   await open(page, baseState({ children: [child({ lastDisabilityAnswer: null, relationship: '' })] })); await toForm(page, '2027-01-07'); expect(await gaps(page)).toEqual(['child', 'disability']); await expect(page.getByRole('heading', { name: 'Do uzupełnienia: 2' })).toBeVisible();
   await expect(field(page, 'child.relationship')).toHaveClass(/missing/); await expect(field(page, 'child.disability.no')).toHaveClass(/missing/); await expect(field(page, 'child.lastName')).not.toHaveClass(/missing/);
   await openPart(page, 'child'); await expect(dialog(page).getByRole('radio', { name: 'syn', exact: true })).toBeFocused(); await dialog(page).getByRole('radio', { name: 'córka' }).check(); await done(page);
-  await openPart(page, 'disability'); await dialog(page).getByRole('radio', { name: 'Nie' }).check(); await done(page); expect(await gaps(page)).toEqual([]); await expect(page.locator('.f.missing')).toHaveCount(0);
+  await openPart(page, 'disability'); await dialog(page).getByRole('radio', { name: 'Nie', exact: true }).check(); await done(page); expect(await gaps(page)).toEqual([]); await expect(page.locator('.f.missing')).toHaveCount(0);
 });
 test('H-04 E-18 PDF mimo ostrzeżeń i bez śladu po nich', async ({ page }) => {
   await open(page, baseState({ children: [child({ lastDisabilityAnswer: null, relationship: '' })] })); await toForm(page, '2027-01-07'); await issues(page, 2);
@@ -88,9 +88,9 @@ test('C4 poprawka: pracodawca zmienia się tylko we wniosku, ustawienia roku zos
 });
 test('F-18 małżonek: rodzic dziecka, ktoś inny i brak', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await openField(page, 'spouse.lastName'); await expect(dialog(page).getByText(/druk każe zostawić tę część pustą/)).toBeVisible(); await expect(dialog(page).getByLabel('Nazwisko')).toHaveCount(0);
-  await dialog(page).getByRole('radio', { name: /ktoś inny niż rodzic/ }).check(); await dialog(page).getByLabel('Nazwisko').fill('Nowak'); await done(page); expect((await stored(page)).applicant).toMatchObject({ marital: 'married', spouseId: null }); expect(await gaps(page)).toEqual(['spouse']);
-  await openPart(page, 'spouse'); await expect(dialog(page).getByLabel('Imię')).toBeFocused(); await page.keyboard.type('Iga'); await dialog(page).getByLabel('PESEL', { exact: true }).fill(PESEL.parent); await radio(page, /Czy małżonek dostał/, 'Nie').check(); await done(page); expect(await gaps(page)).toEqual([]);
-  await openField(page, 'spouse.none'); await dialog(page).getByRole('radio', { name: 'Nie mam małżonka' }).check(); await done(page); await expect(field(page, 'spouse.lastName')).toHaveText(''); await create(page); expect((await stored(page)).applications[0]!.draft.extra).toEqual({ text: {}, checks: [] });
+  await dialog(page).getByRole('radio', { name: /to nie jest rodzic/ }).check(); await dialog(page).getByLabel('Nazwisko').fill('Nowak'); await done(page); expect((await stored(page)).applicant).toMatchObject({ marital: 'married', spouseId: null }); expect(await gaps(page)).toEqual(['spouse']);
+  await openPart(page, 'spouse'); await expect(dialog(page).getByLabel('Imię')).toBeFocused(); await page.keyboard.type('Iga'); await dialog(page).getByLabel('PESEL', { exact: true }).fill(PESEL.parent); await radio(page, /małżonek.* dostał/, 'Nie').check(); await done(page); expect(await gaps(page)).toEqual([]);
+  await openField(page, 'spouse.none'); await dialog(page).getByRole('group', { name: 'Czy masz męża lub żonę?' }).getByRole('radio', { name: 'Nie', exact: true }).check(); await done(page); await expect(field(page, 'spouse.lastName')).toHaveText(''); await create(page); expect((await stored(page)).applications[0]!.draft.extra).toEqual({ text: {}, checks: [] });
 });
 test('brak drugiego rodzica: okienko go tworzy i przypisuje dziecku', async ({ page }) => {
   await open(page, baseState({ parents: [], children: [child({ otherParentId: null })], applicant: { ...baseState().applicant, marital: 'single', spouseId: null } })); await toForm(page, '2027-01-07'); expect(await gaps(page)).toEqual(['parent']);
@@ -100,7 +100,7 @@ test('nieznany drugi rodzic: okienko o zasiłku wyjaśnia, czemu jest puste', as
   await open(page, baseState({ children: [child({ otherParentUnknown: true, otherParentId: null })] })); await toForm(page, '2027-01-07'); await openField(page, 'parent.received.yes'); await expect(dialog(page).getByText('Drugi rodzic jest nieznany')).toBeVisible();
 });
 test('Sprawdź odpowiedzi pokazuje pięć oświadczeń i prowadzi do pól', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await expect(page.locator('.said strong')).toHaveText(['NIE', 'NIE', 'NIE', 'nie było', 'NIE']);
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await expect(page.locator('.said strong')).toHaveText(['NIE', 'NIE', 'nie dotyczy, na druku NIE', 'nie', 'NIE']);
   for (const g of ['disability', 'household', 'shared', 'payerChange', 'parentCare']) { await page.locator(`.said [data-group=${g}]`).click(); await expect(dialog(page)).toBeVisible(); await expect(page.locator('.pages [aria-current]')).toHaveText(String(GROUPS.find((x) => x.id === g)!.page)); await done(page); }
 });
 test('Esc i kliknięcie obok zostawiają wpis, fokus wraca na pole', async ({ page }) => {
@@ -119,19 +119,19 @@ test('nazwa przycisku pola mówi, co w nim jest', async ({ page }) => {
 test('E-15 E-17 orzeczenie: najpierw puste, potem pamiętane, zmiana ostrzega', async ({ page }) => {
   await open(page, baseState({ children: [child({ lastDisabilityAnswer: null })] })); await toForm(page, '2027-01-07'); await openPart(page, 'disability'); await expect(dialog(page).locator('input:checked')).toHaveCount(0); await dialog(page).getByRole('radio', { name: 'Tak' }).check(); await done(page); await create(page);
   expect((await stored(page)).children[0]!.lastDisabilityAnswer).toBe('yes'); await page.getByRole('link', { name: 'Wróć na start' }).click(); await toForm(page, '2027-01-20'); await expect(page.locator('.said [data-group=disability]')).toContainText('TAK');
-  await openPart(page, 'disability'); await dialog(page).getByRole('radio', { name: 'Nie' }).check(); await done(page); expect(await warnings(page)).toContain('disability-changed');
+  await openPart(page, 'disability'); await dialog(page).getByRole('radio', { name: 'Nie', exact: true }).check(); await done(page); expect(await warnings(page)).toContain('disability-changed');
 });
 test('E-05 E-22 domownik: pole dni znika razem z odpowiedzią', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'household'); const d = dialog(page), days = d.getByLabel('W które dni domownik'); await d.getByText('Kto się nie liczy jako domownik?').click(); await expect(d.getByText(/odpoczywająca po nocnej zmianie/)).toBeVisible();
-  await d.getByRole('radio', { name: 'Tak' }).check(); await days.fill('07.01.2027'); await d.getByRole('radio', { name: 'Nie' }).check(); await expect(days).toBeHidden(); await done(page); expect((await create(page)).text.match(/07\.01\.2027/g)).toHaveLength(1);
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'household'); const d = dialog(page), days = d.getByLabel('W które dni domownik'); await d.getByText('Kiedy zaznaczyć „Nie”, choć ktoś jest w domu?').click(); await expect(d.getByText(/odpoczywa po nocnej zmianie/)).toBeVisible();
+  await d.getByRole('radio', { name: 'Tak' }).check(); await days.fill('07.01.2027'); await d.getByRole('radio', { name: 'Nie', exact: true }).check(); await expect(days).toBeHidden(); await done(page); expect((await create(page)).text.match(/07\.01\.2027/g)).toHaveLength(1);
 });
 test('E-10 C-06 zmiana pracodawcy objaśniona i pamiętana w tym roku', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'payerChange'); await expect(dialog(page).getByText('NIE na druku znaczy: pracodawca się zmienił, ale u poprzedniego nie było zasiłku.')).toBeVisible(); await dialog(page).getByRole('radio', { name: 'Była, bez zasiłku' }).check(); await done(page); await create(page);
-  const again = async (d: string, text: string) => { await page.evaluate(() => { location.hash = '#/'; }); await toForm(page, d); await expect(page.locator('.said [data-group=payerChange]')).toContainText(text); await create(page); };
-  await again('2027-01-05', 'była, bez zasiłku'); await again('2026-12-04', 'nie było');
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'payerChange'); await expect(dialog(page).getByText(/^Na razie zaznaczyliśmy odpowiedź/)).toBeVisible(); await dialog(page).getByRole('radio', { name: 'Tak, ale u poprzedniego nie było zasiłku opiekuńczego' }).check(); await expect(dialog(page).getByText(/^Na druku zaznaczymy NIE/)).toBeVisible(); await done(page); await create(page);
+  const again = async (d: string, text: string | RegExp) => { await page.evaluate(() => { location.hash = '#/'; }); await toForm(page, d); await expect(page.locator('.said [data-group=payerChange]')).toContainText(text); await create(page); };
+  await again('2027-01-05', 'tak, bez zasiłku u poprzedniego'); await again('2026-12-04', /nie$/);
 });
 test('C2 dni u poprzedniego pracodawcy na ekranie i druku są te same', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'payerChange'); await dialog(page).getByRole('radio', { name: 'Była, z zasiłkiem' }).check(); await dialog(page).getByLabel(/^Poprzedni pracodawca: dni na dzieci/).fill('17'); await done(page);
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await openPart(page, 'payerChange'); await dialog(page).getByRole('radio', { name: 'Tak, u poprzedniego był zasiłek opiekuńczy' }).check(); await dialog(page).getByLabel(/^Na dzieci do\s14 lat/).fill('17'); await done(page);
   await expect(field(page, 'decl.payer.days.a')).toHaveText('17'); expect((await create(page)).text.replaceAll(' ', '')).toContain('17'); expect((await stored(page)).applications[0]!.answers.text['decl.payer.days.a']).toBe('17');
 });
 test('C-01 C-03 grudzień i styczeń: odpowiedź o drugim rodzicu osobno', async ({ page }) => {

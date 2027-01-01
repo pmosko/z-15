@@ -8,13 +8,13 @@ test('jeden dział naraz i pracodawca objaśniony', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Dane' }).getByRole('link', { name: 'Pracodawca' }).click(); await expect(page.getByLabel('Nazwa pracodawcy')).toHaveValue('Firma Testowa sp. z o.o.'); await expect(page.getByText('Na druku pracodawca nazywa się „płatnik składek”.')).toBeVisible(); await expect(page.getByLabel('Imię', { exact: true })).toHaveCount(0);
 });
 test('zmiana rodzaju numeru czyści poprzedni', async ({ page }) => {
-  await open(page, baseState()); await at(page, '#/dane/ty'); await answer(page, 'Numer PESEL', 'Nie mam').check(); await page.getByLabel('Rodzaj, seria i numer dokumentu').fill('Paszport X1'); expect((await stored(page)).applicant.identity).toEqual({ pesel: '', birthDate: '', document: 'Paszport X1' });
-  await answer(page, 'Numer PESEL', 'Mam').check(); expect((await stored(page)).applicant.identity.document).toBe('');
-  await at(page, '#/dane/pracodawca'); await answer(page, 'Numer pracodawcy', 'REGON').check(); await page.getByLabel('REGON pracodawcy').fill('123456785'); expect((await stored(page)).payer).toMatchObject({ nip: '', regon: '123456785' });
-  await answer(page, 'Numer pracodawcy', 'Dokument').check(); expect((await stored(page)).payer.regon).toBe('');
+  await open(page, baseState()); await at(page, '#/dane/ty'); await answer(page, 'Czy masz numer PESEL?', 'Nie').check(); await page.getByLabel('Rodzaj, seria i numer dokumentu').fill('Paszport X1'); expect((await stored(page)).applicant.identity).toEqual({ pesel: '', birthDate: '', document: 'Paszport X1' });
+  await answer(page, 'Czy masz numer PESEL?', 'Tak').check(); expect((await stored(page)).applicant.identity.document).toBe('');
+  await at(page, '#/dane/pracodawca'); await answer(page, 'Jaki numer pracodawcy podasz?', 'REGON').check(); await page.getByLabel('REGON pracodawcy').fill('123456785'); expect((await stored(page)).payer).toMatchObject({ nip: '', regon: '123456785' });
+  await answer(page, 'Jaki numer pracodawcy podasz?', 'Dokument').check(); expect((await stored(page)).payer.regon).toBe('');
 });
 test('F-02 bez małżonka i F-03 nieznany rodzic', async ({ page }) => {
-  await open(page, baseState()); await at(page, '#/dane/ty'); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await at(page, '#/dane/dzieci'); await page.getByLabel('Drugi rodzic dziecka').selectOption('unknown');
+  await open(page, baseState()); await at(page, '#/dane/ty'); await page.getByRole('group', { name: 'Czy masz męża lub żonę?' }).getByRole('radio', { name: 'Nie', exact: true }).check(); await at(page, '#/dane/dzieci'); await page.getByLabel('Drugi rodzic dziecka').selectOption('unknown');
   await menu(page, 'Start'); await toForm(page, '2027-01-07'); expect(await gaps(page)).toEqual([]); await expect(page.locator('.side [data-group=parentCare]')).toContainText('nie dotyczy');
   await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.none')).toHaveText('✕'); expect((await create(page)).text).not.toContain('EWA');
   expect((await stored(page)).applications[0]!.answers.checks).toEqual(expect.arrayContaining(['spouse.none', 'parent.unknown']));

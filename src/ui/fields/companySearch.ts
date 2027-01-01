@@ -23,14 +23,14 @@ export function companySearch(use: (c: Company) => void): HTMLElement {
   const search = () => guard(async (signal) => {
     results.replaceChildren(); const q = understand(query);
     if (q.kind === 'short') return say(tr('Wpisz nazwę firmy albo NIP.'));
-    if (q.kind === 'badNip') return say(tr('Ten NIP jest błędny. Powinien mieć 10 cyfr i poprawną sumę kontrolną.'));
+    if (q.kind === 'badNip') return say(tr('Ten NIP jest błędny. Sprawdź, czy ma 10 cyfr i czy nie ma w nim pomyłki.'));
     say(tr('Szukanie…'));
     const list = q.kind === 'nip' ? await byNip(q.nip, today(), signal) : await byName(q.name, signal);
     if (!box.isConnected) return;
-    say(list.length ? tr`Znalezione firmy: ${list.length}. Wybierz swoją.` : NOTHING);
+    say(list.length ? tr`Znalezione firmy: ${list.length}. Wybierz swojego pracodawcę.` : NOTHING);
     results.replaceChildren(...list.map((c) => h('li', {}, h('button', { type: 'button', onclick: () => void take(c) }, h('strong', {}, c.name), h('span', {}, [c.place, c.nip ? tr`NIP ${c.nip}` : c.krs && tr`KRS ${c.krs}`].filter(Boolean).join(', '))))));
   });
-  const input = textField(tr('Znajdź pracodawcę'), '', (v) => { query = v; }, { hint: tr('Nazwa albo NIP. Po „Szukaj” wpisany tekst trafi do publicznych rejestrów firm.') });
+  const input = textField(tr('Znajdź pracodawcę'), '', (v) => { query = v; }, { hint: tr('Wpisz nazwę albo NIP. Gdy klikniesz „Szukaj”, tekst trafi do publicznych rejestrów firm.') });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void search(); } });
   const box = h('div', { className: 'search' }, h('div', { className: 'search-row' }, input, button(tr('Szukaj'), () => void search(), 'btn')), status, results);
   return box;

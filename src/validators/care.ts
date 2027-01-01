@@ -15,7 +15,7 @@ const birthday: Validator = ({ birth, days, full }) => {
 const basis: Validator = ({ birth, days, full }) => {
   if (!birth) return [];
   const none = days.filter((d) => rowForDay(birth, d, full.kind, full.disability) === null).length;
-  return none ? [warn('no-basis', 'period', tr`Zdrowe dziecko od 8 lat bez orzeczenia nie daje prawa do zasiłku (dotyczy: ${plural(none)}).`)] : [];
+  return none ? [warn('no-basis', 'period', tr`Na zdrowe dziecko od 8 lat bez orzeczenia zasiłek nie przysługuje (dotyczy: ${plural(none)}).`)] : [];
 };
 const shared: Validator = ({ birth, days, full, child, today }) => {
   if (child?.relative) {
@@ -32,7 +32,7 @@ const shared: Validator = ({ birth, days, full, child, today }) => {
 const household: Validator = ({ full, birth, days }) => {
   if (full.household !== 'yes') return [];
   const out = [], key = 'decl.household.days';
-  if (!full.householdDays.trim()) out.push(warn('household-days', key, tr('Zaznaczono, że domownik może zapewnić opiekę, ale nie podano, w które dni.')));
+  if (!full.householdDays.trim()) out.push(warn('household-days', key, tr('Podaj dni, w które domownik może zapewnić opiekę.')));
   const typed = [...full.householdDays.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g)].map((m) => `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`);
   if (typed.some((d) => days.length && !days.includes(d))) out.push(warn('household-dates', key, tr('Dni domownika wykraczają poza okres opieki.')));
   if ((birth || full.kind === 'relative') && days.length) {

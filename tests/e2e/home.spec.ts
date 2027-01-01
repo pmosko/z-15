@@ -33,8 +33,8 @@ test('H-03 użyj ponownie: odpowiedzi stare, okres pusty, dane bieżące (A-26)'
 });
 test('G-11 ręczny wpis dni drugiego rodzica trafia na wniosek', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('link', { name: 'Zobacz i popraw dni' }).click();
-  await page.getByText('Dopisz dni', { exact: true }).first().click(); await page.getByLabel(/^Liczba: dni na dzieci/).fill('6'); await page.getByRole('button', { name: 'Dopisz dni' }).click(); await expect(page.getByRole('row', { name: /^2027/ })).toHaveText('20270606');
-  await menu(page, 'Start'); await toForm(page, '2027-01-07'); await openPart(page, 'parentCare'); await expect(dialog(page).getByRole('radio', { name: 'Tak' })).toBeChecked(); await expect(dialog(page).getByLabel(/^Drugi rodzic: dni na dzieci/)).toHaveValue('6');
+  await page.getByText('Dopisz dni', { exact: true }).first().click(); await page.getByLabel(/^Na dzieci do\s14 lat/).fill('6'); await page.getByRole('button', { name: 'Dopisz dni' }).click(); await expect(page.getByRole('row', { name: /^2027/ })).toHaveText('20270606');
+  await menu(page, 'Start'); await toForm(page, '2027-01-07'); await openPart(page, 'parentCare'); await expect(dialog(page).getByRole('radio', { name: 'Tak' })).toBeChecked(); await expect(dialog(page).getByLabel(/^Na dzieci do\s14 lat/)).toHaveValue('6');
 });
 test('wniosek na usunięte dziecko: PDF tak, Popraw nie', async ({ page }) => {
   await open(page, baseState({ children: [child({ id: 'jan', firstName: 'Jan', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })], applications: [record({})] })); await expect(page.locator('.entries').getByRole('button')).toHaveText(['PDF']); await at(page, '#/dni'); await expect(page.locator('.entries').getByRole('button')).toHaveText(['PDF', 'Usuń']);

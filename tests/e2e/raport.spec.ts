@@ -10,7 +10,7 @@ test('H-45 niepełny PDF: ekran podpisu mówi, co uzupełnić, i prowadzi z powr
 });
 test('H-45 pełny PDF nie ma tej uwagi', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await create(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF gotowy. Teraz podpis'); await expect(page.locator('.incomplete')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF gotowy. Teraz go podpisz'); await expect(page.locator('.incomplete')).toHaveCount(0);
 });
 test('H-46 Dalej bez dni przypomina raz, a potem przechodzi', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await next(page);

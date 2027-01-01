@@ -25,7 +25,7 @@ export const payerView: FieldView = (c) => {
   };
   draw();
   const name = textField(tr('Nazwa pracodawcy'), p.name, (v) => edit({ name: v }), { wide: true, key: 'payer.name', hint: tr('Pełna nazwa firmy albo imię i nazwisko') });
-  const pick = choice<Kind>(tr('Numer pracodawcy'), [...KINDS] as [Kind, string][], kind, (v) => { kind = v; edit({ nip: '', regon: '', pesel: '', document: '', [v]: payerNow(c)[v] }); draw(); }, h('small', {}, tr('Inny niż NIP tylko wtedy, gdy pracodawca go nie ma.')));
+  const pick = choice<Kind>(tr('Jaki numer pracodawcy podasz?'), [...KINDS] as [Kind, string][], kind, (v) => { kind = v; edit({ nip: '', regon: '', pesel: '', document: '', [v]: payerNow(c)[v] }); draw(); }, h('small', {}, tr('Zwykle NIP. Inny numer wybierz tylko wtedy, gdy pracodawca nie ma NIP-u.')));
   const found = companySearch((x) => {
     kind = 'nip'; pick.set('nip'); edit({ name: x.name, nip: x.nip, regon: '', pesel: '', document: '' }); name.querySelector('input')!.value = x.name; draw();
     if (!x.nip) box.querySelector('input')!.focus();

@@ -1,6 +1,6 @@
 # Z-15 – katalog scenariuszy
 
-Aktualny dla wersji 1.8.0 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
+Aktualny dla wersji 1.8.1 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
 Źródła szczegółowe: `badania/druk.md` (D-…), `badania/przepisy.md` (P-…), `badania/praktyka.md` (S-…, V-…).
 
 ## Jak czytać

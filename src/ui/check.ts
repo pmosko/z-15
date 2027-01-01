@@ -75,7 +75,7 @@ export function rowLimits({ rows, total }: Used, shown: Row | null = null): HTML
 export function legend(s: State, u: Usage, now = 0, row: Row | null = null): HTMLElement {
   const parents = s.parents.filter((p) => p.firstName);
   const name = (k: string, label: string) => (k === 'parent' && parents.length === 1 ? parents[0]!.firstName : label);
-  return h('p', { className: 'legend' }, ...PEOPLE.filter(([k]) => k !== 'other' || inRow(u.other, row)).map(([k, label]) => h('span', { className: k }, `${name(k, label)}: ${inRow(u[k], row)}`)), now ? h('span', { className: 'now' }, tr`ten wniosek: ${now}`) : null);
+  return h('p', { className: 'legend' }, ...PEOPLE.filter(([k]) => k === 'me' || inRow(u[k], row) || (k === 'parent' && s.parents.length)).map(([k, label]) => h('span', { className: k }, `${name(k, label)}: ${inRow(u[k], row)}`)), now ? h('span', { className: 'now' }, tr`ten wniosek: ${now}`) : null);
 }
 /** Licznik przy wniosku pokazuje limit osoby, której on dotyczy, bo ten kończy się pierwszy. */
 export function counter({ s, d }: Checked): HTMLElement[] {

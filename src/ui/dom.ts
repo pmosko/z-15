@@ -151,14 +151,14 @@ export function selectField<T extends string>(label: string, value: T, options: 
 /** Cofnięcie odpowiedzi: `given` mówi, czy jest co cofać, gdy odpowiedź mogła też przyjść z danych. */
 export interface Clear { act: () => void; label?: string; given?: () => boolean }
 /** Pytanie z odpowiedziami do wyboru; `set` odświeża zaznaczenie bez przebudowy ekranu. */
-export function choice<T extends string>(question: string, options: readonly [T, string][], value: T | null, commit: (v: T) => void, hint?: Child, key?: string, clear?: Clear): { el: HTMLFieldSetElement; set: (v: T | null) => void } {
+export function choice<T extends string>(question: string, options: readonly (readonly [T, string, string?])[], value: T | null, commit: (v: T) => void, hint?: Child, key?: string, clear?: Clear): { el: HTMLFieldSetElement; set: (v: T | null) => void } {
   const name = uid('r');
   const inputs = options.map(([v]) => h('input', { type: 'radio', name, value: v, checked: v === value, onchange: () => { commit(v); see(); } }));
   const undo = clear && button(clear.label ?? tr('Wyczyść odpowiedź'), () => { if (!clear.label) inputs.forEach((i) => { i.checked = false; }); clear.act(); see(); (inputs.find((i) => i.checked) ?? inputs[0])?.focus(); }, 'undo');
   const see = () => { if (undo && clear) undo.hidden = !(clear.given ? clear.given() : inputs.some((i) => i.checked)); };
   see();
   const el = h('fieldset', { className: options.length === 2 && options.every(([, x]) => x.length < 5) ? 'question short' : 'question', 'data-key': key }, h('legend', {}, question),
-    h('div', { className: 'options' }, ...options.map(([, t], i) => h('label', { className: 'option' }, inputs[i]!, h('span', {}, t)))), undo, hint);
+    h('div', { className: 'options' }, ...options.map(([, t, about], i) => { const name = uid('n'), more = uid('o'); if (about) { inputs[i]!.setAttribute('aria-labelledby', name); inputs[i]!.setAttribute('aria-describedby', more); } return h('label', { className: 'option' }, inputs[i]!, h('span', {}, h('span', { id: about ? name : undefined }, t), about ? h('small', { id: more }, about) : null)); })), undo, hint);
   return { el, set: (v) => { inputs.forEach((i) => { i.checked = i.value === v; }); see(); } };
 }
 /** Przycisk kasujący dopiero po drugim kliknięciu. */

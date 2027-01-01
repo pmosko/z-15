@@ -21,8 +21,8 @@ const DEFS: [GroupId, string, Group['saves'], RegExp][] = [
   ['parent', tr('Drugi rodzic'), 'data', /^parent\.(?!received|days|row)/],
   ['parentCare', tr('Zasiłek drugiego rodzica'), 'draft', /^parent\.(received|days|row)/],
   ['spouse', tr('Małżonek'), 'mixed', /^spouse\./],
-  ['rel1', tr('Inny krewny: opieka nad tą samą osobą'), 'draft', /^rel1\./],
-  ['rel2', tr('Inny krewny: opieka nad kimś innym'), 'draft', /^rel2\./],
+  ['rel1', tr('Inny członek rodziny: opieka nad tą samą osobą'), 'draft', /^rel1\./],
+  ['rel2', tr('Inny członek rodziny: opieka nad kimś innym'), 'draft', /^rel2\./],
   ['notes', tr('Uwagi'), 'draft', /^notes$/],
   ['date', tr('Data i miejscowość'), 'draft', /^date(\.place)?$/],
 ];
@@ -54,7 +54,7 @@ const NAMES: Record<string, string> = {
   'received.yes': tr('Zasiłek w tym roku, TAK,'), 'received.no': tr('Zasiłek w tym roku, NIE,'), unknown: tr('Drugi rodzic nieznany'), days: tr('Dni zasiłku'),
   'days.a': tr('Dni na dzieci do 14 lat'), 'days.b': tr('Dni na chorych od 14 lat'), 'days.c': tr('Dni na dziecko z orzeczeniem'), 'row.a': tr('Krzyżyk: dzieci do 14 lat'), 'row.b': tr('Krzyżyk: chorzy od 14 lat'), 'row.c': tr('Krzyżyk: dziecko z orzeczeniem'),
 };
-const OWNER: Record<string, string> = { payer: tr('pracodawcy'), child: tr('dziecka'), parent: tr('drugiego rodzica'), spouse: tr('małżonka'), rel1: tr('krewnego (część 1)'), rel2: tr('krewnego (część 2)'), 'decl.payer': tr('u poprzedniego pracodawcy') };
+const OWNER: Record<string, string> = { payer: tr('pracodawcy'), child: tr('dziecka'), parent: tr('drugiego rodzica'), spouse: tr('małżonka'), rel1: tr('innego członka rodziny (część 1)'), rel2: tr('innego członka rodziny (część 2)'), 'decl.payer': tr('u poprzedniego pracodawcy') };
 const WHOLE: Record<string, string> = {
   account: tr('Numer konta'), period: tr('Okres opieki'), notes: tr('Uwagi'), date: tr('Data wniosku'), 'date.place': tr('Miejsce podpisania'), 'spouse.none': tr('Nie mam małżonka'), 'parent.unknown': tr('Drugi rodzic nieznany'),
   'child.disability.yes': tr('Orzeczenie dziecka, TAK'), 'child.disability.no': tr('Orzeczenie dziecka, NIE'), 'decl.household.yes': tr('Domownik może zapewnić opiekę, TAK'), 'decl.household.no': tr('Domownik może zapewnić opiekę, NIE'), 'decl.household.days': tr('Dni domownika'),
@@ -70,14 +70,15 @@ export function fieldName(key: FieldKey, relative = false): string {
 /** Ostrzeżenia, które znaczą „tu jest pusto”. Reszta to błędy i uwagi. */
 export const MISSING: ReadonlySet<string> = new Set(['child-missing', 'field-missing', 'identity-missing', 'relationship-missing', 'answer-missing', 'period-missing', 'spouse-unanswered', 'spouse-not-parent', 'other-relative', 'parent-incomplete', 'parent-days', 'previous-payer-days', 'household-days']);
 export const isMissing = (w: Warning, a: FormAnswers = { text: {}, checks: [] }) => MISSING.has(w.code) || (w.code === 'date-invalid' && !!w.field && !a.text[w.field]);
-export interface Missing { key: FieldKey; group: Group }
+export interface Missing { key: FieldKey; group: Group; /** Jest odpowiedź, brakuje tylko dni. */ days: boolean }
 /** Jedna pozycja na grupę, w kolejności druku. */
 export function missingFields(warnings: Warning[], a?: FormAnswers): Missing[] {
-  const found = new Map<GroupId, FieldKey>();
+  const found = new Map<GroupId, FieldKey>(), days = new Set<GroupId>();
   for (const w of warnings) {
     if (!isMissing(w, a)) continue;
     const key = w.field ?? 'child.firstName', id = groupOf(key).id;
     if (!found.has(id)) found.set(id, key);
+    if (/^(parent|previous-payer|household)-days$/.test(w.code)) days.add(id);
   }
-  return GROUPS.filter((g) => found.has(g.id)).map((group) => ({ group, key: found.get(group.id)! }));
+  return GROUPS.filter((g) => found.has(g.id)).map((group) => ({ group, key: found.get(group.id)!, days: days.has(group.id) }));
 }

@@ -1,5 +1,8 @@
 import { language, tr } from '../i18n';
 import { careYear, childOf, resolve, spouseSection } from '../domain/answers';
+import { AGE } from '../domain/care';
+import { ageOn, eachDay } from '../domain/dates';
+import { birthDateOf } from '../domain/identifiers';
 import type { FieldKey, Warning, YesNo } from '../domain/types';
 import { FIELDS, frameOf, type FormField } from '../pdf/fields';
 import { isDays } from '../pdf/days';
@@ -57,10 +60,10 @@ const WRONG = new Set(['checksum', 'zus-account', 'foreign-account', 'sex-mismat
 const SAID: Record<YesNo, string> = { yes: tr('TAK'), no: tr('NIE') };
 /** Oświadczenia, które aplikacja zaznaczyła za użytkownika. Podpisuje je on, więc musi je zobaczyć. */
 function declarations({ s, d: draft }: Checked): [GroupId, string, string][] {
-  const d = resolve(s, draft), child = childOf(s, d), kin = d.kind === 'relative', v = (x: YesNo | null) => (x ? SAID[x] : tr('brak odpowiedzi'));
+  const d = resolve(s, draft), child = childOf(s, d), kin = d.kind === 'relative', birth = child ? birthDateOf(child.identity) : null, young = !!birth && !d.periods.flatMap(eachDay).some((x) => ageOn(birth, x) >= AGE.sick), v = (x: YesNo | null) => (x ? SAID[x] : tr('brak odpowiedzi'));
   const all: [GroupId, string, string][] = [
-    ['disability', tr('Dziecko ma orzeczenie'), v(d.disability)], ['household', kin ? tr('Domownik może się zająć tą osobą') : tr('Domownik może się zająć dzieckiem'), v(d.household)], ['shared', kin ? tr('Wspólne gospodarstwo z tą osobą') : tr('Wspólne gospodarstwo z dzieckiem powyżej 14 lat'), d.shared === null && child ? tr('czeka na PESEL dziecka') : v(d.shared)],
-    ['payerChange', tr`Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? tr('brak odpowiedzi') : { unchanged: tr('nie było'), no: tr('była, bez zasiłku'), yes: tr('była, z zasiłkiem') }[d.payerChange]],
+    ['disability', tr('Dziecko ma orzeczenie'), v(d.disability)], ['household', kin ? tr('Domownik może się zająć tą osobą') : tr('Domownik może się zająć dzieckiem'), v(d.household)], ['shared', kin ? tr('Wspólne gospodarstwo z tą osobą') : tr('Wspólne gospodarstwo z dzieckiem powyżej 14 lat'), d.shared === null && child ? tr('czeka na PESEL dziecka') : !kin && young ? tr('nie dotyczy, na druku NIE') : v(d.shared)],
+    ['payerChange', tr`Zmiana pracodawcy w ${careYear(d)}\u00a0r.`, d.payerChange === null ? tr('brak odpowiedzi') : { unchanged: tr('nie'), no: tr('tak, bez zasiłku u poprzedniego'), yes: tr('tak, z zasiłkiem u poprzedniego') }[d.payerChange]],
     ['parentCare', tr`Drugi rodzic brał zasiłek w ${careYear(d)}\u00a0r.`, child?.otherParentUnknown ? tr('nie dotyczy') : v(d.parentReceived)],
   ];
   if (!kin) return all;
@@ -79,7 +82,7 @@ export function renderForm(root: HTMLElement, app: App) {
   const turn = (n: number) => { show(n); pages.scrollIntoView({ block: 'start' }); const tab = tabs[n - 1]!; (tab.offsetParent ? tab : after).focus({ preventScroll: true }); };
   const before = button('', () => turn(page - 1)), after = button('', () => { if (page > FORM) turn(page < PAGES.length ? page + 1 : 1); else turn(page + 1); });
   const tabs = PAGES.map((_, i) => h('button', { type: 'button', onclick: () => show(i + 1) }, String(i + 1)));
-  const about = h('p', { className: 'note', hidden: true }, tr('To informacja ZUS do wniosku. Nie trafia do Twojego PDF. '), outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl));
+  const about = h('p', { className: 'note', hidden: true }, tr('To informacja ZUS do wniosku. Nie trafia do Twojego PDF. '), outside(tr('Otwórz pusty druk ZUS (PDF)'), templateUrl));
   sheet.style.aspectRatio = `${size.width} / ${size.height}`;
 
   const kin = () => app.session?.draft.kind === 'relative';
@@ -110,7 +113,7 @@ export function renderForm(root: HTMLElement, app: App) {
   function drawAside() {
     const missing = missingFields(now.warnings, now.answers), other = [...now.warnings, ...fitted].filter((w) => !isMissing(w, now.answers)), n = missing.length + other.filter((w) => w.level === 'warning').length;
     title.textContent = missing.length ? tr`Do uzupełnienia: ${missing.length}` : tr('Wszystko wypełnione');
-    redraw(todo, missing.map((m) => m.key), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, titleOf(m.group, kin())), h('small', {}, tr`str. ${m.group.page}`)))));
+    redraw(todo, missing.map((m) => [m.key, m.days]), () => missing.map((m) => h('li', {}, h('button', { type: 'button', className: 'mark', 'data-group': m.group.id, onclick: () => goTo(m.key) }, h('span', {}, m.days ? tr`${titleOf(m.group, kin())}: podaj dni` : titleOf(m.group, kin())), h('small', {}, tr`str. ${m.group.page}`)))));
     redraw(list, other, () => other.map((w) => warningItem(w, w.field ? h('button', { type: 'button', className: 'btn show', 'aria-label': tr`Pokaż na druku: ${fieldName(w.field, kin())}`, onclick: () => goTo(w.field!) }, tr('Pokaż')) : null)));
     const answers = declarations(now);
     redraw(said, answers, () => answers.map(([id, q, a]) => h('li', {}, h('button', { type: 'button', 'data-group': id, onclick: () => goTo(GROUP.get(id)!.keys[0]!) }, h('span', {}, q), h('strong', {}, a)))));
@@ -143,7 +146,7 @@ export function renderForm(root: HTMLElement, app: App) {
       if (r === 'check') { update(); if (below) status.scrollIntoView({ block: 'center' }); }
       if (r === 'done' && root.isConnected) app.go({ page: 'sign' });
     } catch (e) {
-      console.error(e); status.textContent = tr('Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w historii.'); if (below) status.scrollIntoView({ block: 'center' });
+      console.error(e); status.textContent = tr('Nie udało się utworzyć PDF. Odśwież stronę i spróbuj ponownie. Tego wniosku nie ma jeszcze w „Dniach opieki”.'); if (below) status.scrollIntoView({ block: 'center' });
     } finally { save.disabled = get.disabled = paper.inert = aside.inert = said.inert = date.inert = false; }
   }
   // Na telefonie pola są za małe dla palca: dotknięcie obok otwiera najbliższą część druku.
@@ -165,7 +168,7 @@ export function renderForm(root: HTMLElement, app: App) {
       h('p', { className: 'lead' }, tr('Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.')),
       language() === 'pl' ? null : h('p', { className: 'note' }, tr('Druk jest po polsku, bo czyta go polski urząd. Pokrewieństwo i uwagi wpisuj po polsku, a imiona tak jak w dokumencie.')),
       aside,
-      h('details', { className: 'more', open: true }, h('summary', {}, tr('Sprawdź odpowiedzi')), h('p', {}, tr('Podpowiedzi biorą się z Twoich danych i poprzedniego wniosku. Podpisujesz je jako swoje oświadczenie.')), said),
+      h('details', { className: 'more', open: true }, h('summary', {}, tr('Sprawdź odpowiedzi')), h('p', {}, tr('Podpowiadamy je na podstawie Twoich danych i poprzedniego wniosku. Podpisujesz je jako swoje oświadczenie.')), said),
       days, date, save, status,
       h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn quiet') : h('span'), tip(button(tr('Zacznij od nowa'), () => app.restart(), 'btn quiet'), TIPS.restart))),
     paper), h('div', { className: 'phone get-bar' }, look, get));

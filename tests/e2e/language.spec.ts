@@ -10,7 +10,7 @@ const polish = (page: Page) => page.evaluate(() => {
   for (const e of document.querySelectorAll('[aria-label]')) if (!e.closest('[lang=pl]')) out.push(e.getAttribute('aria-label')!);
   return out.filter((t) => /\sz\s/.test(` ${t} `) || /[ąęłśżźćń]|\b(nie|dziecko|wniosek|dni|pracodawcy|strona|oraz|albo|jest)\b/i.test(t.replace(/\(NIE\)|oświadczenie|płatnik składek|zasiłek opiekuńczy|umowa uaktywniająca|Usługi|urzędowe/g, '')));
 });
-for (const [lang, words] of [['en', { days: 'First day', next: 'Next', title: "Who is today's application for?", ready: 'The PDF is ready, but incomplete' }], ['uk', { days: 'Перший день', next: 'Далі', title: 'На кого сьогодні заява?', ready: 'PDF готовий, але неповний' }]] as const) {
+for (const [lang, words] of [['en', { days: 'First day', next: 'Next', title: "Who is the application for?", ready: 'The PDF is ready, but incomplete' }], ['uk', { days: 'Перший день', next: 'Далі', title: 'На кого заява?', ready: 'PDF готовий, але неповний' }]] as const) {
   test.describe(lang, () => {
     test.use({ locale: lang === 'en' ? 'en-GB' : 'uk-UA' });
     test(`H-38 ${lang}: cały interfejs, a PDF po polsku`, async ({ page }) => {
@@ -28,7 +28,7 @@ test('H-38 przełączenie języka zostawia zaczęty wniosek, a pokrewieństwo za
   await at(page, '#/ustawienia'); await page.getByRole('radio', { name: 'Polski' }).check(); await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
 });
 test('H-38 adres z językiem i imię cyrylicą', async ({ page }) => {
-  await open(page, baseState({ children: [child({ firstName: 'Оля' })] })); await page.goto('./?lang=uk'); await expect(page.getByRole('heading', { name: 'На кого сьогодні заява?' })).toBeVisible(); expect(page.url()).not.toContain('lang'); await page.getByRole('button', { name: /^Оля/ }).click(); await page.getByLabel('Перший день').fill('2027-01-07'); await page.getByRole('button', { name: 'Далі', exact: true }).click(); await expect(page.locator('[data-code=cyrillic]')).toContainText('латинськими'); await expect(createButton(page)).toHaveCount(0);
+  await open(page, baseState({ children: [child({ firstName: 'Оля' })] })); await page.goto('./?lang=uk'); await expect(page.getByRole('heading', { name: 'На кого заява?' })).toBeVisible(); expect(page.url()).not.toContain('lang'); await page.getByRole('button', { name: /^Оля/ }).click(); await page.getByLabel('Перший день').fill('2027-01-07'); await page.getByRole('button', { name: 'Далі', exact: true }).click(); await expect(page.locator('[data-code=cyrillic]')).toContainText('латинськими'); await expect(createButton(page)).toHaveCount(0);
 });
 test('język w nagłówku: flaga, lista z klawiatury i zamykanie', async ({ page }) => {
   await open(page, baseState()); const b = languages(page), list = page.locator('.langs'); await expect(b.locator('svg.flag')).toHaveCount(1); await expect(b).toHaveText(''); await expect(list).toBeHidden(); await b.focus(); await page.keyboard.press('Enter'); await expect(list.locator('svg.flag')).toHaveCount(3); await expect(list.getByRole('button', { name: 'Polski' })).toBeFocused();
