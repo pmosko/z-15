@@ -9,6 +9,6 @@ const cases: [string, [number, number, number], string, number, number, number][
   ['W-12 dni bez podstawy pomijane', [0, 0, 0], '2-3a', 3, 0, 60],
 ];
 test.each(cases)('%s limit', (_n, [a, b, c], days, accepted, over, ceiling) =>
-  expect(allocate({ rows: { a, b, c }, total: a + b + c }, seq(days))).toEqual({ accepted, over, ceiling }));
+  expect(allocate({ rows: { a, b, c }, total: a + b + c }, seq(days))).toMatchObject({ accepted, over, ceiling }));
 test('suma może być mniejsza niż wiersze, gdy dni się pokrywały', () =>
-  expect(allocate({ rows: { a: 50, b: 10, c: 0 }, total: 50 }, seq('10a'))).toEqual({ accepted: 10, over: 0, ceiling: 60 }));
+  expect(allocate({ rows: { a: 50, b: 10, c: 0 }, total: 50 }, seq('10a'))).toMatchObject({ accepted: 10, over: 0, ceiling: 60 }));

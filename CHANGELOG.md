@@ -2,6 +2,15 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.6.1 – 2027-01-01
+
+### Poprawione
+- Licznik przy wniosku pokazuje limit osoby, której on dotyczy, np. 14 dni na mamę, zamiast wspólnego limitu rodziny. Sumę rodziny widać osobno, gdy w roku korzystano z kilku limitów.
+- Ostrzeżenie o limicie podaje ten limit, który się skończył, i osobno mówi o dniach z innego wniosku.
+
+### Zmienione
+- W formularzu „Zgłoś błąd” jest też adres zgłoszeń na GitHubie.
+
 ## 1.6.0 – 2027-01-01
 
 ### Nowe

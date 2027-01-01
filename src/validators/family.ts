@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 import { careYear, printableDays, secondId, suggestedParentDays } from '../domain/answers';
 import { eachDay, yearOf } from '../domain/dates';
 import { extraStarted, firstMissing } from '../domain/extra';
-import { ROWS, daysMessage, relativesKnown, parentUsed, samePayer, sumDays } from '../domain/ledger';
+import { LIMITS, ROWS, daysMessage, relativesKnown, parentUsed, samePayer, sumDays } from '../domain/ledger';
 import { isConcurrent } from '../domain/payers';
 import { asEntries, familyRecords } from '../domain/profiles';
 import { limitCheck } from '../domain/limits';
@@ -58,6 +58,11 @@ const range: Validator = ({ full }) => {
   return sets.flatMap(([k, on, d]) => (on && d ? ROWS.filter((r) => d[r] !== 0 && daysMessage(r, d[r])).map((r) => warn(printableDays(d[r]) ? 'days-limit' : 'days-range', `${k}.days.${r}`, daysMessage(r, d[r])!)) : []));
 };
 const limit: Validator = ({ state, draft }) =>
-  limitCheck(state, draft).filter((y) => y.over > 0).map((y) => warn('limit', 'period',
-    tr`Limit ${y.year}: ${plural(y.accepted)} mieści się w limicie, ${y.over} ponad. Wcześniej wykorzystano ${plural(y.usedBefore)}, łączny limit rodziny to ${y.ceiling}.`));
+  limitCheck(state, draft).filter((y) => y.over > 0).map((y) => warn('limit', 'period', [
+    tr`Limit ${y.year}: ${plural(y.accepted - y.repeated)} mieści się w limicie, ${y.over} ponad.`,
+    y.repeated ? tr`Dni z innego wniosku nie liczymy drugi raz: ${y.repeated}.` : '',
+    tr`Wcześniej wykorzystano ${plural(y.stopUsed)}.`,
+    y.stop === 'b' ? tr`Limit na dziecko od 14 lat i inną chorą osobę to ${LIMITS.b} dni w roku.` : y.stop === 'c' ? tr`Limit na dziecko z orzeczeniem to ${LIMITS.c} dni w roku.`
+      : y.ceiling === LIMITS.total ? tr`Łączny limit rodziny to ${y.ceiling} dni w roku.` : tr`Łączny limit rodziny bez opieki nad dzieckiem do 14 lat to ${y.ceiling} dni w roku.`,
+  ].filter(Boolean).join(' ')));
 export const familyRules: Validator[] = [previousPayer, january, parent, orphans, together, relatives, range, limit];

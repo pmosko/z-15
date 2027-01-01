@@ -27,7 +27,7 @@ describe('na druku', () => {
     const d = setExtraReceived(put(draft(), SPOUSE), 'yes'), keys = (s: State) => { const a = buildAnswers(s, d); return [...Object.keys(a.text), ...a.checks].filter((k) => k.startsWith('spouse.')); };
     expect(keys(baseState())).toEqual([]); expect(keys(applicant({ marital: 'single', spouseId: null }))).toEqual(['spouse.none']); expect(keys(applicant({ marital: null, spouseId: null }))).toEqual([]);
   });
-  test('krewni niezależnie od małżonka', () => expect(buildAnswers(baseState(), put(draft(), { 'rel1.days': '3', 'rel2.caregiverRelation': 'babcia' })).text).toMatchObject({ 'rel1.days': '3', 'rel2.caregiverRelation': 'BABCIA' }));
+  test('F-17 krewni niezależnie od małżonka', () => expect(buildAnswers(baseState(), put(draft(), { 'rel1.days': '3', 'rel2.caregiverRelation': 'babcia' })).text).toMatchObject({ 'rel1.days': '3', 'rel2.caregiverRelation': 'BABCIA' }));
   test('obcy klucz nie trafia na druk', () => {
     const d = draft({ extra: { text: { 'me.lastName': 'X', 'zły': 'X' }, checks: ['parent.unknown'] } });
     expect(buildAnswers(baseState(), d)).toEqual(buildAnswers(baseState(), draft()));

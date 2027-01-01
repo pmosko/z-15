@@ -1,0 +1,20 @@
+name: Zgłoś błąd albo pomysł
+description: Report a bug or an idea · Повідомити про помилку або ідею
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **To zgłoszenie jest publiczne.** Nie wpisuj prawdziwych danych: numeru PESEL, konta, adresu ani nazwisk, także na zrzutach ekranu. Możesz pisać po polsku, angielsku lub ukraińsku.
+  - type: textarea
+    id: co
+    attributes:
+      label: Co się stało?
+      description: Co klikasz, co widzisz, co powinno być.
+    validations:
+      required: true
+  - type: input
+    id: gdzie
+    attributes:
+      label: Wersja i ekran
+      description: Wersja jest na dole strony.
+      placeholder: v1.6.1, Dni opieki

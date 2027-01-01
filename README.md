@@ -8,12 +8,12 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 
 ![Pulpit: wybór osoby i dziecka, licznik dni i ostatnie wnioski](docs/obrazy/start.png)
 
-## Co umie
+## Możliwości
 
-- **Druk, który można klikać.** Widzisz gotowy wniosek i zmieniasz każde pole wprost na nim.
+- **Edytowalny druk.** Widzisz wniosek tak, jak się wydrukuje. Kliknij dowolne pole, żeby je zmienić.
 - **Nie tylko dzieci.** Wniosek na męża, żonę, rodziców, teściów, dziadków, rodzeństwo, wnuki i dorosłe dzieci.
-- **Oboje rodzice.** Dwa profile ze wspólnymi dziećmi i dniami. Wniosek jednego rodzica sam pojawia się na druku drugiego.
-- **Licznik dni.** Pilnuje rocznego limitu rodziny, także gdy pracujesz u dwóch pracodawców.
+- **Profile rodziców.** Każde z Was ma własne dane i pracodawcę, a dzieci i wykorzystane dni są wspólne. Dni z wniosku jednego rodzica same trafiają do limitu i na druk drugiego.
+- **Licznik dni.** Pilnuje rocznego limitu rodziny i osobnego limitu na inne chore osoby, także gdy pracujesz u dwóch pracodawców.
 - **Podpowiedzi.** Nazwa i NIP pracodawcy, ulica, kod pocztowy, nazwa banku, płeć i data z numeru PESEL.
 - **Ostrzeżenia zamiast blokad.** Mówi, co może być nie tak i dlaczego, ale PDF zawsze powstaje.
 - **Odpowiedzi pod ręką.** Wyszukiwarka pytań o zasiłek, z podstawą prawną.
@@ -30,7 +30,7 @@ Są dwa wyjątki i oba zależą od Ciebie: szukanie firmy (po kliknięciu „Szu
 
 ## Czego nie robi
 
-Nie wysyła wniosku do ZUS ani do pracodawcy i nie obsługuje opieki nad kimś innym niż dziecko. To nieoficjalne narzędzie, niezwiązane z ZUS, i nie jest poradą prawną. Sprawdź wniosek przed podpisaniem.
+Nie wysyła wniosku do ZUS ani do pracodawcy i nie obsługuje dodatkowych 56 dni opieki nad noworodkiem. Do nich potrzebny jest pusty druk ZUS. To nieoficjalne narzędzie, niezwiązane z ZUS, i nie jest poradą prawną. Sprawdź wniosek przed podpisaniem.
 
 ## Praca z kodem
 
@@ -42,7 +42,7 @@ npm run dev      # podgląd
 npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 ```
 
-- [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md)
+- [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md), [inne osoby z rodziny](docs/superpowers/specs/2027-01-01-inni-bliscy-design.md)
 - [Scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
 - [Hosting](docs/hosting.md)
 - [Lista zmian](CHANGELOG.md)

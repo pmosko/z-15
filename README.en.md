@@ -8,11 +8,12 @@ Is your child ill and HR waiting for the application? This website fills in the 
 
 ![Home screen: choosing the person and child, the day counter and recent applications](docs/obrazy/start-en.png)
 
-## What it does
+## Features
 
-- **Clickable form.** You see the finished application and change any field right on it.
-- **Both parents.** Two profiles with shared children and days. One parent’s application appears on the other’s form by itself.
-- **Day counter.** It watches the family’s yearly limit, also when you work for two employers.
+- **Editable form.** You see the application just as it will print. Click any field to change it.
+- **Not only children.** An application for a husband, wife, parents, parents-in-law, grandparents, siblings, grandchildren and adult children.
+- **Parents’ profiles.** Each of you has your own details and employer, while children and used days are shared. Days from one parent’s application count towards the limit and go on the other’s form by themselves.
+- **Day counter.** It watches the family’s yearly limit and the separate limit for other ill people, also when you work for two employers.
 - **Suggestions.** Employer name and NIP, street, postcode, bank name, sex and date of birth from the PESEL number.
 - **Warnings, not blocks.** It says what may be wrong and why, but you always get the PDF.
 - **Answers at hand.** A search of questions about the allowance, with the legal basis.
@@ -29,7 +30,7 @@ There are two exceptions and both are up to you: company search (after you click
 
 ## What it does not do
 
-It does not send the application to ZUS or to your employer, and it does not cover care for anyone other than a child. It is an unofficial tool, not affiliated with ZUS, and not legal advice. Check the application before you sign it.
+It does not send the application to ZUS or to your employer, and it does not cover the additional 56 days of care for a newborn. For those you need the blank ZUS form. It is an unofficial tool, not affiliated with ZUS, and not legal advice. Check the application before you sign it.
 
 ## Working with the code
 

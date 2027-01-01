@@ -19,18 +19,18 @@ export const zeroDays = (): RowDays => ({ a: 0, b: 0, c: 0 });
 export const sumDays = (d: RowDays): number => d.a + d.b + d.c;
 
 /** `shared[i]` = dzień i był już policzony temu opiekunowi, więc nie zużywa sumy drugi raz. */
-export function allocate(used: Used, days: (Row | null)[], shared: boolean[] = []): { accepted: number; over: number; ceiling: 30 | 60 } {
+export function allocate(used: Used, days: (Row | null)[], shared: boolean[] = []): { accepted: number; over: number; ceiling: 30 | 60; /** Który limit skończył się pierwszy. */ stop: Row | 'total' | null } {
   const ceiling = used.rows.a > 0 || days.includes('a') ? LIMITS.total : LIMITS.totalWithoutA;
   const rows = { ...used.rows };
-  let total = used.total, accepted = 0, over = 0;
+  let total = used.total, accepted = 0, over = 0, stop: Row | 'total' | null = null;
   days.forEach((r, i) => {
     if (r === null) return;
     if (rows[r] < LIMITS[r] && (shared[i] || total < ceiling)) {
       rows[r]++; accepted++;
       if (!shared[i]) total++;
-    } else over++;
+    } else { over++; stop ??= rows[r] >= LIMITS[r] && r !== 'a' ? r : 'total'; }
   });
-  return { accepted, over, ceiling };
+  return { accepted, over, ceiling, stop };
 }
 
 /** Zbiory dat jednego opiekuna oraz dni znane tylko z liczby. */

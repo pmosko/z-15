@@ -19,3 +19,5 @@ test('bez polskich znaków, z odmianą i literówką', () => {
 test('brak wyniku zamiast zgadywania', () => { for (const q of ['', '  ', 'a do i', '<>&', 'rower', 'kredyt hipoteczny', 'jest się']) expect(find(q), q).toEqual([]); });
 test('ten sam wynik za każdym razem', () => { expect(find('zwolnienie dziecko')).toEqual(find('zwolnienie dziecko')); });
 test('bez (?<=…): w Safari przed 16.4 takie wyrażenie zatrzymuje całą stronę', () => { for (const f of globSync('src/**/*.ts')) expect(/\(\?<[=!]/.test(readFileSync(f, 'utf8')), f).toBe(false); });
+
+test.each([['F-07', 'nie żyje ojciec', 'nieznany-rodzic', /zmarłego rodzica.*Zapytaj kadry albo ZUS/], ['W-17', 'noworodek w szpitalu 56 dni', 'pelny-druk', /pustego druku ZUS/]] as const)('%s pomoc mówi, czego strona nie rozstrzygnie', (_, q, id, text) => { expect(words[id]!.a).toMatch(text); expect(JSON.stringify(find(q))).toContain(`"${id}"`); });

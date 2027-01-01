@@ -4,7 +4,7 @@ import { NIP2, PESEL, baseState, child, period, record } from '../helpers/state'
 import { answer, at, create, dialog, field, first, gaps, languages, menu, open, pickLanguage, stored, toForm, warnings } from './helpers';
 
 const two = { nip: NIP2, regon: '', pesel: '', document: '', name: 'Druga Firma' };
-test('H-35 profil drugiego rodzica: wspólne dziecko i dni, osobny pracodawca', async ({ page }) => {
+test('H-35 F-23 profil drugiego rodzica: wspólne dziecko i dni, osobny pracodawca', async ({ page }) => {
   await open(page, baseState({ applications: [record({ periods: [period('2027-01-04', '2027-01-06')] }, { id: 'a1' })] })); await expect(page.getByRole('group', { name: 'Kto składa wniosek?' })).toHaveCount(0);
   await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await expect(page.getByRole('heading', { name: 'Ty', exact: true }).first()).toBeVisible(); await expect(page.getByRole('region', { name: 'Ty', exact: true }).getByLabel('Imię')).toHaveValue('Ewa'); await expect(page.getByLabel('Miejscowość', { exact: true })).toHaveValue('Warszawa');
   await at(page, '#/dane/pracodawca'); await page.getByLabel('Nazwa pracodawcy').fill('Firma Ewy'); await page.getByLabel('NIP pracodawcy').fill(NIP2);
@@ -20,7 +20,7 @@ test('H-39 zaczęty wniosek czeka przy swojej osobie, a dodanie profilu o nic ni
   await page.reload(); await menu(page, 'Start'); await page.getByRole('radio', { name: 'Ewa Kowalska' }).check(); await page.getByRole('button', { name: 'Wróć do niego' }).click(); await expect(first(page)).toHaveValue('2027-01-08');
   await at(page, '#/dane/kopia'); await page.getByRole('button', { name: 'Usuń wszystko' }).click(); await page.getByRole('button', { name: 'Tak, usuń wszystko' }).click(); expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('z15')))).toEqual([]);
 });
-test('H-36 dwóch pracodawców: wybór, dwa wnioski na te same dni, dni raz', async ({ page }) => {
+test('H-36 E-19 dwóch pracodawców: wybór, dwa wnioski na te same dni, dni raz', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/pracodawca'); await page.getByRole('button', { name: '+ Dodaj drugiego pracodawcę' }).click(); await page.getByLabel('Nazwa pracodawcy').fill('Druga Firma'); await page.getByLabel('NIP pracodawcy').fill(NIP2);
   await menu(page, 'Start'); await page.getByRole('button', { name: /^Ola/ }).click(); await answer(page, 'U którego pracodawcy?', 'Firma Testowa sp. z o.o.').check(); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await page.getByRole('button', { name: 'Dalej', exact: true }).click();
   expect((await create(page)).text).toContain('FIRMA TESTOWA'); await page.getByRole('button', { name: 'Zrób taki sam wniosek' }).click(); await expect(page.locator('.said [data-group=payerChange]')).toContainText('nie było'); expect(await warnings(page)).toEqual([]); await expect(page.locator('.year .total')).toHaveText('1 z 60');

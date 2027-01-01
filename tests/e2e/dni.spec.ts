@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { baseState, manual, record } from '../helpers/state';
+import { baseState, child, manual, record } from '../helpers/state';
 import { at, fits, open, stored, toForm } from './helpers';
 
 const list = (page: import('@playwright/test').Page) => page.locator('.entries li').filter({ has: page.getByRole('button', { name: /^Zmień: / }) });
@@ -18,7 +18,7 @@ test('H-51 zmiana liczby na daty i błędna wartość', async ({ page }) => {
 });
 test('H-53 dni ponad limit: suma, kreska, skutek i osobne limity', async ({ page }) => {
   await open(page, baseState({ manual: [manual({ days: { a: 60, b: 20, c: 0 } })] })); const box = page.locator('.page.home .days');
-  await expect(box.locator('.left')).toHaveText('80 z 60'); await expect(box.locator('.mark-limit')).toHaveText('limit 60'); await expect(box).toContainText('20 dni ponad limit. Za te dni zasiłek może nie przysługiwać.'); await expect(box.locator('.row-limits li')).toHaveText(['Dziecko od 14 lat lub inna chora osoba: 20 z 14']);
+  await expect(box.locator('.left')).toHaveText('80 z 60'); await expect(box.locator('.mark-limit')).toHaveText('limit 60'); await expect(box).toContainText('20 dni ponad limit. Za te dni zasiłek może nie przysługiwać.'); await expect(box.locator('.row-limits li')).toHaveText(['Inne chore osoby i dzieci od 14 lat: 20 z 14']);
   const [mark, bar] = [await box.locator('.mark-limit').boundingBox(), await box.locator('.bar').boundingBox()]; expect((mark!.x - bar!.x) / bar!.width).toBeCloseTo(0.75, 1);
   await box.getByRole('button', { name: /^Dlaczego\?/ }).click(); await expect(page.getByRole('dialog')).toContainText('Co, jeśli przekroczę limit dni?');
 });
@@ -31,4 +31,20 @@ test('H-52 druk na wąskim telefonie: jeden rząd stron, informacja ZUS pod druk
   }
   await page.getByRole('button', { name: 'Informacja ZUS (4 strony)' }).click(); await expect(page.locator('.turn')).toContainText('Informacja, strona 6'); await expect(page.locator('.turn button').last()).toBeFocused(); await expect(page.getByRole('button', { name: 'Informacja ZUS (4 strony)' })).toBeHidden();
   await page.getByRole('button', { name: 'Strona 1', exact: true }).click(); await expect(page.locator('.turn')).toContainText('Strona 1 z 5');
+});
+const MUM = { id: 'mama', relative: true as const, firstName: 'Zofia', lastName: 'Kowalska', relationship: 'matka', identity: { pesel: '', birthDate: '1955-03-04' as const, document: 'ABC 123' }, otherParentId: null };
+test('H-54 G-16 wniosek na mamę: licznik, pasek i ostrzeżenie mówią o limicie 14 dni', async ({ page }) => {
+  const mine = record({ childId: 'mama', kind: 'relative', periods: [{ from: '2027-01-08', to: '2027-01-15', zla: '' }] }, { childName: 'Zofia Kowalska' });
+  await open(page, baseState({ children: [child(), child(MUM)], applications: [mine] })); await expect(page.locator('.left')).toHaveText('zostało 52 z 60'); await expect(page.locator('.row-limits')).toHaveText('Inne chore osoby i dzieci od 14 lat: 8 z 14');
+  await page.getByRole('button', { name: /^Zofia/ }).click(); const year = page.locator('.year'); await expect(year.locator('.total')).toHaveText('8 z 14'); await expect(year).toContainText(/Inne chore osoby i\sdzieci od 14 lat, 2027/);
+  await page.getByLabel('Pierwszy dzień').fill('2027-01-09'); await page.getByLabel('Ostatni dzień').fill('2027-01-30'); await expect(year.locator('.total')).toHaveText('23 z 14'); await expect(year).toHaveClass(/over/); await expect(year.locator('.mark-limit')).toHaveText('limit 14'); await expect(year.locator('.legend')).toContainText('ten wniosek: 15'); await expect(year.locator('.row-limits')).toHaveCount(0);
+  await expect(page.locator('[data-code=limit]')).toContainText('6 dni mieści się w limicie, 9 ponad. Dni z innego wniosku nie liczymy drugi raz: 7.');
+});
+test('H-54 nowa osoba bez dat: od razu limit 14, a przy dziecku 60', async ({ page }) => {
+  await open(page, baseState()); await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await expect(page.locator('.year .total')).toHaveText('0 z 14');
+  await page.getByRole('link', { name: 'Start', exact: true }).click(); await page.getByRole('button', { name: /^Ola/ }).click(); await expect(page.locator('.year .total')).toHaveText('0 z 60');
+});
+test('H-54 dni z dwóch limitów: pod paskiem jest też suma rodziny', async ({ page }) => {
+  await open(page, baseState({ children: [child(), child(MUM)], manual: [manual({ days: { a: 50, b: 0, c: 0 } })] })); await page.getByRole('button', { name: /^Zofia/ }).click(); await page.getByLabel('Pierwszy dzień').fill('2027-01-04'); await page.getByLabel('Ostatni dzień').fill('2027-01-15');
+  await expect(page.locator('.year .total')).toHaveText('12 z 14'); await expect(page.locator('.row-limits .over')).toHaveText('Razem w rodzinie: 62 z 60');
 });

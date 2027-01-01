@@ -4,9 +4,12 @@ import { ageOn, yearOf } from './dates';
 import { kids } from './family';
 import { birthDateOf } from './identifiers';
 import { LIMITS, allocate, careYear, draftDays, myDays, usage } from './ledger';
-import type { Draft, RowDays, State } from './types';
+import type { Draft, Row, RowDays, State } from './types';
 
-export interface YearLimit { year: number; usedBefore: number; after: number; accepted: number; over: number; ceiling: 30 | 60; /** Dni w wierszach druku razem z tym wnioskiem. */ rows: RowDays }
+export interface YearLimit { year: number; usedBefore: number; after: number; accepted: number; over: number; ceiling: 30 | 60; /** Dni w wierszach druku razem z tym wnioskiem. */ rows: RowDays;
+  /** Dni tego wniosku, które są już w innym, więc nie liczą się drugi raz. */ repeated: number;
+  /** Limit, który się skończył, i dni wykorzystane w nim wcześniej. */ stop: Row | 'total' | null; stopUsed: number;
+  /** Wiersz wszystkich dni wniosku; null, gdy są w kilku. */ row: Row | null }
 /** Limit rodziny osobno dla każdego roku, na który przypada opieka z wniosku. */
 export function limitCheck(state: State, draft: Draft, exceptId: string | null = null): YearLimit[] {
   const s = withoutRecord(state, exceptId), child = s.children.find((c) => c.id === draft.childId);
@@ -20,7 +23,8 @@ export function limitCheck(state: State, draft: Draft, exceptId: string | null =
     const a = allocate(before, fresh.map((x) => x.row), fresh.map((x) => mine.has(x.day)));
     const rows = { ...before.rows };
     for (const x of fresh) rows[x.row!]++;
-    return { rows, year, usedBefore: before.total, after: before.total + now.filter((x) => !mine.has(x.day)).length, accepted: a.accepted + now.length - fresh.length, over: a.over, ceiling: a.ceiling };
+    const kinds = new Set(now.map((x) => x.row));
+    return { rows, repeated: now.length - fresh.length, stop: a.stop, stopUsed: a.stop && a.stop !== 'total' ? before.rows[a.stop] : before.total, row: kinds.size === 1 ? now[0]!.row : null, year, usedBefore: before.total, after: before.total + now.filter((x) => !mine.has(x.day)).length, accepted: a.accepted + now.length - fresh.length, over: a.over, ceiling: a.ceiling };
   });
 }
 /** 60 dni; 30, gdy w roku nie było i nie będzie opieki nad dzieckiem do 14 lat; 14, gdy są tylko inne osoby z rodziny. */

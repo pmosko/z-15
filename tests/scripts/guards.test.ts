@@ -18,7 +18,7 @@ describe('dane osobowe w repozytorium', () => {
     expect(spawnSync('node', ['scripts/check-pii.mjs', f]).status).toBe(1); writeFileSync(f, 'czysto'); expect(spawnSync('node', ['scripts/check-pii.mjs', f]).status).toBe(0);
   });
 });
-test('brakujący scenariusz jest wskazany', () => {
-  const doc = '| A-01 | x | ✔ | M | y |\n| A-02 | x | ✔ | L | y |\n| H-01 | x | E | M |\n| H-02 | x | E | M |';
-  expect(missingScenarios(doc, ["test('A-01 coś'", "['H-01 H-03', 1]"])).toEqual(['H-02']);
+test('wskazany jest scenariusz bez testu, nieaktualne „nie” i brak oznaczenia', () => {
+  const doc = '| A-01 | x | ✔ | tak | y |\n| A-02 | x | ✔ | nie | y |\n| H-01 | x | E | tak |\n| H-02 | x | E | tak |\n| H-03 | x | E | nie |\n| H-04 | x | E |';
+  expect(missingScenarios(doc, ["test('A-01 coś'", "['H-01 H-03', 1]"])).toEqual({ missing: ['H-02'], stale: ['H-03'], unmarked: ['H-04'] });
 });

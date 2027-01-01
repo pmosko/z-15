@@ -100,3 +100,15 @@ describe('po recenzji', () => {
   });
   test('chory małżonek z własnym profilem nie jest do wyboru u siebie', () => { const s = switchTo(addProfile(baseState({ children: [child(), wife()] }), 'ewa'), 'ewa'); expect(inCare(s).map((c) => c.id)).toEqual(['ola']); });
 });
+
+describe('G-16 limit osoby z wniosku', () => {
+  const first = record(care({ periods: [period('2027-01-08', '2027-01-15')] })), s = withMum({ applications: [first] });
+  const message = (st: State, from: string, to: string) => codes(st, care({ periods: [period(from, to)] })).find((w) => w.code === 'limit')?.message;
+  test('dni powtórzone z innego wniosku nie są „w limicie”, a podany limit to ten, który się skończył', () => {
+    expect(limitCheck(s, care({ periods: [period('2027-01-09', '2027-01-30')] }))[0]).toMatchObject({ row: 'b', repeated: 7, over: 9, stop: 'b', stopUsed: 8, rows: { a: 0, b: 23, c: 0 } });
+    expect(message(s, '2027-01-09', '2027-01-30')).toBe('Limit 2027: 6 dni mieści się w limicie, 9 ponad. Dni z innego wniosku nie liczymy drugi raz: 7. Wcześniej wykorzystano 8 dni. Limit na dziecko od 14 lat i inną chorą osobę to 14 dni w roku.');
+  });
+  test('bez powtórzeń nie ma o nich zdania', () => expect(message(s, '2027-01-16', '2027-01-30')).toBe('Limit 2027: 6 dni mieści się w limicie, 9 ponad. Wcześniej wykorzystano 8 dni. Limit na dziecko od 14 lat i inną chorą osobę to 14 dni w roku.'));
+  test('gdy wcześniej kończy się limit wspólny, podajemy jego', () => expect(message(withMum({ manual: [manual({ days: { a: 55, b: 0, c: 0 } })] }), '2027-01-16', '2027-01-25')).toBe('Limit 2027: 5 dni mieści się w limicie, 5 ponad. Wcześniej wykorzystano 55 dni. Łączny limit rodziny to 60 dni w roku.'));
+  test('bez opieki nad dzieckiem do 14 lat wspólny limit to 30', () => expect(message(withMum({ manual: [manual({ days: { a: 0, b: 0, c: 25 } })] }), '2027-01-16', '2027-01-25')).toContain('Łączny limit rodziny bez opieki nad dzieckiem do 14 lat to 30 dni w roku.'));
+});
