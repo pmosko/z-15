@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { NIP, NIP2, baseState, period, record } from '../helpers/state';
-import { at, dialog, done, field, first, open, stored, toForm, to } from './helpers';
+import { createButton, at, dialog, done, field, first, open, stored, toForm, to, next } from './helpers';
 
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 const rows = (...r: object[]) => ({ results: Object.fromEntries(r.map((x, i) => [i + 1, x])) });
@@ -70,11 +70,16 @@ test('H-29 awaria rejestrów: komunikat, a wpisane dane zostają', async ({ page
 });
 test('nawigacja pod drukiem i pobranie z ostatniej strony', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); const on = page.locator('.pages [aria-current]'), turn = page.locator('.turn'); await expect(on).toHaveText('1'); await expect(turn.getByRole('button')).toHaveCount(1); await turn.getByRole('button', { name: 'Strona 2 →' }).click(); await expect(on).toHaveText('2'); await expect(on).toBeInViewport(); await turn.getByRole('button', { name: '← Strona 1' }).click(); await expect(on).toHaveText('1');
-  for (let i = 2; i <= 5; i++) await turn.getByRole('button', { name: `Strona ${i} →` }).click(); const wait = page.waitForEvent('download'); await turn.getByRole('button', { name: 'Pobierz PDF', exact: true }).click(); expect((await wait).suggestedFilename()).toMatch(/\.pdf$/); await expect(page.getByRole('heading', { name: 'PDF gotowy. Teraz podpis' })).toBeVisible();
+  for (let i = 2; i <= 5; i++) await turn.getByRole('button', { name: `Strona ${i} →` }).click(); const wait = page.waitForEvent('download'); await expect(turn.getByRole('button')).toHaveText(['← Strona 4']); await createButton(page).click(); expect((await wait).suggestedFilename()).toMatch(/\.pdf$/); await expect(page.getByRole('heading', { name: 'PDF gotowy. Teraz podpis' })).toBeVisible();
 });
 test('wersja w stopce prowadzi do wydania z listą zmian, a wygląd jest w ustawieniach', async ({ page }) => {
   await open(page, baseState()); const v = page.locator('footer a[href*="/releases/"]'); await expect(v).toHaveText(/^\d+\.\d+\.\d+$/); await expect(v).toHaveAttribute('href', /^https:\/\/github\.com\/pmosko\/z-15\/releases\/tag\/v\d+\.\d+\.\d+$/); await page.getByRole('navigation', { name: 'Główna' }).getByRole('link', { name: 'Ustawienia' }).click(); await expect(page.getByRole('group', { name: 'Motyw' }).last()).toBeVisible(); await at(page, '#/dane/ty'); await expect(page.getByRole('navigation', { name: 'Dane' }).getByRole('link')).toHaveCount(5);
 });
 test('kreator: adres z podpowiedzi trafia na druk', async ({ page }) => {
-  await registers(page); await open(page); await first(page).fill('2027-01-07'); await to(page, 'adres'); await label(page, 'Miejscowość').fill('Tychy'); await label(page, 'Ulica').fill('edu'); await page.getByRole('option', { name: 'Edukacji', exact: true }).click(); await label(page, 'Numer domu').fill('7'); await expect(label(page, 'Kod pocztowy')).toHaveValue('43-100'); await to(page, 'druk'); await page.getByRole('button', { name: 'Strona 1', exact: true }).click(); await expect(field(page, 'me.postcode')).toHaveText('43-100'); await expect(field(page, 'me.street')).toHaveText('EDUKACJI');
+  await registers(page); await open(page); await next(page); await first(page).fill('2027-01-07'); await to(page, 'adres'); await label(page, 'Miejscowość').fill('Tychy'); await label(page, 'Ulica').fill('edu'); await page.getByRole('option', { name: 'Edukacji', exact: true }).click(); await label(page, 'Numer domu').fill('7'); await expect(label(page, 'Kod pocztowy')).toHaveValue('43-100'); await to(page, 'druk'); await page.getByRole('button', { name: 'Strona 1', exact: true }).click(); await expect(field(page, 'me.postcode')).toHaveText('43-100'); await expect(field(page, 'me.street')).toHaveText('EDUKACJI');
+});
+test('H-28 miasto podpowiada strona, bez pytania rejestru o początek nazwy', async ({ page }) => {
+  const asked = await registers(page); await open(page, empty()); await at(page, '#/dane/ty'); const town = label(page, 'Miejscowość'), option = page.getByRole('option');
+  await town.pressSequentially('Biel', { delay: 20 }); await expect(option).toHaveText(['Bielsko-Biała', 'Bielawa', 'Bielsk Podlaski']); expect(asked).toEqual([]); await option.first().click(); await expect(town).toHaveValue('Bielsko-Biała'); await expect(option).toHaveCount(0); await expect.poll(() => asked.length).toBeGreaterThan(0); expect(asked.every((u) => u.includes('Bielsko-Bia'))).toBe(true);
+  await town.fill('tych'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(town).toHaveValue('Tychy');
 });

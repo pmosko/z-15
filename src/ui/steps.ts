@@ -7,10 +7,10 @@ import { careYear, relativesKnown } from '../domain/ledger';
 import type { YesNo } from '../domain/types';
 import { today, type App } from './app';
 import { check, counter, markFields, warningItem } from './check';
-import { afterPress, button, choice, h, link, tip, redraw } from './dom';
+import { afterPress, button, choice, h, link, redraw, tip, uid } from './dom';
 import { TIPS } from './tips';
 import { VIEWS, type FieldContext } from './fields/index';
-import { daysView, reasonView } from './fields/period';
+import { daysView, newbornNote } from './fields/period';
 import { groupOf, isMissing, missingFields, GROUP, type GroupId, titleOf } from './groups';
 import { payerPicker } from './profiles';
 import { nextStep, prevStep, questions } from './questions';
@@ -19,15 +19,15 @@ import { ready, sessionFor, startSession, unfinished, type Session } from './ses
 
 type Ask = Exclude<Step, 'druk'>;
 /** Części druku, o które pyta ekran. Widoki są te same co w okienkach na druku. */
-const GROUPS_IN: Record<Ask, GroupId[]> = { dni: ['period'], powod: [], dziecko: ['child'], orzeczenie: ['disability'], domownik: ['household'], gospodarstwo: ['shared'], rodzic: ['parent'], 'rodzic-zasilek': ['parentCare'], malzonek: ['spouse'], krewni: ['rel1', 'rel2'], ty: ['me'], adres: ['address'], konto: ['account'], pracodawca: ['payer'], 'zmiana-pracodawcy': ['payerChange'] };
+const GROUPS_IN: Record<Ask, GroupId[]> = { kto: [], dni: ['period'], dziecko: ['child'], orzeczenie: ['disability'], domownik: ['household'], gospodarstwo: ['shared'], rodzic: ['parent'], 'rodzic-zasilek': ['parentCare'], malzonek: ['spouse'], krewni: ['rel1', 'rel2'], ty: ['me'], adres: ['address'], konto: ['account'], pracodawca: ['payer'], 'zmiana-pracodawcy': ['payerChange'] };
 /** Tytuł jest pytaniem, więc powtórzony nad odpowiedziami zostaje tylko dla czytników ekranu. */
-const SOLO: readonly Ask[] = ['powod', 'domownik', 'gospodarstwo', 'krewni', 'zmiana-pracodawcy'];
-const PARTS: [string, Ask[]][] = [[tr('Opieka'), ['dni', 'powod']], [tr('Osoba'), ['dziecko', 'orzeczenie', 'domownik', 'gospodarstwo']], [tr('Rodzina'), ['rodzic', 'rodzic-zasilek', 'malzonek', 'krewni']], [tr('Ty'), ['ty', 'adres', 'konto']], [tr('Praca'), ['pracodawca', 'zmiana-pracodawcy']]];
+const SOLO: readonly Ask[] = ['kto', 'domownik', 'gospodarstwo', 'krewni', 'zmiana-pracodawcy'];
+const PARTS: [string, Ask[]][] = [[tr('Opieka'), ['kto', 'dni']], [tr('Osoba'), ['dziecko', 'orzeczenie', 'domownik', 'gospodarstwo']], [tr('Rodzina'), ['rodzic', 'rodzic-zasilek', 'malzonek', 'krewni']], [tr('Ty'), ['ty', 'adres', 'konto']], [tr('Praca'), ['pracodawca', 'zmiana-pracodawcy']]];
 const KEPT = tr('Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.');
 /** Tytuł i objaśnienie; drugi tytuł jest dla osoby, która nie jest dzieckiem. */
 const TEXT: Record<Ask, { title: string | ((year: number) => string); kin?: string; lead?: string }> = {
-  dni: { title: tr('Kiedy sprawujesz opiekę?'), lead: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.') },
-  powod: { title: tr('Dlaczego potrzebna jest opieka?'), lead: tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.') },
+  kto: { title: tr('Kim się opiekujesz?') },
+  dni: { title: tr('W jakie dni sprawujesz opiekę?'), lead: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.') },
   dziecko: { title: tr('Dziecko'), kin: tr('Osoba pod opieką'), lead: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać osobę.') },
   orzeczenie: { title: tr('Orzeczenie dziecka'), lead: tr('Od tego zależy limit dni, gdy dziecko ma od 8 do 18 lat.') },
   domownik: { title: tr('Czy ktoś w domu może się wtedy zająć dzieckiem?'), kin: tr('Czy ktoś w domu może się wtedy zająć tą osobą?'), lead: tr('Chodzi o osobę, z którą mieszkasz i która w te dni może zapewnić opiekę.') },
@@ -52,7 +52,7 @@ export function ensureSession(app: App) {
 }
 function childPick(app: App): HTMLElement | null {
   const s = app.store.get(), ses = app.session!, people = inCare(s);
-  if (ses.path === 'child') return h('p', { className: 'muted' }, ses.draft.kind === 'relative' ? tr('Dane tej osoby podasz za chwilę.') : tr('Dane nowego dziecka podasz za chwilę.'));
+  if (ses.path === 'child') return null;
   if (!ready(s) || (people.length === 1 && ses.draft.childId === people[0]!.id)) {
     const only = ready(s) ? people[0] ?? null : null;
     return only && h('p', { className: 'lead' }, only.relative ? tr`Wniosek na osobę: ${only.firstName || tr('bez imienia')}` : tr`Wniosek na dziecko: ${only.firstName || tr('bez imienia')}`);
@@ -68,18 +68,32 @@ function childPick(app: App): HTMLElement | null {
   }).el;
 }
 
-/** Pytamy tylko przy nowej osobie. Przy zapamiętanej wiadomo, kim jest. */
-function carePick(app: App): HTMLElement | null {
-  const { path, draft } = app.session!;
-  if (path === 'short') return null;
-  return choice(tr('Kim się opiekujesz?'), [['child', tr('Dzieckiem')], ['relative', tr('Kimś innym z rodziny')]], draft.kind === 'relative' ? 'relative' : 'child', (v) => {
-    const relative = v === 'relative', ses = app.session!, now = app.store.get(), fresh = { kind: relative ? 'relative' as const : 'sick' as const, disability: null, shared: null, parentReceived: null, parentDays: null, household: null };
-    // Osobę wpisaną w tym wniosku przestawiamy: imię i numery zostają, a pokrewieństwo i drugi rodzic są wtedy inne. Zapamiętanych nie ruszamy.
-    const turns = draft.childId !== '' && draft.childId === ses.made, known = path === 'first' ? inCare(now).find((c) => !!c.relative === relative) : undefined;
-    if (turns) app.save((s) => ({ ...s, children: s.children.map((c) => { if (c.id !== draft.childId) return c; const { relative: _, ...rest } = c; return { ...rest, relationship: '', otherParentId: relative ? null : s.parents[0]?.id ?? null, otherParentUnknown: false, ...(relative ? { relative: true as const } : {}) }; }) }));
-    app.setDraft({ ...fresh, childId: turns ? draft.childId : known?.id ?? '', ...(known && !turns ? { disability: known.lastDisabilityAnswer, household: known.lastHouseholdAnswer ?? null } : {}) }); app.refresh();
-    document.querySelector<HTMLInputElement>('[data-key="cared"] input:checked')?.focus();
-  }, h('small', {}, tr('Np. mężem, mamą, dorosłym dzieckiem albo wnukiem. Limit to wtedy 14 dni w roku.')), 'cared').el;
+type Care = 'sick' | 'healthy' | 'newborn' | 'relative';
+/** Pierwsze pytanie kreatora: kto i dlaczego. Tu też wychodzi na jaw jedyny przypadek, którego nie obsługujemy. */
+function carePick(app: App): HTMLElement[] {
+  const ses = () => app.session!, stop = h('div', { role: 'status' });
+  const see = () => stop.replaceChildren(...(ses().special ? [h('div', { className: 'note' }, ...newbornNote())] : []));
+  const kind = ses().draft.kind, now: Care = ses().special ? 'newborn' : kind === 'relative' || kind === 'healthy' ? kind : 'sick';
+  see();
+  const ask = choice<Care>(tr('Kim się opiekujesz?'), [['sick', tr('Chorym dzieckiem')], ['healthy', tr('Zdrowym dzieckiem, bo np. zamknięto przedszkole lub szkołę')], ['newborn', tr('Noworodkiem do 8 tygodni, którym jego mama nie może się zająć')], ['relative', tr('Kimś innym z rodziny')]], now, (v) => {
+    const relative = v === 'relative', turned = relative !== (ses().draft.kind === 'relative');
+    app.setSession({ ...ses(), special: v === 'newborn' });
+    if (turned) turnTo(app, relative);
+    if (!relative) app.setDraft({ kind: v === 'healthy' ? 'healthy' : 'sick' });
+    see();
+    // Inna osoba to inna lista pytań.
+    if (turned) { app.refresh(); document.querySelector<HTMLInputElement>('[data-key="cared"] input:checked')?.focus(); }
+  }, h('small', {}, tr('Ktoś inny to np. mąż, mama, dorosłe dziecko albo wnuk. Zdrowe dziecko wybierz też wtedy, gdy choruje niania albo drugi rodzic, który się nim zajmuje, choruje, rodzi lub jest w szpitalu.')), 'cared').el;
+  ask.classList.add('tall');
+  return [ask, stop];
+}
+/** Przejście między dzieckiem a kimś innym z rodziny. */
+function turnTo(app: App, relative: boolean) {
+  const { path, draft, made } = app.session!, now = app.store.get(), fresh = { kind: relative ? 'relative' as const : 'sick' as const, disability: null, shared: null, parentReceived: null, parentDays: null, household: null };
+  // Osobę wpisaną w tym wniosku przestawiamy: imię i numery zostają, a pokrewieństwo i drugi rodzic są wtedy inne. Zapamiętanych nie ruszamy.
+  const turns = draft.childId !== '' && draft.childId === made, known = path === 'first' ? inCare(now).find((c) => !!c.relative === relative) : undefined;
+  if (turns) app.save((s) => ({ ...s, children: s.children.map((c) => { if (c.id !== draft.childId) return c; const { relative: _, ...rest } = c; return { ...rest, relationship: '', otherParentId: relative ? null : s.parents[0]?.id ?? null, otherParentUnknown: false, ...(relative ? { relative: true as const } : {}) }; }) }));
+  app.setDraft({ ...fresh, childId: turns ? draft.childId : known?.id ?? '', ...(known && !turns ? { disability: known.lastDisabilityAnswer, household: known.lastHouseholdAnswer ?? null } : {}) });
 }
 
 export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, tr`Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${!ses.payer ? '' : ses.payer.name ? tr` Pracodawca pozostaje taki jak w poprzednim wniosku: ${ses.payer.name}.` : tr(' Pracodawca pozostaje taki jak w poprzednim wniosku.')}`) : null);
@@ -112,20 +126,20 @@ function progress(app: App, q: Ask): HTMLElement {
     h('ol', { className: 'parts-bar' }, ...PARTS.flatMap(([name, all], i) => (all.some((x) => list.includes(x)) ? [h('li', { className: i < here ? 'past' : i === here ? 'now' : '', 'aria-current': i === here ? 'step' : undefined }, name)] : []))));
 }
 
-/** Samo pytanie; strona startowa używa pierwszego razem z opisem aplikacji. */
-export function stepForm(app: App, step: Ask): HTMLElement {
+/** Pytanie i odpowiedzi w jednej ramce. Strona startowa pokazuje pierwsze obok opisu aplikacji, więc ma ono tam niższy nagłówek. */
+export function stepForm(app: App, step: Ask, level: 'h1' | 'h2' = 'h1'): HTMLElement {
   const ses = app.session!, kin = ses.draft.kind === 'relative', long = ses.path !== 'short';
   const box = h('div', { className: SOLO.includes(step) ? 'stack solo' : 'stack' }), days = h('div', { className: 'stack' }), told = h('ul', { className: 'warnings' }), extra = h('div', { 'aria-live': 'polite', className: 'stack' }, days, told), root = h('div', { className: 'step' });
   const ctx: FieldContext = { app, live: (fn) => { fn(); app.live(fn); } };
-  if (step === 'dni') box.append(...[carePick(app), childPick(app), ses.payer ? null : payerPicker(app, () => app.refresh())].filter((x) => x !== null), ...(long ? daysView : VIEWS.period)(ctx));
-  else if (step === 'powod') box.append(h('section', { className: 'card' }, ...reasonView(ctx)));
+  if (step === 'dni') box.append(...[childPick(app), ses.payer ? null : payerPicker(app, () => app.refresh())].filter((x) => x !== null), ...(long ? daysView : VIEWS.period)(ctx));
+  else if (step === 'kto') box.append(...carePick(app));
   else if (step === 'krewni') box.append(...relativesView(app, ctx));
-  else for (const id of GROUPS_IN[step]) box.append(h('section', { className: 'card', 'aria-label': titleOf(GROUP.get(id)!, kin) }, ...VIEWS[id](ctx)));
+  else for (const id of GROUPS_IN[step]) box.append(...VIEWS[id](ctx));
   const reset = tip(button(tr('Zacznij od nowa'), () => app.restart(), 'btn quiet reset'), TIPS.restart);
   ctx.live(() => { reset.hidden = !unfinished(app.session); });
   const noDays = () => step === 'dni' && check(app).warnings.some((w) => w.code === 'period-missing');
   const where = h('div', {}), count = () => where.replaceChildren(progress(app, step));
-  const jump = long && step !== 'dni' ? h('p', { className: 'skip-all' }, link(tr('Przejdź od razu do druku'), hashOf({ page: 'step', step: PRINT })), h('small', {}, tr(' Brakujące pola uzupełnisz na nim.'))) : null;
+  const jump = long && step !== 'dni' && step !== 'kto' ? h('p', { className: 'skip-all' }, link(tr('Przejdź od razu do druku'), hashOf({ page: 'step', step: PRINT })), h('small', {}, tr(' Brakujące pola uzupełnisz na nim.'))) : null;
   const mark = () => {
     const c = check(app), tried = app.session!.tried.includes(step);
     if (step === 'dni') {
@@ -135,27 +149,24 @@ export function stepForm(app: App, step: Ask): HTMLElement {
       return;
     }
     markFields(root, c, tried); count();
-    const special = step === 'powod' && !!app.session!.special, skip = special || unanswered(app, step);
+    const special = step === 'kto' && !!app.session!.special, skip = special || unanswered(app, step);
     go.textContent = special ? tr('To jednak zwykły zasiłek, dalej') : skip ? tr('Pomiń na razie') : tr('Dalej');
     go.classList.toggle('primary', !skip);
-    // Tego wniosku strona nie wypełni, więc nie prowadzimy na skróty do zwykłego druku.
-    if (jump) jump.hidden = special;
   };
   const back = prevStep(app.store.get(), ses, step);
   // Bez dat pierwsze kliknięcie tylko o nich przypomina, a drugie przechodzi dalej.
   const go = button(tr('Dalej'), () => {
     const now = app.session!, remind = noDays() && !now.tried.includes('dni');
-    app.setSession({ ...now, special: false, touched: now.touched || (!remind && !now.recordId), tried: [...new Set([...now.tried, step])] });
+    app.setSession({ ...now, special: false, touched: now.touched || (!remind && !now.recordId && step !== 'kto'), tried: [...new Set([...now.tried, step])] });
     if (remind) { mark(); root.querySelector<HTMLInputElement>('input[type=date]')?.focus(); return; }
     app.go(nextStep(app.store.get(), app.session!, step));
   }, 'btn primary big next');
-  root.append(where, box, extra, h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn') : h('span'), go));
+  const lead = (kin && KIN_LEAD[step]) || TEXT[step].lead, id = uid('q'), group = GROUPS_IN[step].length === 1 && step !== 'dni' ? titleOf(GROUP.get(GROUPS_IN[step][0]!)!, kin) : null;
+  const title = h(level, { id }, questionTitle(step, kin, careYear(ses.draft)));
+  root.append(where, correctingNote(ses) ?? '', h('section', { className: 'card ask-card', ...(group ? { 'aria-label': group } : { 'aria-labelledby': id }) }, title, lead ? h('p', { className: 'lead' }, lead) : null, box, step === 'dni' ? extra : null), h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn') : h('span'), go));
   root.append(h('div', { className: 'actions between after' }, reset, jump));
   count(); app.live(mark); mark();
   root.addEventListener('focusout', () => afterPress(mark));
   return root;
 }
-export function renderStep(root: HTMLElement, app: App, step: Ask) {
-  const kin = app.session!.draft.kind === 'relative', lead = (kin && KIN_LEAD[step]) || TEXT[step].lead;
-  root.append(h('div', { className: 'narrow' }, h('h1', {}, questionTitle(step, kin, careYear(app.session!.draft))), correctingNote(app.session!), lead ? h('p', { className: 'lead' }, lead) : null, stepForm(app, step)));
-}
+export const renderStep = (root: HTMLElement, app: App, step: Ask) => root.append(h('div', { className: 'narrow' }, stepForm(app, step)));

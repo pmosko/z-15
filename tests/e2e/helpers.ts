@@ -22,15 +22,20 @@ export async function to(page: Page, question: string) {
   }
   throw new Error(`Nie ma pytania ${question}`);
 }
+/** Kreator najpierw pyta, kim się opiekujesz. */
+export const toDays = async (page: Page) => { await page.locator('.step').first().waitFor(); if (!await first(page).count()) await next(page); };
 /** Pierwsze „Dalej” bez dni tylko przypomina o dacie. */
-export const skipDays = async (page: Page) => { await next(page); await page.getByRole('button', { name: 'Kontynuuj bez dni' }).click(); if (/powod$/.test(page.url())) await next(page); };
+export const skipDays = async (page: Page) => { await toDays(page); await next(page); await page.getByRole('button', { name: 'Kontynuuj bez dni' }).click(); };
 export const answer = (page: Page, question: string | RegExp, option: string) => page.getByRole('group', { name: question }).getByRole('radio', { name: option, exact: true });
 export const first = (page: Page) => page.getByLabel('Pierwszy dzień', { exact: true });
 export const last = (page: Page) => page.getByLabel('Ostatni dzień', { exact: true });
-export async function setPeriod(page: Page, from: string, to = from) { await first(page).fill(from); await last(page).fill(to); }
+export async function setPeriod(page: Page, from: string, to = from) { await toDays(page); await first(page).fill(from); await last(page).fill(to); }
 /** Pulpit → dziecko → dni → druk. */
 export async function toForm(page: Page, from: string, to = from, child = /^Ola/) { await page.getByRole('button', { name: child }).first().click(); await setPeriod(page, from, to); await next(page); await expect(createButton(page)).toBeVisible(); }
-export const createButton = (page: Page) => page.locator('.side').getByRole('button', { name: /^Pobierz (PDF$|mimo)/ });
+/** Na komputerze przycisk jest obok druku, a na telefonie na dolnym pasku. */
+export const createButton = (page: Page) => page.getByRole('button', { name: /^Pobierz (PDF$|mimo)/ });
+/** Ile uwag widać przy pobieraniu. */
+export const issues = async (page: Page, n: number) => { const look = page.locator('.get-bar button').first(); if (await page.locator('.get-bar').isVisible()) await (n ? expect(look).toHaveText(`Do sprawdzenia: ${n}`) : expect(look).toBeHidden()); else await expect(createButton(page)).toHaveText(n ? `Pobierz mimo ostrzeżeń: ${n}` : 'Pobierz PDF'); };
 export const languages = (page: Page) => page.locator('header').getByRole('button', { name: /Language/ });
 export const pickLanguage = async (page: Page, name: string) => { await languages(page).click(); await page.locator('.langs').getByRole('button', { name }).click(); };
 export async function pdfFrom(d: Download) { return { name: d.suggestedFilename(), ...(await readPdf(new Uint8Array(readFileSync(await d.path())))) }; }

@@ -36,6 +36,12 @@ const account: Validator = ({ state: { applicant } }) => {
 const address: Validator = ({ state: { applicant }, answers }) =>
   !answers.text['me.country'] && applicant.address.postcode.trim() && !/^\d{2}-\d{3}$/.test(applicant.address.postcode.trim())
     ? [warn('postcode', 'me.postcode', tr('Kod pocztowy powinien mieć postać 00-000.'))] : [];
+/** Polski numer ma 9 cyfr. Zagraniczny poznajemy po „+” albo „00”; wg E.164 ma najwyżej 15 cyfr. */
+const phone: Validator = ({ state: { applicant } }) => {
+  const raw = applicant.phone.trim(), d = digits(raw), foreign = /^(\+|00)(?!\s*48)/.test(raw), n = digits(raw.replace(/^00/, '')).length;
+  if (!raw || (foreign ? n >= 8 && n <= 15 : /^((00)?48)?\d{9}$/.test(d))) return [];
+  return [warn('phone', 'me.phone', tr('Numer telefonu powinien mieć 9 cyfr, a zagraniczny zaczynać się od + i kierunkowego kraju.'))];
+};
 
 const REQUIRED: [string, string][] = [['me.firstName', tr('Twoje imię')], ['me.lastName', tr('Twoje nazwisko')], ['me.house', tr('numer domu')], ['me.postcode', tr('kod pocztowy')], ['me.city', tr('miejscowość')], ['payer.name', tr('nazwa pracodawcy')], ['child.firstName', tr('imię dziecka')], ['child.lastName', tr('nazwisko dziecka')]];
 const KIN: Record<string, string> = { 'child.firstName': tr('imię osoby pod opieką'), 'child.lastName': tr('nazwisko osoby pod opieką') };
@@ -70,4 +76,4 @@ const ages: Validator = ({ answers, today, child }) => PEOPLE.flatMap((p) => {
 });
 /** Imiona z ukraińskiego dokumentu wpisuje się tak, jak zapisano je w polskim. */
 const alphabet: Validator = ({ answers }) => Object.entries(answers.text).filter(([, v]) => /\p{Script=Cyrillic}/u.test(v)).map(([k]) => warn('cyrillic', k, tr('Wpisz to literami łacińskimi, tak jak w polskim dokumencie. Druk czyta polski urząd.')));
-export const identityRules: Validator[] = [people, payer, account, address, missing, spouse, extras, sex, twice, ages, alphabet];
+export const identityRules: Validator[] = [people, payer, account, address, phone, missing, spouse, extras, sex, twice, ages, alphabet];

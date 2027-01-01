@@ -7,11 +7,12 @@ import { ORDER, PRINT, type Route, type Step } from './router';
 import type { Path, Session } from './session';
 
 const MINE: readonly Step[] = ['ty', 'adres', 'konto', 'pracodawca', 'zmiana-pracodawcy'];
-const ONLY_CHILD: readonly Step[] = ['powod', 'orzeczenie', 'gospodarstwo', 'rodzic', 'rodzic-zasilek'];
+const ONLY_CHILD: readonly Step[] = ['orzeczenie', 'gospodarstwo', 'rodzic', 'rodzic-zasilek'];
 
 /** Czy to pytanie dotyczy tego wniosku. Jedyne miejsce z rozgałęzieniami kreatora. */
 function applies(q: Step, s: State, d: Draft, path: Path): boolean {
   if (q === 'dni' || q === PRINT) return true;
+  // O znaną osobę pyta się razem z dniami.
   if (path === 'short') return false;
   if (path === 'child' && MINE.includes(q)) return false;
   const child = childOf(s, d), kin = d.kind === 'relative';

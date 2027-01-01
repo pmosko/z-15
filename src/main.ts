@@ -103,7 +103,7 @@ function render(moved: boolean) {
   // W innej karcie mogła zostać wybrana inna osoba, a sesja przeżywa odświeżenie strony.
   if (app.session && !belongs(store.get(), app.session)) follow(store.get());
   listeners.clear(); closeDialogs();
-  const lost = (route.page === 'step' && route.step !== 'dni' && !app.session) || (route.page === 'sign' && !app.session?.recordId);
+  const lost = (route.page === 'step' && route.step !== 'dni' && route.step !== 'kto' && !app.session) || (route.page === 'sign' && !app.session?.recordId);
   if (lost) { route = { page: 'home' }; history.replaceState(null, '', hashOf(route)); }
   // Po utworzeniu PDF sesja żyje tylko do wyjścia z wniosku, żeby kolejny nie nadpisał gotowego.
   if (app.session?.recordId && !app.session.touched && ['home', 'care', 'data'].includes(route.page)) app.setSession(null);
@@ -115,7 +115,7 @@ function render(moved: boolean) {
     const step = nearest(store.get(), app.session!, route.step);
     if (step !== route.step || location.hash !== hashOf(route)) { route = { page: 'step', step }; history.replaceState(null, '', hashOf(route)); }
     keep(freshDate({ ...app.session!, step, ...(step === PRINT ? {} : { asked: step }) }, today()));
-    if (step !== 'dni') app.settle();
+    if (step !== 'dni' && step !== 'kto') app.settle();
     if (route.step === PRINT) renderForm(box, app); else renderStep(box, app, route.step);
   } else if (route.page === 'home') { if (ready(store.get())) renderHome(box, app); else renderStart(box, app); }
   else if (route.page === 'sign') renderSign(box, app);

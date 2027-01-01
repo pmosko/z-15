@@ -11,3 +11,4 @@ test('H-43 adres pytania w pomocy', () => {
   for (const bad of ['#/pomoc/', '#/pomoc/<b>', '#/pomoc/A1']) expect(parseRoute(bad)).toEqual({ page: 'help' });
 });
 test('H-50 dawne numery kroków', () => { for (const [n, q] of [[1, 'dni'], [2, 'dziecko'], [3, 'ty'], [4, 'pracodawca'], [5, 'druk']]) expect(parseRoute(`#/wniosek/${n}`)).toEqual({ page: 'step', step: q }); });
+test('H-50 pytanie o powód z 1.7 jest teraz pierwszym', () => expect(parseRoute('#/wniosek/powod')).toEqual({ page: 'step', step: 'kto' }));

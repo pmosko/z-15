@@ -2,6 +2,7 @@ import { tr } from '../../i18n';
 import type { Applicant } from '../../domain/types';
 import { findCities, findPostcode, findStreets, type City } from '../../lookup/address';
 import { wasAborted } from '../../lookup/http';
+import { matchCities } from '../../lookup/cities';
 import { combo } from '../combo';
 import { HINTS_EVENT, hintsOn } from '../consent';
 import { button, h, link, selectField, textField, type FieldOptions } from '../dom';
@@ -64,14 +65,15 @@ export const addressView: FieldView = ({ app }) => {
   }, down);
   let fromRegister = '';
 
-  const town = field(tr('Miejscowość'), 'city', () => { city = null; cityFor = ''; which.replaceChildren(); streets.hide(); proposal.replaceChildren(); say(''); if (on()) codeAsk.soon(1200); });
+  const town = field(tr('Miejscowość'), 'city', () => { city = null; cityFor = ''; which.replaceChildren(); streets.hide(); proposal.replaceChildren(); say(''); if (on()) { towns.show(matchCities(now().city)); codeAsk.soon(1200); } else towns.hide(); });
+  const towns = combo(town, (v) => { edit({ city: v }); town.querySelector('input')!.value = v; cityAsk.soon(0); codeAsk.soon(0); });
   town.querySelector('input')!.addEventListener('blur', () => { if (on()) cityAsk.soon(0); });
   const street = field(tr('Ulica'), 'street', () => { written = ''; if (on()) { streetAsk.soon(); codeAsk.soon(1200); } else streets.hide(); });
   const streets = combo(street, (v) => { written = v; edit({ street: v }); street.querySelector('input')!.value = v; streetAsk.stop(); codeAsk.soon(0); });
   const house = field(tr('Numer domu'), 'house', () => { if (on()) codeAsk.soon(); }), post = field(tr('Kod pocztowy'), 'postcode', () => { fromRegister = ''; proposal.replaceChildren(); }, { inputMode: 'numeric', clean: (raw) => (abroad(now().country) ? raw : raw.replace(/\D/g, '').slice(0, 5).replace(/^(\d\d)(?=\d)/, '$1-')) });
   post.append(proposal);
   const source = h('p', { className: 'muted' }, tr('Ulicę i kod podpowiada państwowy rejestr adresów. Wyłączysz to w '), link(tr('Ustawieniach'), '#/ustawienia'), '.'), country = field(tr('Państwo'), 'country', () => refresh(), { hint: tr('Tylko gdy inne niż Polska') });
-  const refresh = () => { source.hidden = !on(); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
+  const refresh = () => { source.hidden = !on(); if (!on()) { cityAsk.stop(); streetAsk.stop(); codeAsk.stop(); streets.hide(); towns.hide(); which.replaceChildren(); proposal.replaceChildren(); city = null; cityFor = ''; say(''); } };
   const changed = () => { if (!town.isConnected) return removeEventListener(HINTS_EVENT, changed); refresh(); if (on()) codeAsk.soon(0); };
   addEventListener(HINTS_EVENT, changed); refresh();
   return [h('div', { className: 'grid' }, h('div', {}, town, which), street, house, field(tr('Numer lokalu'), 'flat', () => { /* zostaje w przeglądarce */ }), post, country,

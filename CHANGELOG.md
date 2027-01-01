@@ -2,6 +2,17 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.8.0 – 2027-01-01
+
+### Nowe
+- Miejscowość podpowiada się od dwóch liter, także bez polskich znaków. Lista miast jest na stronie, więc nikogo o to nie pytamy.
+- Ostrzeżenie, gdy numer telefonu ma złą liczbę cyfr.
+- Na telefonie „Pobierz PDF” i liczba uwag są zawsze na dole druku.
+
+### Zmienione
+- Kreator: pytanie, objaśnienie i odpowiedzi są w jednej ramce, a postęp nad nią. Pierwsze pytanie to „Kim się opiekujesz?”, a dni są osobno.
+- Hasło do kopii: wygeneruj, kopiuj i pokaż to ikony w polu.
+
 ## 1.7.0 – 2027-01-01
 
 ### Nowe

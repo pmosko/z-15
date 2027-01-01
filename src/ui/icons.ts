@@ -30,3 +30,9 @@ const FLAGS: Record<Lang, Part[]> = {
   uk: [area('#0057b7', 0, 0, 24, 8), area('#ffd700', 0, 8, 24, 8)],
 };
 export function flag(l: Lang): SVGElement { const f = draw(FLAGS[l], '0 0 24 16'); f.classList.add('flag'); return f; }
+const stroke = (d: string): Part => ['path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
+const dot = (cx: string, cy: string): Part => ['circle', { cx, cy, r: '1.35', fill: 'currentColor' }];
+export const eye = (off = false) => draw([stroke('M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'), stroke('M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z'), ...(off ? [stroke('M4 4l16 16')] : [])]);
+export const copyIcon = () => draw([stroke('M9 9h10.5v11H9z'), stroke('M15 9V4H4.5v11H9')]);
+/** Kostka: losowe hasło. */
+export const dice = () => draw([stroke('M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z'), dot('8.2', '8.2'), dot('15.8', '8.2'), dot('12', '12'), dot('8.2', '15.8'), dot('15.8', '15.8')]);

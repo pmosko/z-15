@@ -1,12 +1,12 @@
 export const SECTIONS = ['ty', 'dzieci', 'pracodawca', 'osoby', 'kopia'] as const;
 export type Section = (typeof SECTIONS)[number];
 /** Pytania kreatora w kolejności zadawania; ostatni jest gotowy druk. */
-export const ORDER = ['dni', 'powod', 'dziecko', 'orzeczenie', 'domownik', 'gospodarstwo', 'rodzic', 'rodzic-zasilek', 'malzonek', 'krewni', 'ty', 'adres', 'konto', 'pracodawca', 'zmiana-pracodawcy', 'druk'] as const;
+export const ORDER = ['kto', 'dni', 'dziecko', 'orzeczenie', 'domownik', 'gospodarstwo', 'rodzic', 'rodzic-zasilek', 'malzonek', 'krewni', 'ty', 'adres', 'konto', 'pracodawca', 'zmiana-pracodawcy', 'druk'] as const;
 export type Step = (typeof ORDER)[number];
 export const PRINT = 'druk';
-/** Do wersji 1.6 kroki miały numery. Karta otwarta przed zmianą ma nadal działać. */
+/** Do wersji 1.6 kroki miały numery, a w 1.7 powód opieki był osobnym pytaniem. Karta otwarta przed zmianą ma nadal działać. */
 const NUMBERED: readonly Step[] = ['dni', 'dziecko', 'ty', 'pracodawca', 'druk'];
-export const stepOf = (v: unknown): Step | undefined => ORDER.find((x) => x === v) ?? (/^[1-5]$/.test(String(v)) ? NUMBERED[Number(v) - 1] : undefined);
+export const stepOf = (v: unknown): Step | undefined => ORDER.find((x) => x === v) ?? (v === 'powod' ? 'kto' : undefined) ?? (/^[1-5]$/.test(String(v)) ? NUMBERED[Number(v) - 1] : undefined);
 export type Route = { page: 'home' | 'sign' | 'settings' } | { page: 'care'; manual?: boolean } | { page: 'help'; entry?: string } | { page: 'step'; step: Step } | { page: 'data'; section: Section };
 const PAGES = [['sign', 'podpis'], ['care', 'dni'], ['help', 'pomoc'], ['settings', 'ustawienia']] as const;
 

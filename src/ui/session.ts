@@ -37,7 +37,7 @@ const blankPeriod = () => ({ from: '', to: '', zla: '' });
 const withPeriod = (d: Draft): Draft => (d.periods.length ? d : { ...d, periods: [blankPeriod()] });
 
 export function sessionFor(draft: Draft, path: Path = 'short'): Session {
-  return { id: crypto.randomUUID(), path, step: 'dni', tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null, year: null, day: draft.date };
+  return { id: crypto.randomUUID(), path, step: path === 'short' ? 'dni' : 'kto', tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null, year: null, day: draft.date };
 }
 /** `childId` = null: wniosek na dziecko, którego jeszcze nie ma w danych. */
 /** `relative`: nowa osoba, która nie jest dzieckiem. */

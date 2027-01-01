@@ -34,18 +34,9 @@ export const daysView: FieldView = (c) => {
 };
 const KIND: [string, string][] = [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]];
 const healthyHint = () => h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'));
-/** Dni razem z powodem: przy kolejnym wniosku i w okienku na druku. */
+/** Dni razem z powodem: przy kolejnym wniosku i w okienku na druku. W kreatorze powód wynika z pierwszego pytania. */
 export const periodView: FieldView = (c) => (draftOf(c).kind === 'relative' ? daysView(c)
   : [...daysView(c), choice(tr('Powód opieki'), KIND, draftOf(c).kind === 'healthy' ? 'healthy' : 'sick', (v) => c.app.setDraft({ kind: v as 'sick' | 'healthy' }), healthyHint()).el]);
 /** Jedyny przypadek, którego strona nie wypełni. Ta sama informacja w kreatorze i na druku. */
 export const newbornNote = (): HTMLElement[] => [h('p', {}, tr('To dodatkowy zasiłek: osobne 56 dni poza wspólnym limitem, z innymi załącznikami. Tego wniosku strona nie wypełni, więc użyj pustego druku ZUS.')),
   h('p', {}, outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl), ' · ', link(tr('Kiedy przysługuje'), '#/pomoc/pelny-druk'))];
-/** Osobne pytanie kreatora. Tu też wychodzi na jaw jedyny przypadek, którego nie obsługujemy. */
-export const reasonView: FieldView = (c) => {
-  const ses = () => c.app.session!, stop = h('div', { role: 'status' });
-  const see = () => stop.replaceChildren(...(ses().special ? [h('div', { className: 'note' }, ...newbornNote())] : []));
-  see();
-  return [choice(tr('Powód opieki'), [...KIND, ['newborn', tr('Noworodek do 8 tygodni, którym jego mama nie może się zająć, np. jest w szpitalu')]], ses().special ? 'newborn' : draftOf(c).kind === 'healthy' ? 'healthy' : 'sick', (v) => {
-    c.app.setSession({ ...ses(), special: v === 'newborn' }); c.app.setDraft({ kind: v === 'healthy' ? 'healthy' : 'sick' }); see();
-  }, h('small', {}, tr('Zdrowe dziecko wybierz też wtedy, gdy choruje jego niania albo gdy drugi rodzic, który się nim zajmuje, choruje, rodzi lub jest w szpitalu.'))).el, stop];
-};

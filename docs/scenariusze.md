@@ -1,6 +1,6 @@
 # Z-15 – katalog scenariuszy
 
-Aktualny dla wersji 1.7.0 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
+Aktualny dla wersji 1.8.0 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
 Źródła szczegółowe: `badania/druk.md` (D-…), `badania/przepisy.md` (P-…), `badania/praktyka.md` (S-…, V-…).
 
 ## Jak czytać
@@ -24,7 +24,7 @@ Tabele podają **różnice** względem WB. Wiersze dni: **a** (do 8 lat / chore 
 3. **Ten sam dzień jednego opiekuna** liczy się raz w każdym wierszu i raz w sumie. Dzieci w różnych wierszach w tym samym dniu: 1 w a, 1 w b, 1 w sumie (◐).
 4. **Dni bez podstawy** (np. zdrowe 9 lat bez orzeczenia) nie wchodzą do żadnego wiersza; aplikacja ostrzega.
 5. **Pkt 2** wynika z danych dziecka, jeśli choć jeden dzień opieki przypada od 14. urodzin. Wcześniej NIE.
-6. **Powód opieki** (chore albo zdrowe dziecko) jest osobnym pytaniem kreatora, a przy kolejnym wniosku stoi pod dniami. Domyślnie „chore”. Dokładniejszego powodu aplikacja nie zapisuje, a listę załączników pokazuje w całości.
+6. **Powód opieki** (chore albo zdrowe dziecko) wynika z pierwszego pytania kreatora, a przy kolejnym wniosku stoi pod dniami. Domyślnie „chore”. Dokładniejszego powodu aplikacja nie zapisuje, a listę załączników pokazuje w całości.
 7. **Zapis:** jeden dzień `07.01.2027`, okres `07.01.2027–13.01.2027`, kilka po średniku. Liczba dni bez zera z przodu, wyśrodkowana w ramce.
 8. **Zbyt długi tekst:** ostrzeżenie, a na druku mniejsza czcionka, najmniej 6 pt. Jeśli nadal się nie mieści, zostaje tyle całych słów, ile wejdzie, a ostrzeżenie mówi, co wypadło.
 
@@ -50,6 +50,7 @@ Tabele podają **różnice** względem WB. Wiersze dni: **a** (do 8 lat / chore 
 | A-16 | Konto zagraniczne | ostrzeżenie: nie mieści się w polu | V | ✔ | tak | D-12 |
 | A-17 | Adres za granicą | państwo wpisane; kod w innym formacie bez ostrzeżenia | P V | ✔ państwo, ◐ kod | tak | D-04 |
 | A-18 | Adres polski, kod `43100` | ostrzeżenie o formacie | V | ✔ | tak | V-03 |
+| A-27 | Telefon: 9 cyfr, `+48`, zagraniczny z `+`, za krótki, za długi | ostrzeżenie tylko przy złej długości | V | ✔ | tak | zgłoszenie z 01.01.2027 |
 | A-19 | Bez numeru lokalu lub telefonu | pola puste, bez ostrzeżenia | P V | ✔ | tak | D-03, D-05 |
 | A-20 | Tekst dłuższy niż pole (np. nazwa płatnika) | reguła 8 | V P | ● | tak | V-28 |
 | A-21 | Z numerem lokalu i telefonem | oba wpisane | P | ✔ | tak | D-05 |
@@ -118,7 +119,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | W-14 | Urodzone 29.02.2012, opieka 27.02–02.03.2026 | aplikacja działa i ostrzega o granicy wieku; podziału dni test nie sprawdza | V | ? | tak | recenzja |
 | W-15 | Niania lub dzienny opiekun chory, szpital lub poród rodzica, izolacja | druk jak W-11, inne załączniki w przypomnieniu | R | ✔ | tak | S-29, S-31, S-32 |
 | W-16 | Noworodek, matka w szpitalu (dodatkowe 56 dni) | dni poza limitem i poza liczbą dni na druku | R | ✔ | nie | P-45, P-48 |
-| W-17 | Noworodek, dodatkowe 56 dni | kreator rozpoznaje go w drugim pytaniu i razem z pomocą odsyła do pustego druku ZUS | R E | ? | tak | S-40 |
+| W-17 | Noworodek, dodatkowe 56 dni | kreator rozpoznaje go w pierwszym pytaniu i razem z pomocą odsyła do pustego druku ZUS | R E | ? | tak | S-40 |
 | W-18 | Pełnoletnie dziecko, rodzic, teść, małżonek, wnuk | „Ktoś inny z rodziny”: wiersz b, limit 14, pkt 2 TAK; orzeczenie i drugi rodzic puste | R P E | ✔ prawo, ◐ puste części | tak | P-13, S-25, S-49 |
 | W-20 | Opieka nad małżonkiem | strona 4: jego dane drugi raz, bez uwagi o powtórzonym numerze PESEL | P V E | ✔ | tak | druk, str. 4 |
 | W-21 | Opieka nad rodzicem, a małżonek to drugi rodzic dziecka | strona 4: małżonek z Danych i jego dni z historii; strona 3 bez drugiego rodzica | R P E | ✔ | tak | druk, str. 3–4 |
@@ -236,7 +237,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | H-25 | Sama klawiatura | od pulpitu do PDF | E | tak |
 | H-26 | Telefon: podgląd druku | lista części, powiększenie, nic nie wystaje | E | tak |
 | H-27 | Szukanie firmy po nazwie albo NIP | wpisuje nazwę i NIP, dopiero po „Szukaj” | E | tak |
-| H-28 | Podpowiedzi adresów | domyślnie włączone; ulica od 3 liter, kod pocztowy z rejestru | E | tak |
+| H-28 | Podpowiedzi adresów | domyślnie włączone; miasto od 2 liter z listy na stronie, także bez polskich znaków; ulica od 3 liter i kod pocztowy z rejestru | E | tak |
 | H-29 | Rejestr nie odpowiada | komunikat, wpisane dane zostają | E | tak |
 | H-30 | Ten sam PESEL u dwóch osób, dorosły jako dziecko, dziecko jako rodzic lub małżonek, płeć niezgodna z pokrewieństwem | uwaga przy polu, także w Danych; PDF powstaje | V E | tak |
 | H-31 | „Drugi rodzic nieznany” i małżonek jako ten rodzic | ostatnia odpowiedź wygrywa, druga się poprawia i jest o tym komunikat | R E | tak |
@@ -260,10 +261,11 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | H-49 | Zmiana w ustawie | automat zgłasza ją raz, a drugi raz 30 dni przed wejściem w życie; niczego sam nie zmienia | R | tak |
 | H-50 | Karta otwarta na druku sprzed zmiany kroków | dawne numery `#/wniosek/1`–`5` otwierają właściwe pytanie albo druk, wpisane dane zostają | E | tak |
 | H-51 | Zmiana dopisanych dni | formularz z danymi wpisu; zapis go podmienia, anulowanie zostawia; dni liczą się raz | E | tak |
-| H-52 | Druk na telefonie | jeden rząd stron i lupa, także przy 320 px; informacja ZUS pod drukiem | E | tak |
+| H-52 | Druk na telefonie | jeden rząd stron i lupa, także przy 320 px; informacja ZUS pod drukiem; pobieranie i liczba uwag zawsze na dole ekranu | E | tak |
 | H-53 | Dni ponad limit na pulpicie | suma, kreska limitu, skutek i „Dlaczego?”; osobne limity tylko, gdy ktoś z nich korzystał | E | tak |
 | H-54 | Licznik przy wniosku | pasek i liczba pokazują limit osoby, której dotyczy wniosek, także bez dat; suma rodziny osobno, gdy użyto kilku limitów | E | tak |
-| H-56 | Kreator: pierwszy wniosek albo nowa osoba | jeden temat na ekran, pytania zależą od odpowiedzi; puste można pominąć i zostaje żółte na druku; „Nie” przy innych krewnych czyści ich dane; z druku wraca się do ostatniego pytania | R E | tak |
+| H-56 | Kreator: pierwszy wniosek albo nowa osoba | jeden temat na ekran, pytanie w jednej ramce z odpowiedziami; pytania zależą od odpowiedzi; puste można pominąć i zostaje żółte na druku; „Nie” przy innych krewnych czyści ich dane; z druku wraca się do ostatniego pytania | R E | tak |
+| H-57 | Hasło do kopii | ikony w polu: wygeneruj, kopiuj, pokaż; kopiowanie nieaktywne przy pustym polu | E | tak |
 | H-55 | Zgłoszenie z formularza | zadanie i e-mail z linkami: na GitHub (bez kontaktu) i do odpowiedzi; dłuższa treść nie ucina linków | R | tak |
 
 ## Przypomnienia po utworzeniu PDF

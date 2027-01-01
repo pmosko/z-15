@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { typo } from '../i18n/typo';
+import { eye } from './icons';
 type Child = Node | string | null | undefined | false;
 type Props = Record<string, unknown>;
 /** Tworzy element. Tekst zawsze trafia jako tekst, nigdy jako HTML. */
@@ -96,7 +97,7 @@ export const link = (text: string, href: string, className?: string) => h('a', {
 export const outside = (text: string, href: string) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 export const button = (text: string, onclick: () => void, className = 'btn') => h('button', { type: 'button', className, onclick }, text);
 
-export interface FieldOptions { hint?: string; type?: string; inputMode?: string; wide?: boolean; list?: string[]; min?: string; max?: string; autocomplete?: string; /** Klucz pola druku: przy nim pokażą się uwagi. */ key?: string; /** Usuwa znaki, które w tym polu nie mają sensu. */ clean?: (raw: string) => string }
+export interface FieldOptions { hint?: string; /** Dodatkowe ikony w polu hasła. */ tools?: HTMLElement[]; type?: string; inputMode?: string; wide?: boolean; list?: string[]; min?: string; max?: string; autocomplete?: string; /** Klucz pola druku: przy nim pokażą się uwagi. */ key?: string; /** Usuwa znaki, które w tym polu nie mają sensu. */ clean?: (raw: string) => string }
 /** Krzyżyk w polu. Poza kolejnością Tab, bo z klawiatury wystarczy zaznaczyć tekst i usunąć. */
 function clearable<T extends HTMLInputElement | HTMLTextAreaElement>(input: T, labelId: string): HTMLElement {
   const x = h('button', { type: 'button', className: 'clear', tabIndex: -1, 'aria-label': tr('Wyczyść'), 'aria-describedby': labelId, onclick: () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); } }, '×');
@@ -108,10 +109,13 @@ function clearable<T extends HTMLInputElement | HTMLTextAreaElement>(input: T, l
   } else input.placeholder = ' ';
   return h('div', { className: 'control' }, input, x);
 }
+/** Przycisk z samą ikoną w polu; nazwę czyta czytnik ekranu, a mysz widzi ją w dymku. */
+export const iconButton = (label: string, icon: SVGElement, onclick: () => void, className = 'tool'): HTMLButtonElement => tip(h('button', { type: 'button', className, 'aria-label': label, onclick }, icon), label);
 /** Hasło wpisuje się raz, więc trzeba móc je zobaczyć. */
-function revealable(input: HTMLInputElement): HTMLElement {
-  const b = h('button', { type: 'button', className: 'clear show-pass', 'aria-pressed': 'false', onclick: () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; b.textContent = on ? tr('Ukryj') : tr('Pokaż'); b.setAttribute('aria-pressed', String(on)); } }, tr('Pokaż'));
-  return h('div', { className: 'control' }, input, b);
+function revealable(input: HTMLInputElement, tools: HTMLElement[] = []): HTMLElement {
+  const b = iconButton(tr('Pokaż hasło'), eye(), () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; b.replaceChildren(eye(on)); b.setAttribute('aria-pressed', String(on)); }, 'tool show-pass');
+  b.setAttribute('aria-pressed', 'false');
+  return h('div', { className: 'control secret' }, input, h('div', { className: 'in-field' }, ...tools, b));
 }
 /** Data ustawiona przez aplikację, a nie przez wpisanie. */
 export function setDate(box: HTMLElement, v: string) { const i = box.querySelector('input')!; if (i.value !== v) { i.value = v; i.dispatchEvent(new Event('change')); } }
@@ -134,7 +138,7 @@ export function textField(label: string, value: string, commit: (v: string) => v
   if (o.max) input.max = o.max;
   if (hint) input.setAttribute('aria-describedby', hint.id);
   if (list) input.setAttribute('list', list.id);
-  return h('div', { className: o.wide ? 'field wide' : 'field', 'data-key': o.key }, h('label', { id: `${id}t`, htmlFor: id }, label), o.type === 'password' ? revealable(input) : clearable(input, `${id}t`), hint, list);
+  return h('div', { className: o.wide ? 'field wide' : 'field', 'data-key': o.key }, h('label', { id: `${id}t`, htmlFor: id }, label), o.type === 'password' ? revealable(input, o.tools) : clearable(input, `${id}t`), hint, list);
 }
 export function areaField(label: string, value: string, commit: (v: string) => void, hint?: string): HTMLElement {
   const id = uid(), area = h('textarea', { id, rows: 2, value, oninput: () => commit(area.value) });

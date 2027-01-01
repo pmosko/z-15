@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { NIP2, PESEL, baseState, child, period, record } from '../helpers/state';
-import { answer, at, create, dialog, field, first, gaps, languages, menu, open, pickLanguage, stored, toForm, warnings } from './helpers';
+import { answer, at, create, dialog, field, first, gaps, languages, menu, open, pickLanguage, stored, toForm, warnings, next, toDays } from './helpers';
 
 const two = { nip: NIP2, regon: '', pesel: '', document: '', name: 'Druga Firma' };
 test('H-35 F-23 profil drugiego rodzica: wspólne dziecko i dni, osobny pracodawca', async ({ page }) => {
@@ -15,7 +15,7 @@ test('H-35 F-23 profil drugiego rodzica: wspólne dziecko i dni, osobny pracodaw
 });
 test('H-39 zaczęty wniosek czeka przy swojej osobie, a dodanie profilu o nic nie pyta', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await expect(dialog(page)).toHaveCount(0); await expect(page.getByLabel('Imię', { exact: true }).first()).toHaveValue('Ewa');
-  await at(page, '#/dane/osoby'); await expect(page.locator('[data-person]').filter({ hasText: 'Adam' })).toContainText('ma zaczęty wniosek'); await menu(page, 'Start'); await expect(page.getByText('Niedokończony wniosek')).toHaveCount(0); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-08'); await menu(page, 'Start');
+  await at(page, '#/dane/osoby'); await expect(page.locator('[data-person]').filter({ hasText: 'Adam' })).toContainText('ma zaczęty wniosek'); await menu(page, 'Start'); await expect(page.getByText('Niedokończony wniosek')).toHaveCount(0); await page.getByRole('button', { name: /^Ola/ }).click(); await toDays(page); await first(page).fill('2027-01-08'); await menu(page, 'Start');
   await page.getByRole('radio', { name: 'Adam Kowalski' }).check(); await expect(page.getByText(/Zaczęty wniosek czeka/)).toBeVisible(); await page.getByRole('button', { name: 'Wróć do niego' }).click(); await expect(first(page)).toHaveValue('2027-01-07');
   await page.reload(); await menu(page, 'Start'); await page.getByRole('radio', { name: 'Ewa Kowalska' }).check(); await page.getByRole('button', { name: 'Wróć do niego' }).click(); await expect(first(page)).toHaveValue('2027-01-08');
   await at(page, '#/dane/kopia'); await page.getByRole('button', { name: 'Usuń wszystko' }).click(); await page.getByRole('button', { name: 'Tak, usuń wszystko' }).click(); expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('z15')))).toEqual([]);
@@ -37,9 +37,9 @@ test('H-35 usunięcie profilu zostawia dni', async ({ page }) => {
   await open(page, baseState()); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await at(page, '#/dane/pracodawca'); await page.getByLabel('Nazwa pracodawcy').fill('Firma Ewy'); await menu(page, 'Start'); await toForm(page, '2027-01-07'); await create(page); await page.getByRole('link', { name: 'Wróć na start' }).click(); await page.getByRole('radio', { name: 'Adam Kowalski' }).check();
   await at(page, '#/dane/dzieci'); await expect(page.getByText(/ma własny profil/)).toBeVisible(); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: 'Usuń profil' }).click(); await page.getByRole('button', { name: 'Na pewno usunąć profil?' }).click(); await menu(page, 'Start'); await expect(page.getByText('59 z 60')).toBeVisible(); expect((await stored(page)).version).toBe(1);
 });
-test('hasło można pokazać', async ({ page }) => { await open(page, baseState()); await at(page, '#/dane/kopia'); const p = page.getByLabel(/^Hasło do nowego pliku/); await p.fill('abc'); await page.getByRole('button', { name: 'Pokaż', exact: true }).first().click(); await expect(p).toHaveAttribute('type', 'text'); });
+test('hasło można pokazać', async ({ page }) => { await open(page, baseState()); await at(page, '#/dane/kopia'); const p = page.getByLabel(/^Hasło do nowego pliku/); await p.fill('abc'); await page.getByRole('button', { name: 'Pokaż hasło' }).first().click(); await expect(p).toHaveAttribute('type', 'text'); });
 test('H-35 wniosek zaczęty przez jedną osobę nie otwiera się u drugiej, także po odświeżeniu', async ({ page, context }) => {
-  await open(page, baseState()); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await menu(page, 'Start'); await page.getByRole('button', { name: /^Ola/ }).click(); await page.getByLabel('Pierwszy dzień').fill('2027-01-07');
+  await open(page, baseState()); await at(page, '#/dane/osoby'); await page.getByRole('button', { name: '+ Ewa Kowalska' }).click(); await menu(page, 'Start'); await page.getByRole('button', { name: /^Ola/ }).click(); await toDays(page); await page.getByLabel('Pierwszy dzień').fill('2027-01-07');
   const b = await context.newPage(); await b.goto('./'); await b.getByRole('radio', { name: 'Adam Kowalski' }).check(); await expect(page.getByText(/W\sinnej karcie wybrano inną osobę/)).toBeVisible(); await expect(page.getByLabel('Pierwszy dzień')).toHaveValue('');
   await page.getByLabel('Pierwszy dzień').fill('2027-01-08'); const saved = await page.evaluate(() => sessionStorage.getItem('z15.session')); await page.goto('about:blank'); await b.getByRole('radio', { name: 'Ewa Kowalska' }).check(); await page.goto('./#/wniosek/1'); expect(saved).toContain('2027-01-08'); await expect(page.getByLabel('Pierwszy dzień')).toHaveValue('2027-01-07');
 });
@@ -48,5 +48,5 @@ test('H-36 zmiana pracodawcy po PDF zostawia gotowy wniosek w historii', async (
   expect((await stored(page)).applications.map((a) => a.payer.name)).toEqual(['Firma Testowa sp. z o.o.', 'Druga Firma']);
 });
 test('H-38 bez pamięci przeglądarki zmiana języka najpierw pyta', async ({ page }) => {
-  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('', 'QuotaExceededError'); }; }); await page.goto('./'); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await pickLanguage(page, 'English'); await page.getByRole('button', { name: 'Zostań' }).click(); await expect(languages(page)).toHaveAttribute('aria-label', /Polski/); await expect(page.getByLabel('Pierwszy dzień')).toHaveValue('2027-01-07'); await pickLanguage(page, 'English'); await page.getByRole('button', { name: 'Zmień i wyczyść' }).click(); await expect(page.getByLabel('First day')).toBeVisible();
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('', 'QuotaExceededError'); }; }); await page.goto('./'); await next(page); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await pickLanguage(page, 'English'); await page.getByRole('button', { name: 'Zostań' }).click(); await expect(languages(page)).toHaveAttribute('aria-label', /Polski/); await expect(page.getByLabel('Pierwszy dzień')).toHaveValue('2027-01-07'); await pickLanguage(page, 'English'); await page.getByRole('button', { name: 'Zmień i wyczyść' }).click(); await expect(page.getByLabel('First day')).toBeVisible();
 });

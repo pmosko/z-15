@@ -3,7 +3,7 @@ import { FIELDS } from '../../src/pdf/fields';
 import { GROUPS, groupOf } from '../../src/ui/groups';
 import { makePesel } from '../helpers/ids';
 import { NIP, PESEL, baseState, child, period, record } from '../helpers/state';
-import { create, dialog, done, field, gaps, open, openPart, stored, toForm, warnings } from './helpers';
+import { create, dialog, done, field, gaps, open, openPart, stored, toForm, warnings, issues } from './helpers';
 
 const stranger = () => baseState({ applicant: { ...baseState().applicant, spouseId: null } });
 const show = (page: Page, n: number) => page.getByRole('button', { name: `Strona ${n}`, exact: true }).click();
@@ -71,7 +71,7 @@ test('żółte znikają po uzupełnieniu', async ({ page }) => {
   await openPart(page, 'disability'); await dialog(page).getByRole('radio', { name: 'Nie' }).check(); await done(page); expect(await gaps(page)).toEqual([]); await expect(page.locator('.f.missing')).toHaveCount(0);
 });
 test('H-04 E-18 PDF mimo ostrzeżeń i bez śladu po nich', async ({ page }) => {
-  await open(page, baseState({ children: [child({ lastDisabilityAnswer: null, relationship: '' })] })); await toForm(page, '2027-01-07'); await expect(page.getByRole('button', { name: 'Pobierz mimo ostrzeżeń: 2' })).toBeVisible();
+  await open(page, baseState({ children: [child({ lastDisabilityAnswer: null, relationship: '' })] })); await toForm(page, '2027-01-07'); await issues(page, 2);
   const pdf = await create(page); expect(pdf.pages).toBe(5); expect(pdf.text).not.toMatch(/ostrze/i);
 });
 test('zmiana trafia tam, gdzie mówi okienko', async ({ page }) => {

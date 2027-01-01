@@ -66,6 +66,7 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | Nie wybrano dziecka. | nie wybrano dziecka | druk, strona 2 | `child-missing` |
 | Nie podano stopnia pokrewieństwa dziecka | nie podano pokrewieństwa | druk, strona 2 | `relationship-missing` |
 | Kod pocztowy powinien mieć postać 00-000. | kod pocztowy ma zły format | postać 00-000 | `postcode` |
+| Numer telefonu powinien mieć 9 cyfr | numer telefonu ma za mało lub za dużo cyfr | 9 cyfr w Polsce, do 15 za granicą | `phone` |
 | Nie podano konta. | brak konta, więc przy wypłacie z ZUS przyjdzie przekaz | druk, strona 2 | `no-account` |
 | Druk mieści tylko polski numer konta (26 cyfr). | konto zagraniczne nie mieści się na druku | 26 cyfr na druku | `foreign-account` |
 | To rachunek do opłacania składek ZUS | podano konto do wpłaty składek ZUS zamiast własnego | budowa numeru konta | `zus-account` |

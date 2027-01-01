@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ACCOUNT, baseState, child } from '../helpers/state';
-import { at, dialog, field, first, gaps, next, skipDays, open, stored, to } from './helpers';
+import { at, dialog, field, first, gaps, next, skipDays, open, stored, to, toDays } from './helpers';
 
 test('konto: tylko cyfry, w grupach, najwyżej 26', async ({ page }) => {
   await open(page, baseState({ applicant: { ...baseState().applicant, account: '' } })); await at(page, '#/dane/ty'); const box = page.getByLabel('Numer konta'), card = page.getByRole('region', { name: 'Konto do wypłaty' });
@@ -24,14 +24,14 @@ test('pokrewieństwo: gotowe odpowiedzi albo własna', async ({ page }) => {
   await page.reload(); await expect(g.getByRole('radio', { name: 'Inne, wpiszę' })).toBeChecked(); await expect(page.getByLabel('Wpisz stopień pokrewieństwa')).toHaveValue('wnuczka');
 });
 test('małżonek jako rodzic dziecka da się wybrać, zanim wpisano jego dane', async ({ page }) => {
-  await open(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola'); await to(page, 'malzonek');
+  await open(page); await next(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola'); await to(page, 'malzonek');
   await page.getByRole('radio', { name: 'Tak, drugi rodzic dziecka' }).check(); const s = await stored(page); expect(s.parents).toHaveLength(1); expect(s.applicant).toMatchObject({ marital: 'married', spouseId: s.parents[0]!.id }); expect(s.children[0]!.otherParentId).toBe(s.parents[0]!.id);
   await to(page, 'druk'); expect(await gaps(page)).toContain('parent'); expect(await gaps(page)).not.toContain('spouse');
 });
 test('kreator: Zacznij od nowa czyści wniosek, a na życzenie też wpisane dane', async ({ page }) => {
-  await open(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola');
+  await open(page); await next(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię').fill('Ola');
   await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wróć do niedokończonego' }).click(); await expect(page.getByText(/Pytanie 3 z/)).toBeVisible();
-  await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wyczyść też wpisane dane' }).click(); await expect(first(page)).toHaveValue(''); expect(await page.evaluate(() => localStorage.getItem('z15.state'))).toBeNull(); await skipDays(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('');
+  await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await dialog(page).getByRole('button', { name: 'Wyczyść też wpisane dane' }).click(); await toDays(page); await expect(first(page)).toHaveValue(''); expect(await page.evaluate(() => localStorage.getItem('z15.state'))).toBeNull(); await skipDays(page); await expect(page.getByRole('region', { name: 'Dziecko', exact: true }).getByLabel('Imię')).toHaveValue('');
 });
 test('kreator przy zapisanych danych czyści tylko wniosek', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-01-07'); await page.getByRole('button', { name: 'Zacznij od nowa' }).click(); await expect(dialog(page).getByRole('button', { name: /wpisane dane/ })).toHaveCount(0); await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(page.getByRole('heading', { name: 'Na kogo dziś wniosek?' })).toBeVisible(); expect((await stored(page)).children).toHaveLength(1);

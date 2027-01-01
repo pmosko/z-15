@@ -21,7 +21,7 @@ for (const [lang, words] of [['en', { days: 'First day', next: 'Next', title: "W
     });
   });
 }
-const createButton2 = (page: Page) => page.locator('.side .btn.big');
+const createButton2 = (page: Page) => page.locator('.side .save, .get-bar .primary').filter({ visible: true });
 test('H-38 przełączenie języka zostawia zaczęty wniosek, a pokrewieństwo zapisuje się po polsku', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: /^Ola/ }).click(); await page.getByLabel('Pierwszy dzień').fill('2027-01-07'); await pickLanguage(page, 'English');
   await expect(page.getByLabel('First day')).toHaveValue('2027-01-07'); await at(page, '#/dane/dzieci'); await expect(page.getByRole('radio', { name: 'daughter', exact: true })).toBeChecked(); await page.getByRole('radio', { name: 'son', exact: true }).check(); expect((await stored(page)).children[0]!.relationship).toBe('syn');

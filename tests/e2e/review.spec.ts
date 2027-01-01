@@ -35,7 +35,7 @@ test('R2 inny drugi rodzic nie dziedziczy dni poprzedniego', async ({ page }) =>
   await page.getByRole('button', { name: 'Strona 3', exact: true }).click(); await field(page, 'parent.lastName').click(); await dialog(page).getByRole('radio', { name: 'Iga' }).check(); await done(page); await expect(field(page, 'parent.received.no')).toHaveText('✕'); await expect(field(page, 'parent.days.a')).toHaveText('');
 });
 test('odpowiedź o nowym drugim rodzicu nie ginie przy przejściu dalej', async ({ page }) => {
-  await open(page); await first(page).fill('2027-01-07'); await to(page, 'rodzic'); const box = page.getByRole('region', { name: 'Drugi rodzic', exact: true }); await box.getByLabel('Imię').fill('Ewa'); await box.getByLabel('Nazwisko').fill('Nowak'); await next(page); await page.getByRole('group', { name: /drugiemu rodzicowi/ }).getByRole('radio', { name: 'Tak' }).check(); await page.getByLabel(/^Drugi rodzic: dni na dzieci/).fill('5');
+  await open(page); await next(page); await first(page).fill('2027-01-07'); await to(page, 'rodzic'); const box = page.getByRole('region', { name: 'Drugi rodzic', exact: true }); await box.getByLabel('Imię').fill('Ewa'); await box.getByLabel('Nazwisko').fill('Nowak'); await next(page); await page.getByRole('group', { name: /drugiemu rodzicowi/ }).getByRole('radio', { name: 'Tak' }).check(); await page.getByLabel(/^Drugi rodzic: dni na dzieci/).fill('5');
   await to(page, 'druk'); await expect(page.locator('.said [data-group=parentCare]')).toContainText('TAK');
 });
 test.describe('R4 wolne tworzenie PDF', () => {

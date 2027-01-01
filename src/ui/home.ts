@@ -18,7 +18,7 @@ const overLimit = (n: number) => { const text = tr`${days(n)} ponad limit. Za te
 export function renderHome(root: HTMLElement, app: App) {
   const s = app.store.get(), year = yearOf(today()), ses = app.session;
   const records = activeRecords(s).slice().sort((a, b) => firstDay(b.draft).localeCompare(firstDay(a.draft)));
-  const begin = (id: string | null, relative = false) => app.begin(startSession(app.store.get(), id, today(), relative), { page: 'step', step: 'dni' });
+  const begin = (id: string | null, relative = false) => { const ses = startSession(app.store.get(), id, today(), relative); app.begin(ses, { page: 'step', step: ses.step }); };
   root.append(h('h1', {}, tr('Na kogo dziś wniosek?')), ...[whoPicker(app)].filter((x) => x !== null));
   if (unfinished(ses)) {
     const child = s.children.find((c) => c.id === ses!.draft.childId), when = describePeriods(ses!.draft);

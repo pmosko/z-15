@@ -17,10 +17,10 @@ test.describe('H-56 kreator', () => {
     await person(page, 'Ola', 'Kowalska', PESEL.ola); await radio(page, 'córka').check(); await expect(button(page)).toHaveText('Dalej'); await expect(button(page)).toHaveClass(/primary/);
   });
   test('W-17 noworodek: od razu pusty druk, a „zwykły zasiłek” idzie dalej', async ({ page }) => {
-    await open(page); await setPeriod(page, '2027-01-07'); await next(page); await radio(page, /^Noworodek/).check(); await expect(page.getByText(/osobne 56\sdni/)).toBeVisible(); await expect(page.getByRole('link', { name: /Otwórz cały druk ZUS/ })).toHaveAttribute('href', /z15.*\.pdf$/); await expect(button(page)).toHaveText('To jednak zwykły zasiłek, dalej'); await expect(page.getByRole('link', { name: 'Przejdź od razu do druku' })).toBeHidden();
-    await next(page); await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(radio(page, /^Dziecko jest chore/)).toBeChecked(); await expect(page.getByText(/osobne 56\sdni/)).toBeHidden();
+    await open(page); await radio(page, /^Noworodkiem/).check(); await expect(page.getByText(/osobne 56\sdni/)).toBeVisible(); await expect(page.getByRole('link', { name: /Otwórz cały druk ZUS/ })).toHaveAttribute('href', /z15.*\.pdf$/); await expect(button(page)).toHaveText('To jednak zwykły zasiłek, dalej');
+    await next(page); await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(radio(page, 'Chorym dzieckiem')).toBeChecked(); await expect(page.getByText(/osobne 56\sdni/)).toBeHidden();
   });
-  test('W-11 zdrowe dziecko trafia do wniosku', async ({ page }) => { await open(page); await setPeriod(page, '2027-01-07'); await next(page); await radio(page, /^Dziecko jest zdrowe/).check(); await to(page, 'druk'); await create(page); expect((await stored(page)).applications[0]!.draft.kind).toBe('healthy'); });
+  test('W-11 zdrowe dziecko trafia do wniosku', async ({ page }) => { await open(page); await radio(page, /^Zdrowym dzieckiem/).check(); await setPeriod(page, '2027-01-07'); await to(page, 'druk'); await create(page); expect((await stored(page)).applications[0]!.draft.kind).toBe('healthy'); });
   test('W-04 W-08 nastolatek: orzeczenie i wspólne gospodarstwo', async ({ page }) => {
     await start(page, 'orzeczenie', makePesel('2011-01-05', '0002')); await answer(page, /orzeczenie o\sznacznym/, 'Tak').check(); await to(page, 'gospodarstwo'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Czy mieszkasz razem z tym dzieckiem?'); await expect(radio(page, 'Tak')).toBeChecked(); await radio(page, 'Nie').check();
     await to(page, 'druk'); await page5(page, 3); await expect(field(page, 'decl.shared.no')).toHaveText('✕'); await expect(page.locator('.year')).toContainText(/Dzieci z\sorzeczeniem, 2027/); await expect(page.locator('.year .total')).toHaveText('1 z 30');
@@ -56,7 +56,7 @@ test.describe('H-56 kreator', () => {
     await open(page, baseState({ manual: [manual({ who: 'other', label: 'babcia', days: { a: 2, b: 0, c: 0 } })] })); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await setPeriod(page, '2027-01-07'); await to(page, 'krewni'); await expect(answer(page, RELATIVES, 'Tak')).toBeChecked(); await answer(page, RELATIVES, 'Nie').check(); await expect(page.getByText(/jest zasiłek innego krewnego/).getByRole('link', { name: 'Dni opieki' })).toHaveAttribute('href', '#/dni/dopisane');
   });
   test('inne dziecko w pierwszym wniosku nie kończy kreatora', async ({ page }) => {
-    await start(page, 'ty'); await person(page, 'Adam', 'Kowalski', PESEL.me); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: '+ Dodaj dziecko' }).click(); await page.getByLabel('Imię', { exact: true }).last().fill('Jan'); await at(page, '#/wniosek/dni'); await radio(page, 'Jan').check(); await expect(page.getByText(/Pytanie 1 z/)).toBeVisible(); await to(page, 'pracodawca');
+    await start(page, 'ty'); await person(page, 'Adam', 'Kowalski', PESEL.me); await at(page, '#/dane/dzieci'); await page.getByRole('button', { name: '+ Dodaj dziecko' }).click(); await page.getByLabel('Imię', { exact: true }).last().fill('Jan'); await at(page, '#/wniosek/dni'); await radio(page, 'Jan').check(); await expect(page.getByText(/Pytanie 2 z/)).toBeVisible(); await to(page, 'pracodawca');
   });
   test('opieka w grudniu, wniosek w styczniu: pytania są o rok opieki', async ({ page }) => {
     await open(page, fresh()); await setPeriod(page, '2026-12-29'); await to(page, 'krewni'); await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Czy w\s2026 r\. zasiłek/); await radio(page, 'Nie').check(); await to(page, 'zmiana-pracodawcy'); await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Czy w\s2026 r\. zmienił/); await expect(page.getByRole('group', { name: /Czy w\s2026 r\. była zmiana/ })).toBeVisible();
@@ -67,25 +67,29 @@ test.describe('H-56 kreator', () => {
   });
   test('zmiana pracodawcy w pierwszym pytaniu nie gubi nowej osoby', async ({ page }) => {
     await open(page, baseState({ otherPayers: [{ nip: '', regon: '', pesel: '', document: '', name: 'Druga Firma' }] })); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await setPeriod(page, '2027-01-07'); await to(page, 'dziecko'); await page.getByLabel('Imię', { exact: true }).fill('Zoja'); await to(page, 'krewni'); await answer(page, RELATIVES, 'Nie').check();
-    await at(page, '#/wniosek/dni'); await radio(page, 'Druga Firma').check(); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await to(page, 'dziecko'); await expect(page.getByLabel('Imię', { exact: true })).toHaveValue('Zoja'); expect((await stored(page)).children).toHaveLength(2);
+    await at(page, '#/wniosek/dni'); await radio(page, 'Druga Firma').check(); await page.getByRole('link', { name: 'Wstecz' }).click(); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await to(page, 'dziecko'); await expect(page.getByLabel('Imię', { exact: true })).toHaveValue('Zoja'); expect((await stored(page)).children).toHaveLength(2);
   });
-  test('W-17 noworodek: informacja jest też na druku, gdy ktoś wejdzie tam z adresu', async ({ page }) => { await open(page); await setPeriod(page, '2027-01-07'); await next(page); await radio(page, /^Noworodek/).check(); await at(page, '#/wniosek/druk'); await expect(page.locator('.side').getByText(/osobne 56\sdni/)).toBeVisible(); });
+  test('W-17 noworodek: informacja jest też na druku, gdy ktoś wejdzie tam z adresu', async ({ page }) => { await open(page); await radio(page, /^Noworodkiem/).check(); await at(page, '#/wniosek/druk'); await expect(page.locator('.side').getByText(/osobne 56\sdni/)).toBeVisible(); });
   test('porzucony pierwszy wniosek: kolejny nadal pyta o resztę', async ({ page }) => {
     await open(page); await setPeriod(page, '2027-01-07'); await to(page, 'dziecko'); await person(page, 'Ola', 'Kowalska', PESEL.ola); await to(page, 'ty'); await person(page, 'Adam', 'Kowalski', PESEL.me); await menu(page, 'Start'); await page.getByRole('button', { name: /^Ola/ }).click(); await dialog(page).getByRole('button', { name: 'Porzuć i zacznij nowy' }).click(); await expect(page.getByText(/Pytanie 1 z/)).toBeVisible(); await to(page, 'pracodawca');
+  });
+  test('pytanie, objaśnienie i odpowiedzi są w jednej ramce pod postępem', async ({ page }) => {
+    await start(page, 'domownik'); const card = page.locator('.ask-card'); await expect(card.getByRole('heading', { level: 1 })).toHaveText('Czy ktoś w domu może się wtedy zająć dzieckiem?'); await expect(card.getByRole('radio')).toHaveCount(2);
+    const [bar, title, yes] = await Promise.all([page.locator('.parts-bar'), card.locator('h1'), card.getByRole('radio').first()].map(async (x) => (await x.boundingBox())!.y)); expect(bar!).toBeLessThan(title!); expect(yes! - title!).toBeLessThan(200);
   });
   test('od razu do druku i z powrotem do tego samego pytania', async ({ page }) => { await start(page, 'domownik'); await page.getByRole('link', { name: 'Przejdź od razu do druku' }).click(); expect(await gaps(page)).toContain('household'); await page.getByRole('link', { name: 'Wstecz' }).click(); await expect(page).toHaveURL(/domownik$/); });
   test('odświeżenie w środku zostawia pytanie i odpowiedzi', async ({ page }) => { await start(page, 'domownik'); await radio(page, 'Nie').check(); await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Czy ktoś w domu może się wtedy zająć dzieckiem?'); await expect(radio(page, 'Nie')).toBeChecked(); });
   test('nowe dziecko: bez pytań o Ciebie i pracodawcę', async ({ page }) => {
-    await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await setPeriod(page, '2027-01-07'); const seen: string[] = [];
-    for (let i = 0; i < 12 && !/druk$/.test(page.url()); i++) { seen.push(page.url().split('/').pop()!); await next(page); await expect.poll(() => page.url().split('/').pop()).not.toBe(seen.at(-1)); }
-    expect(seen).toEqual(['dni', 'powod', 'dziecko', 'orzeczenie', 'domownik', 'rodzic', 'malzonek', 'krewni'].filter((q) => q !== 'malzonek'));
+    await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); const seen: string[] = [];
+    for (let i = 0; i < 12 && !/druk$/.test(page.url()); i++) { if (/dni$/.test(page.url())) await setPeriod(page, '2027-01-07'); seen.push(page.url().split('/').pop()!); await next(page); await expect.poll(() => page.url().split('/').pop()).not.toBe(seen.at(-1)); }
+    expect(seen).toEqual(['kto', 'dni', 'dziecko', 'orzeczenie', 'domownik', 'rodzic', 'malzonek', 'krewni'].filter((q) => q !== 'malzonek'));
   });
   test('kolejny wniosek omija kreator', async ({ page }) => { await open(page, baseState({ children: [child()] })); await toForm(page, '2027-01-07'); await expect(page.getByText('Krok 2 z 2')).toBeVisible(); await expect(page.getByRole('link', { name: 'Przejdź od razu do druku' })).toHaveCount(0); });
   test('na wąskim telefonie każde pytanie się mieści, a „Dalej” jest obok „Wstecz”', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 }); await open(page); await first(page).fill('2027-01-07'); await next(page);
-    for (let i = 0; i < 12; i++) { expect(await fits(page), page.url()).toBe(true); const [a, b] = await page.locator('.step > .actions').first().locator('> *').evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().bottom))); expect(Math.abs(a! - b!), page.url()).toBeLessThan(12); await next(page); await page.waitForTimeout(30); }
+    await page.setViewportSize({ width: 320, height: 700 }); await open(page); await next(page); await first(page).fill('2027-01-07'); await next(page);
+    for (let i = 0; i < 11; i++) { expect(await fits(page), page.url()).toBe(true); const [a, b] = await page.locator('.step > .actions').first().locator('> *').evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().bottom))); expect(Math.abs(a! - b!), page.url()).toBeLessThan(12); await next(page); await page.waitForTimeout(30); }
   });
   for (const [lang, name, skip] of [['en-GB', 'Question 2 of 13', 'Skip for now'], ['uk-UA', 'Питання 2 з 13', 'Поки пропустити']] as const) test.describe(lang, () => {
-    test.use({ locale: lang }); test('pytania są przetłumaczone', async ({ page }) => { await open(page); await page.locator('input[type=date]').first().fill('2027-01-07'); await next(page); await expect(page.getByText(name)).toBeVisible(); await next(page); await expect(button(page)).toHaveText(skip); });
+    test.use({ locale: lang }); test('pytania są przetłumaczone', async ({ page }) => { await open(page); await next(page); await expect(page.getByText(name)).toBeVisible(); await page.locator('input[type=date]').first().fill('2027-01-07'); await next(page); await expect(button(page)).toHaveText(skip); });
   });
 });

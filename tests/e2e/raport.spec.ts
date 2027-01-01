@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { baseState, child, record } from '../helpers/state';
-import { create, createButton, dialog, done, first, next, skipDays, open, openPart, toForm, to } from './helpers';
+import { create, createButton, dialog, done, first, next, skipDays, open, openPart, toForm, to, issues } from './helpers';
 
 test('H-45 niepełny PDF: ekran podpisu mówi, co uzupełnić, i prowadzi z powrotem', async ({ page }) => {
   await open(page, baseState({ children: [child({ relationship: '', lastHouseholdAnswer: null })] })); await toForm(page, '2027-01-07'); await create(page);
@@ -21,7 +21,7 @@ test('H-46 Dalej bez dni przypomina raz, a potem przechodzi', async ({ page }) =
 });
 test('H-47 domownik: puste za pierwszym razem, potem ostatnia odpowiedź', async ({ page }) => {
   await open(page, baseState({ children: [child({ lastHouseholdAnswer: null })] })); await toForm(page, '2027-01-07');
-  await expect(page.getByRole('heading', { name: 'Do uzupełnienia: 1' })).toBeVisible(); await expect(createButton(page)).toHaveText('Pobierz mimo ostrzeżeń: 1');
+  await expect(page.getByRole('heading', { name: 'Do uzupełnienia: 1' })).toBeVisible(); await issues(page, 1);
   await openPart(page, 'household'); await dialog(page).getByRole('radio', { name: 'Nie', exact: true }).check(); await done(page); await create(page);
   await page.getByRole('link', { name: 'Wróć na start' }).click(); await expect(page.getByText('wniosek z 07.01.2027')).toBeVisible(); await expect(page.getByText('Opieka: 07.01.2027')).toBeVisible();
   await toForm(page, '2027-02-04'); await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible();
@@ -29,7 +29,7 @@ test('H-47 domownik: puste za pierwszym razem, potem ostatnia odpowiedź', async
 test('liczba braków na liście i na przycisku jest ta sama, a druk mówi, który to krok', async ({ page }) => {
   await open(page); await skipDays(page); await to(page, 'druk');
   await expect(page.getByText('Ostatni krok')).toBeVisible(); const n = await page.locator('.side .todo li').count(); expect(n).toBeGreaterThan(3);
-  await expect(createButton(page)).toHaveText(`Pobierz mimo ostrzeżeń: ${n}`);
+  await issues(page, n);
 });
 test('licznik pokazuje ten wniosek osobno, a historia odmienia dni', async ({ page }) => {
   await open(page, baseState({ applications: [record({})] })); await page.getByRole('button', { name: /^Ola/ }).click(); await first(page).fill('2027-02-04'); await first(page).blur();

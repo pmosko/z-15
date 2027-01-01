@@ -42,6 +42,7 @@ const pairs: [string, string, Args, Args][] = [
   ['A-15 brak konta', 'no-account', [me({ account: '' })], []],
   ['A-18 kod bez myślnika', 'postcode', [adr({ postcode: '43100' })], [adr({ postcode: '43-100' })]],
   ['A-17 kod zagraniczny', 'postcode', [adr({ postcode: '10115' })], [adr({ postcode: '10115', country: 'Niemcy' })]],
+  ...['60010020', '6001002000', '535399965550888', '+49 123', '48 600'].map((phone) => [`A-27 telefon ${phone}`, 'phone', [me({ phone })], []] as [string, string, Args, Args]),
   ['A-23 stopień pokrewieństwa', 'relationship-missing', [{ children: [child({ relationship: ' ' })] }], []],
   ['E-15 puste orzeczenie', 'answer-missing', [{}, { disability: null }], [{}, { disability: 'no' }]],
   ['E-23 pusty domownik', 'answer-missing', [{}, { household: null }], []],
@@ -124,3 +125,5 @@ describe('wpisy własne na druku', () => {
     for (const p of ['rel1', 'rel2', 'spouse']) expect(of('checksum', me({ spouseId: null }), put(who(p, breakLast(PESEL.parent)))).map((w) => w.field)).toEqual([`${p}.pesel`]);
   });
 });
+
+test.each(['', '600 100 200', '600-100-200', '(12) 345 67 89', '+48 600 100 200', '48600100200', '0048 600 100 200', '+49 30 901820', '0049 30 901820'])('A-27 poprawny telefon: „%s”', (phone) => expect(codes(me({ phone }))).not.toContain('phone'));

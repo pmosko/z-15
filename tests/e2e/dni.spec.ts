@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { baseState, child, manual, record } from '../helpers/state';
-import { at, fits, open, stored, toForm } from './helpers';
+import { at, fits, open, stored, toForm, next } from './helpers';
 
 const list = (page: import('@playwright/test').Page) => page.locator('.entries li').filter({ has: page.getByRole('button', { name: /^Zmień: / }) });
 test('H-51 dopisany wpis da się zmienić, anulować i nie liczy się dwa razy', async ({ page }) => {
@@ -41,7 +41,7 @@ test('H-54 G-16 wniosek na mamę: licznik, pasek i ostrzeżenie mówią o limici
   await expect(page.locator('[data-code=limit]')).toContainText('6 dni mieści się w limicie, 9 ponad. Dni z innego wniosku nie liczymy drugi raz: 7.');
 });
 test('H-54 nowa osoba bez dat: od razu limit 14, a przy dziecku 60', async ({ page }) => {
-  await open(page, baseState()); await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await expect(page.locator('.year .total')).toHaveText('0 z 14');
+  await open(page, baseState()); await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await next(page); await expect(page.locator('.year .total')).toHaveText('0 z 14');
   await page.getByRole('link', { name: 'Start', exact: true }).click(); await page.getByRole('button', { name: /^Ola/ }).click(); await expect(page.locator('.year .total')).toHaveText('0 z 60');
 });
 test('H-54 dni z dwóch limitów: pod paskiem jest też suma rodziny', async ({ page }) => {

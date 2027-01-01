@@ -5,7 +5,8 @@ import { MIN_PASSWORD, decryptState, encryptState, newPassword, type Decrypted }
 import { decryptLink, encryptLink } from '../../store/link';
 import { doubtful, isEmpty, merge, sameOwner } from '../../store/transfer';
 import { isPhone, timeNow, today, type App } from '../app';
-import { button, confirmButton, h, textField } from '../dom';
+import { button, confirmButton, h, iconButton, textField } from '../dom';
+import { copyIcon, dice } from '../icons';
 import { download } from '../pdf';
 import { setHints } from '../consent';
 import { dropLink, linkFor, pendingLink } from '../linkIn';
@@ -34,7 +35,7 @@ function whatHappens(mine: State, file: State): string[] {
   if (sameOwner(mine, file) && lost && ![next.payer, ...(next.otherPayers ?? [])].some((p) => samePayer(p, file.payer))) out.push(tr`Pracodawcy z pliku (${lost}) nie dołączymy, bo masz tu innego. Jeśli nadal tam pracujesz, dodaj go w dziale Pracodawca.`);
   return out;
 }
-const passwordField = (label: string, commit: (v: string) => void, hint?: string) => textField(label, '', commit, { type: 'password', autocomplete: 'new-password', hint });
+const passwordField = (label: string, commit: (v: string) => void, hint?: string, tools?: HTMLElement[]) => textField(label, '', commit, { type: 'password', autocomplete: 'new-password', hint, tools });
 /** Wspólne dla pliku i linku: odszyfrowanie, zapowiedź zmian i dopiero potem zapis. */
 function incoming(app: App, read: (password: string) => Promise<Decrypted>, wrong: Record<'password' | 'corrupt', string>, loaded: () => void) {
   const msg = h('p', { role: 'status', className: 'status' }), preview = h('div', { className: 'stack' });
@@ -74,13 +75,14 @@ export function transferCard(app: App): HTMLElement {
 
   const msg = h('p', { role: 'status', className: 'status' }), shown = h('div', { className: 'stack' });
   // Kod powstał ze starym hasłem, więc po zmianie hasła znika.
-  const secret = passwordField(tr`Hasło do nowego pliku lub linku (co najmniej ${MIN_PASSWORD} znaków)`, (v) => { out = v; shown.replaceChildren(); }, tr('Podaj je drugiej osobie inną drogą niż plik lub link, np. przez telefon.'));
+  const copy = iconButton(tr('Kopiuj hasło'), copyIcon(), () => copyPassword()); copy.disabled = true;
+  const secret = passwordField(tr`Hasło do nowego pliku lub linku (co najmniej ${MIN_PASSWORD} znaków)`, (v) => { out = v; copy.disabled = !v; shown.replaceChildren(); }, tr('Podaj je drugiej osobie inną drogą niż plik lub link, np. przez telefon.'), [iconButton(tr('Wygeneruj hasło'), dice(), () => generate()), copy]);
   const copied = async (text: string, ok: string, field: HTMLInputElement) => {
     try { await navigator.clipboard.writeText(text); msg.textContent = ok; } catch { field.focus(); field.select(); msg.textContent = tr('Przeglądarka nie pozwala kopiować. Tekst jest zaznaczony, skopiuj go samodzielnie.'); }
   };
   const input = secret.querySelector('input')!, show = () => { if (input.type === 'password') secret.querySelector<HTMLButtonElement>('.show-pass')!.click(); };
   const generate = () => { input.value = newPassword(); input.dispatchEvent(new Event('input', { bubbles: true })); show(); msg.textContent = tr('Hasło gotowe. Skopiuj je lub zapisz, bo nie da się go odzyskać.'); };
-  const copyPassword = () => { if (!out) { msg.textContent = tr('Najpierw wpisz hasło albo je wygeneruj.'); return; } show(); void copied(out, tr('Hasło skopiowane.'), input); };
+  const copyPassword = () => { show(); void copied(out, tr('Hasło skopiowane.'), input); };
   const long = () => { if (out.length >= MIN_PASSWORD) return true; msg.textContent = tr`Hasło musi mieć co najmniej ${MIN_PASSWORD} znaków.`; return false; };
   /** Gotowy, zaszyfrowany plik albo null, gdy hasło jest za krótkie. */
   const make = async (): Promise<File | null> => {
@@ -108,7 +110,7 @@ export function transferCard(app: App): HTMLElement {
   const canShare = isPhone() && !!navigator.canShare?.({ files: [new File(['{}'], 'z15.json', { type: 'application/json' })] });
   const card = h('section', { className: 'card drop', 'aria-label': tr('Przenoszenie danych') }, h('h2', {}, tr('Zaszyfrowana kopia')),
     h('p', { className: 'lead' }, tr('Zaszyfrowany plik, link albo kod QR przeniesie dane na telefon, drugi komputer albo do drugiego rodzica. Przeglądarka może kiedyś wyczyścić dane, więc warto mieć też kopię w pliku. Zapomnianego hasła nie da się odzyskać.')),
-    h('h3', {}, tr('Zapisz')), secret, h('div', { className: 'actions' }, button(tr('Wygeneruj hasło'), generate), button(tr('Kopiuj hasło'), copyPassword)),
+    h('h3', {}, tr('Zapisz')), secret,
     h('div', { className: 'actions' }, button(tr('Zapisz plik'), () => void save(), 'btn primary'), canShare && button(tr('Wyślij plik'), () => void share()), button(tr('Pokaż link i kod QR'), () => void makeLink())), msg, shown,
     h('h3', {}, tr('Wczytaj')), h('div', { className: 'field file' }, h('label', { htmlFor: 'import' }, tr('Plik z kopią')), picker, h('label', { htmlFor: 'import', className: 'btn', 'aria-hidden': 'true' }, tr('Wybierz plik')), chosen),
     passwordField(tr('Hasło do pliku'), (v) => { inn = v; }), h('div', { className: 'actions' }, button(tr('Wczytaj plik'), importFile)), into.msg, into.preview, h('small', {}, tr('Masz link albo kod QR? Wystarczy go otworzyć w tej przeglądarce.')));
