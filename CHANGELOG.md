@@ -2,6 +2,14 @@
 
 Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). Każda wersja ma też swoje [wydanie na GitHubie](https://github.com/pmosko/z-15/releases).
 
+## 1.7.0 – 2027-01-01
+
+### Nowe
+- Kreator prowadzi przez pierwszy wniosek pytanie po pytaniu i pomija to, co Cię nie dotyczy. Zastąpił pięć dłuższych kroków. Kolejny wniosek to nadal tylko dni.
+- Osobne pytania o powód opieki i o innych członków rodziny, którzy brali zasiłek w tym roku.
+- Przy dodatkowych 56 dniach na noworodka strona od razu mówi, że potrzebny jest pusty druk ZUS.
+- W każdej chwili można przejść do druku i uzupełnić resztę na nim.
+
 ## 1.6.1 – 2027-01-01
 
 ### Poprawione

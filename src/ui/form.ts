@@ -27,7 +27,7 @@ import { preview } from './pdf';
 import { magnifier } from './icons';
 import { extraReceived } from '../domain/extra';
 import { PRINT, hashOf } from './router';
-import { STEPS, prevStep } from './session';
+import { prevStep } from './questions';
 import { correctingNote } from './steps';
 
 /** Pięć stron wniosku, a dalej informacja ZUS, której nie dołączamy do PDF. */
@@ -154,9 +154,9 @@ export function renderForm(root: HTMLElement, app: App) {
   const zoomed = (on: boolean) => { zoom.setAttribute('aria-label', on ? tr('Pomniejsz') : tr('Powiększ')); zoom.replaceChildren(magnifier(on)); };
   zoomed(false);
 
-  const back = prevStep(ses.path, PRINT), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
+  const back = prevStep(app.store.get(), ses, PRINT), date = h('div', { className: 'stack' }, ...VIEWS.date({ app, live: (fn) => { fn(); app.live(() => { if (app.session) fn(); }); } }));
   root.append(h('div', { className: 'form' },
-    h('div', { className: 'side' }, h('p', { className: 'progress' }, h('strong', {}, tr`Krok ${STEPS[ses.path].length} z ${STEPS[ses.path].length}`), h('span', {}, tr('Ostatni: sprawdzenie i pobranie'))), h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
+    h('div', { className: 'side' }, h('p', { className: 'progress' }, h('strong', {}, ses.path === 'short' ? tr`Krok ${2} z ${2}` : tr('Ostatni krok')), h('span', {}, tr('Sprawdzenie i pobranie'))), h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
       correctingNote(ses),
       h('p', { className: 'lead' }, tr('Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.')),
       language() === 'pl' ? null : h('p', { className: 'note' }, tr('Druk jest po polsku, bo czyta go polski urząd. Pokrewieństwo i uwagi wpisuj po polsku, a imiona tak jak w dokumencie.')),

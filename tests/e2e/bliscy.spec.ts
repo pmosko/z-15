@@ -1,20 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makePesel } from '../helpers/ids';
 import { ACCOUNT, NIP, PESEL, baseState, child, record } from '../helpers/state';
-import { answer, at, create, createButton, dialog, field, first, fits, gaps, next, open, openPart, stored } from './helpers';
+import { answer, at, create, createButton, dialog, field, first, fits, gaps, next, open, openPart, stored, to } from './helpers';
 
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const MUM = makePesel('1955-03-04', '5524');
 const fillPerson = async (page: Page, box: string, first: string, last: string, pesel: string) => { const b = card(page, box); await b.getByLabel('Imię').fill(first); await b.getByLabel('Nazwisko').fill(last); await b.getByLabel('PESEL', { exact: true }).fill(pesel); };
 
 test('W-18 pierwszy wniosek na mamę: od pustej przeglądarki do PDF', async ({ page }) => {
-  await open(page); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await expect(page.getByRole('group', { name: 'Powód opieki' })).toHaveCount(0); await expect(page.getByText(/Dalej: osoba pod opieką/)).toBeVisible();
+  await open(page); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await expect(page.getByRole('group', { name: 'Powód opieki' })).toHaveCount(0); await expect(page.getByText(/Pytanie 1 z/)).toBeVisible();
   await first(page).fill('2027-01-07'); await next(page); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Osoba pod opieką');
   for (const gone of ['Orzeczenie dziecka', 'Drugi rodzic', 'Zasiłek drugiego rodzica']) await expect(card(page, gone)).toHaveCount(0);
-  await page.getByLabel('Kim jest dla Ciebie?').selectOption('matka'); await fillPerson(page, 'Osoba pod opieką', 'Zofia', 'Kowalska', MUM); await answer(page, /domownik, który/, 'Nie').check(); expect(await fits(page)).toBe(true); await next(page);
-  await fillPerson(page, 'Twoje dane', 'Adam', 'Kowalski', PESEL.me); const home = card(page, 'Adres i telefon'); await home.getByLabel('Numer domu').fill('3'); await home.getByLabel('Kod pocztowy').fill('00-950'); await home.getByLabel('Miejscowość').fill('Warszawa');
-  await card(page, 'Konto do wypłaty').getByLabel('Numer konta').fill(ACCOUNT); await expect(page.getByRole('radio', { name: 'Tak, drugi rodzic dziecka' })).toHaveCount(0); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await next(page);
-  await page.getByLabel('Nazwa pracodawcy', { exact: true }).fill('Firma Testowa'); await page.getByLabel('NIP pracodawcy', { exact: true }).fill(NIP); await next(page);
+  await page.getByLabel('Kim jest dla Ciebie?').selectOption('matka'); await fillPerson(page, 'Osoba pod opieką', 'Zofia', 'Kowalska', MUM); await next(page); await answer(page, /domownik, który/, 'Nie').check(); expect(await fits(page)).toBe(true); await next(page); await expect(page.getByRole('radio', { name: 'Tak, drugi rodzic dziecka' })).toHaveCount(0); await page.getByRole('radio', { name: 'Nie mam małżonka' }).check(); await to(page, 'ty');
+  await fillPerson(page, 'Twoje dane', 'Adam', 'Kowalski', PESEL.me); await next(page); const home = card(page, 'Adres i telefon'); await home.getByLabel('Numer domu').fill('3'); await home.getByLabel('Kod pocztowy').fill('00-950'); await home.getByLabel('Miejscowość').fill('Warszawa');
+  await next(page); await card(page, 'Konto do wypłaty').getByLabel('Numer konta').fill(ACCOUNT); await next(page);
+  await page.getByLabel('Nazwa pracodawcy', { exact: true }).fill('Firma Testowa'); await page.getByLabel('NIP pracodawcy', { exact: true }).fill(NIP); await to(page, 'druk');
   await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await expect(page.locator('.said')).toContainText('Wspólne gospodarstwo z tą osobąTAK'); await expect(page.locator('.said')).not.toContainText('orzeczenie');
   const pdf = await create(page); expect(pdf.name).toBe('20270107_Z-15_ZOFIA.pdf'); expect(pdf.text).toContain('MATKA'); const s = await stored(page); expect(s.children[0]).toMatchObject({ relative: true, relationship: 'matka' }); expect(s.applications[0]!.draft.kind).toBe('relative');
   await page.getByRole('link', { name: 'Wróć na start' }).click(); await page.getByRole('button', { name: /^Zofia/ }).click(); await expect(page.getByText('Wniosek na osobę: Zofia')).toBeVisible(); await expect(page.getByRole('group', { name: 'Powód opieki' })).toHaveCount(0); await expect(page.getByText('Krok 1 z 2')).toBeVisible();
@@ -22,18 +22,18 @@ test('W-18 pierwszy wniosek na mamę: od pustej przeglądarki do PDF', async ({ 
 test('W-18 W-21 z pulpitu: „Ktoś inny z rodziny”, małżonek i jego dni same na stronie 4', async ({ page }) => {
   await open(page, baseState({ manual: [{ id: 'm', who: 'parent', personId: 'ewa', childId: null, label: '', year: 2027, days: { a: 5, b: 0, c: 0 }, period: null, row: 'a', lastDay: null, atPreviousPayer: false }] }));
   await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await expect(answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny')).toBeChecked(); await first(page).fill('2027-01-07'); await next(page);
-  await page.getByLabel('Kim jest dla Ciebie?').selectOption('wnuk'); await expect(page.getByText(/Wnuk to dla ZUS/)).toBeVisible(); await fillPerson(page, 'Osoba pod opieką', 'Leon', 'Nowak', PESEL.jan); await answer(page, /domownik, który/, 'Nie').check(); await next(page);
+  await page.getByLabel('Kim jest dla Ciebie?').selectOption('wnuk'); await expect(page.getByText(/Wnuk to dla ZUS/)).toBeVisible(); await fillPerson(page, 'Osoba pod opieką', 'Leon', 'Nowak', PESEL.jan); await next(page); await answer(page, /domownik, który/, 'Nie').check(); await to(page, 'druk');
   expect(await gaps(page)).toEqual([]); await page.getByRole('button', { name: 'Strona 4', exact: true }).click(); await expect(field(page, 'spouse.firstName')).toHaveText('EWA'); await expect(field(page, 'spouse.days.a')).toHaveText('5'); await expect(page.locator('.legend')).toContainText('ten wniosek: 1'); await expect(page.locator('.side .row-limits')).toHaveText('Razem w rodzinie: 6 z 60');
   await openPart(page, 'spouse'); await expect(dialog(page).getByRole('group', { name: 'Czy w 2027 r. zasiłek opiekuńczy był wypłacony małżonkowi (Ewa)?' }).getByRole('radio', { name: 'Tak' })).toBeChecked(); await expect(dialog(page).getByLabel(/^Małżonek: dni na dzieci/)).toHaveValue('5'); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Strona 3', exact: true }).click(); await field(page, 'parent.firstName').click(); await expect(dialog(page)).toContainText('Ta część druku dotyczy tylko opieki nad dzieckiem'); await page.keyboard.press('Escape'); await expect(field(page, 'decl.shared.yes')).toHaveText('✕');
 });
 test('W-20 opieka nad żoną: jej dane dwa razy, bez uwagi o numerze', async ({ page }) => {
   await open(page, baseState()); await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await first(page).fill('2027-01-07'); await next(page); await page.getByLabel('Kim jest dla Ciebie?').selectOption('żona'); await fillPerson(page, 'Osoba pod opieką', 'Ewa', 'Kowalska', PESEL.parent);
-  await card(page, 'Osoba pod opieką').getByLabel('PESEL', { exact: true }).blur(); await expect(card(page, 'Osoba pod opieką').locator('.judge')).toHaveText(/kobieta/); await answer(page, /domownik, który/, 'Nie').check(); await next(page);
+  await card(page, 'Osoba pod opieką').getByLabel('PESEL', { exact: true }).blur(); await expect(card(page, 'Osoba pod opieką').locator('.judge')).toHaveText(/kobieta/); await next(page); await answer(page, /domownik, który/, 'Nie').check(); await to(page, 'druk');
   await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await expect(page.locator('[data-code=duplicate-pesel]')).toHaveCount(0); await expect(createButton(page)).toHaveText('Pobierz PDF');
 });
 test('zmiana odpowiedzi „kim się opiekujesz” po wpisaniu osoby', async ({ page }) => {
-  await open(page); await first(page).fill('2027-01-07'); await next(page); await card(page, 'Dziecko').getByLabel('Imię').fill('Zofia'); await page.getByRole('link', { name: 'Wstecz' }).click(); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await expect(answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny')).toBeFocused();
+  await open(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await card(page, 'Dziecko').getByLabel('Imię').fill('Zofia'); for (let i = 0; i < 2; i++) await page.getByRole('link', { name: 'Wstecz' }).click(); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await expect(answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny')).toBeFocused();
   await expect(first(page)).toHaveValue('2027-01-07'); await next(page); await expect(card(page, 'Osoba pod opieką').getByLabel('Imię')).toHaveValue('Zofia'); expect((await stored(page)).children).toHaveLength(1); expect((await stored(page)).children[0]!.relative).toBe(true);
 });
 test('zmiana osoby w kroku 1: dziecko i mama mają swoje pytania', async ({ page }) => {
@@ -49,7 +49,7 @@ test('Dane: inna osoba osobno od dzieci, pasierb z objaśnieniem (F-06)', async 
 test('zapamiętanego dziecka nie zamieniamy w kogoś innego', async ({ page }) => {
   const b = baseState(); await open(page, { ...b, applicant: { ...b.applicant, lastName: '' } }); await answer(page, 'Kim się opiekujesz?', 'Kimś innym z rodziny').check(); await first(page).fill('2027-01-07'); await next(page);
   await expect(card(page, 'Osoba pod opieką').getByLabel('Imię')).toHaveValue(''); expect((await stored(page)).children).toEqual(b.children);
-  await page.getByRole('link', { name: 'Wstecz' }).click(); await answer(page, 'Kim się opiekujesz?', 'Dzieckiem').check(); await next(page); await expect(card(page, 'Dziecko').getByLabel('Imię')).toHaveValue('Ola'); await expect(page.getByRole('radio', { name: 'córka', exact: true })).toBeChecked();
+  await page.getByRole('link', { name: 'Wstecz' }).click(); await answer(page, 'Kim się opiekujesz?', 'Dzieckiem').check(); await to(page, 'dziecko'); await expect(card(page, 'Dziecko').getByLabel('Imię')).toHaveValue('Ola'); await expect(page.getByRole('radio', { name: 'córka', exact: true })).toBeChecked();
 });
 test('przejście przez „żona” na liście nie zmienia odpowiedzi o małżeństwie', async ({ page }) => {
   const b = baseState(); await open(page, { ...b, applicant: { ...b.applicant, marital: 'single', spouseId: null } }); await page.getByRole('button', { name: 'Ktoś inny z rodziny' }).click(); await first(page).fill('2027-01-07'); await next(page);

@@ -38,7 +38,7 @@ export function renderCare(root: HTMLElement, app: App) {
     records.length ? h('ul', { className: 'entries' }, ...records.map((r) => h('li', { className: r.replacedBy ? 'replaced' : '' },
       h('div', {}, h('strong', {}, r.childName || (r.draft.kind === 'relative' ? tr('osoba pod opieką') : tr('dziecko'))), h('span', {}, describePeriods(r.draft)), h('span', { className: 'muted' }, r.replacedBy ? tr('zastąpiony, nie liczy się') : tr`${days(draftDays(r.draft, childBirth(s, r)).length)} · wniosek z ${formatPl(r.draft.date)}`)),
       h('div', { className: 'actions' },
-        s.children.some((c) => c.id === r.draft.childId) && tip(button(tr('Użyj ponownie'), () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 1 }), 'btn quiet'), TIPS.reuse),
+        s.children.some((c) => c.id === r.draft.childId) && tip(button(tr('Użyj ponownie'), () => app.begin(sessionFor(reuse(app.store.get(), r.id, today())), { page: 'step', step: 'dni' }), 'btn quiet'), TIPS.reuse),
         !r.replacedBy && canCorrect(s, r) && tip(button(tr('Popraw'), () => correct(app, r), 'btn quiet'), TIPS.correct),
         tip(button('PDF', () => void downloadAgain(app, r), 'btn quiet'), TIPS.pdf),
         tip(confirmButton(tr('Usuń'), tr('Na pewno usunąć?'), () => { app.save((x) => deleteRecord(x, r.id)); app.refresh(); }), TIPS.remove)))))

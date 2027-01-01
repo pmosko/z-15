@@ -1,6 +1,6 @@
 # Z-15 – katalog scenariuszy
 
-Aktualny dla wersji 1.6.1 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
+Aktualny dla wersji 1.7.0 (01.01.2027). Sprawdzony w pełnym tekście ustawy (`badania/weryfikacja-tekstu.md`) i po niezależnej recenzji (`badania/recenzja.md`). Podstawa testów aplikacji. Wszystkie osoby i daty są zmyślone.
 Źródła szczegółowe: `badania/druk.md` (D-…), `badania/przepisy.md` (P-…), `badania/praktyka.md` (S-…, V-…).
 
 ## Jak czytać
@@ -118,7 +118,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | W-14 | Urodzone 29.02.2012, opieka 27.02–02.03.2026 | aplikacja działa i ostrzega o granicy wieku; podziału dni test nie sprawdza | V | ? | tak | recenzja |
 | W-15 | Niania lub dzienny opiekun chory, szpital lub poród rodzica, izolacja | druk jak W-11, inne załączniki w przypomnieniu | R | ✔ | tak | S-29, S-31, S-32 |
 | W-16 | Noworodek, matka w szpitalu (dodatkowe 56 dni) | dni poza limitem i poza liczbą dni na druku | R | ✔ | nie | P-45, P-48 |
-| W-17 | Noworodek, dodatkowe 56 dni | pomoc odsyła do pustego druku ZUS | R | ? | tak | S-40 |
+| W-17 | Noworodek, dodatkowe 56 dni | kreator rozpoznaje go w drugim pytaniu i razem z pomocą odsyła do pustego druku ZUS | R E | ? | tak | S-40 |
 | W-18 | Pełnoletnie dziecko, rodzic, teść, małżonek, wnuk | „Ktoś inny z rodziny”: wiersz b, limit 14, pkt 2 TAK; orzeczenie i drugi rodzic puste | R P E | ✔ prawo, ◐ puste części | tak | P-13, S-25, S-49 |
 | W-20 | Opieka nad małżonkiem | strona 4: jego dane drugi raz, bez uwagi o powtórzonym numerze PESEL | P V E | ✔ | tak | druk, str. 4 |
 | W-21 | Opieka nad rodzicem, a małżonek to drugi rodzic dziecka | strona 4: małżonek z Danych i jego dni z historii; strona 3 bez drugiego rodzica | R P E | ✔ | tak | druk, str. 3–4 |
@@ -209,7 +209,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | ID | Sytuacja | Oczekiwane | Test | Działa |
 |---|---|---|---|---|
 | H-01 | Pusta przeglądarka → dane → wniosek → PDF | działa też bez podpowiedzi z zewnątrz | E | tak |
-| H-02 | Drugi wniosek na to samo dziecko | tylko daty do wpisania | E | tak |
+| H-02 | Drugi wniosek na to samo dziecko | tylko daty do wpisania, bez kreatora | E | tak |
 | H-03 | „Użyj ponownie” | dziecko i odpowiedzi jak poprzednio; dane osobowe, konto i płatnik bieżące; dni drugiego rodzica przeliczone; okres pusty | E | tak |
 | H-04 | Kilka ostrzeżeń → „Utwórz mimo ostrzeżeń” | PDF powstaje, bez śladu ostrzeżeń | E | tak |
 | H-05 | Eksport → pusta przeglądarka → import | dane identyczne | E | tak |
@@ -257,11 +257,12 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | H-47 | Domownik bez gotowej odpowiedzi | pierwszy wniosek ma puste pole, kolejny podpowiada ostatnią odpowiedź | R E | tak |
 | H-48 | „Zgłoś błąd” | link w stopce; do zgłoszenia idzie tylko wersja, ekran i język; PESEL i konto są zasłaniane | R E | tak |
 | H-49 | Zmiana w ustawie | automat zgłasza ją raz, a drugi raz 30 dni przed wejściem w życie; niczego sam nie zmienia | R | tak |
-| H-50 | Karta otwarta na druku sprzed zmiany kroków | dawny adres `#/wniosek/4` otwiera druk, wpisane dane zostają | E | tak |
+| H-50 | Karta otwarta na druku sprzed zmiany kroków | dawne numery `#/wniosek/1`–`5` otwierają właściwe pytanie albo druk, wpisane dane zostają | E | tak |
 | H-51 | Zmiana dopisanych dni | formularz z danymi wpisu; zapis go podmienia, anulowanie zostawia; dni liczą się raz | E | tak |
 | H-52 | Druk na telefonie | jeden rząd stron i lupa, także przy 320 px; informacja ZUS pod drukiem | E | tak |
 | H-53 | Dni ponad limit na pulpicie | suma, kreska limitu, skutek i „Dlaczego?”; osobne limity tylko, gdy ktoś z nich korzystał | E | tak |
 | H-54 | Licznik przy wniosku | pasek i liczba pokazują limit osoby, której dotyczy wniosek, także bez dat; suma rodziny osobno, gdy użyto kilku limitów | E | tak |
+| H-56 | Kreator: pierwszy wniosek albo nowa osoba | jeden temat na ekran, pytania zależą od odpowiedzi; puste można pominąć i zostaje żółte na druku; „Nie” przy innych krewnych czyści ich dane; z druku wraca się do ostatniego pytania | R E | tak |
 | H-55 | Zgłoszenie z formularza | zadanie i e-mail z linkami: na GitHub (bez kontaktu) i do odpowiedzi; dłuższa treść nie ucina linków | R | tak |
 
 ## Przypomnienia po utworzeniu PDF

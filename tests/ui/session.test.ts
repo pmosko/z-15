@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { STEPS, loadParked, loadSession, nextStep, ownerNow, prevStep, saveParked, saveSession, sessionFor, settle, startSession, sync, touch, unfinished, workState, type Session } from '../../src/ui/session';
+import { loadParked, loadSession, ownerNow, saveParked, saveSession, sessionFor, settle, startSession, sync, touch, unfinished, workState, type Session } from '../../src/ui/session';
 import { addProfile, switchTo } from '../../src/domain/profiles';
 import { emptyState } from '../../src/store/store';
 import { NIP2, baseState, draft, period, record } from '../helpers/state';
@@ -8,11 +8,6 @@ const ses = (o: Partial<Session> = {}): Session => ({ ...startSession(baseState(
 
 test('ścieżka zależy od danych w chwili rozpoczęcia', () => {
   expect(startSession(emptyState(), null, '2027-01-07').path).toBe('first'); expect(startSession(baseState(), null, '2027-01-07').path).toBe('child'); expect(startSession(baseState(), 'ola', '2027-01-07').path).toBe('short');
-});
-test('kroki w przód i w tył', () => {
-  expect(STEPS).toEqual({ first: [1, 2, 3, 4, 5], child: [1, 2, 5], short: [1, 5] });
-  expect(nextStep('short', 1)).toEqual({ page: 'step', step: 5 }); expect(nextStep('child', 2)).toEqual({ page: 'step', step: 5 }); expect(prevStep('first', 5)).toEqual({ page: 'step', step: 4 }); expect(prevStep('first', 1)).toBeNull();
-  expect(prevStep('short', 2), 'krok spoza ścieżki').toEqual({ page: 'step', step: 1 }); expect(nextStep('short', 2)).toEqual({ page: 'step', step: 5 });
 });
 describe('zapis', () => {
   test('tam i z powrotem', () => { const m = mem(), s = ses({ corrects: 'x', payer: baseState().payer }); saveSession(m, s); expect(loadSession(m)).toEqual(s); saveSession(m, null); expect(loadSession(m)).toBeNull(); });
@@ -58,4 +53,9 @@ test('H-39 odłożone wnioski: po jednym na osobę, a po usunięciu osoby znika'
 test('H-39 po założeniu profilu wniosek „me” dostaje właściwego właściciela, także gdy wybrano już kogoś innego', () => {
   const before = baseState(), added = addProfile(before, 'ewa'), me = added.applicant.id, switched = switchTo(added, 'ewa');
   expect(me).not.toBe('me'); expect(ownerNow(before, added, 'me')).toBe(me); expect(ownerNow(before, switched, 'me')).toBe(me); expect(ownerNow(before, before, 'me')).toBe('me'); expect(ownerNow(added, switched, 'ewa')).toBe('ewa');
+});
+
+test('H-50 zapis z numerami kroków sprzed 1.7 otwiera to samo miejsce', () => {
+  const old = { ...sessionFor(draft(), 'first'), step: 3, tried: [1, 2, 99] }, box = { getItem: () => JSON.stringify(old) } as unknown as Storage;
+  expect(loadSession(box)).toMatchObject({ step: 'ty', tried: ['dni', 'dziecko'] });
 });

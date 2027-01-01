@@ -10,6 +10,7 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 
 ## Możliwości
 
+- **Pytanie po pytaniu.** Za pierwszym razem kreator prowadzi przez wniosek i pomija to, co Cię nie dotyczy. Potem wystarczą dni.
 - **Edytowalny druk.** Widzisz wniosek tak, jak się wydrukuje. Kliknij dowolne pole, żeby je zmienić.
 - **Nie tylko dzieci.** Wniosek na męża, żonę, rodziców, teściów, dziadków, rodzeństwo, wnuki i dorosłe dzieci.
 - **Profile rodziców.** Każde z Was ma własne dane i pracodawcę, a dzieci i wykorzystane dni są wspólne. Dni z wniosku jednego rodzica same trafiają do limitu i na druk drugiego.
@@ -42,7 +43,7 @@ npm run dev      # podgląd
 npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 ```
 
-- [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md), [inne osoby z rodziny](docs/superpowers/specs/2027-01-01-inni-bliscy-design.md)
+- [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md), [inne osoby z rodziny](docs/superpowers/specs/2027-01-01-inni-bliscy-design.md), [kreator](docs/superpowers/specs/2027-01-01-kreator-design.md)
 - [Scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
 - [Hosting](docs/hosting.md)
 - [Lista zmian](CHANGELOG.md)

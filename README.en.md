@@ -10,6 +10,7 @@ Is your child ill and HR waiting for the application? This website fills in the 
 
 ## Features
 
+- **Question by question.** The first time, a guide takes you through the application and skips what does not apply to you. Later you only enter the days.
 - **Editable form.** You see the application just as it will print. Click any field to change it.
 - **Not only children.** An application for a husband, wife, parents, parents-in-law, grandparents, siblings, grandchildren and adult children.
 - **Parents’ profiles.** Each of you has your own details and employer, while children and used days are shared. Days from one parent’s application count towards the limit and go on the other’s form by themselves.

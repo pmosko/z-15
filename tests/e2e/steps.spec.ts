@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNT, NIP, PESEL, baseState, child } from '../helpers/state';
 import { makePesel } from '../helpers/ids';
-import { answer, zla, create, createButton, dialog, field, first, fits, gaps, last, menu, next, skipDays, open, openPart, setPeriod, stored } from './helpers';
+import { answer, at, zla, create, createButton, dialog, field, first, fits, gaps, last, menu, next, skipDays, to, open, openPart, setPeriod, stored } from './helpers';
 
 const DISABILITY = /orzeczenie o\sznacznym/, PARENT = /drugiemu rodzicowi/, SHARED = /wspólnym gospodarstwie z dzieckiem powyżej 14/;
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
@@ -15,14 +15,13 @@ test('H-19 na starcie nie ma pytania o dane osobowe', async ({ page }) => {
 });
 test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
   await open(page); await first(page).fill('2027-01-07'); await expect(page.getByText('Wybrane dni: 1')).toBeVisible(); await next(page);
-  await expect(page.getByText('Krok 2 z 5')).toBeVisible();
-  await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola]]); await page.getByRole('radio', { name: 'córka', exact: true }).check();
-  await answer(page, DISABILITY, 'Nie').check(); await expect(answer(page, /domownik, który/, 'Nie')).not.toBeChecked(); await answer(page, /domownik, który/, 'Nie').check(); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]);
-  await expect(answer(page, PARENT, 'Nie')).toBeChecked(); expect(await fits(page)).toBe(true); await next(page);
-  await expect(page.getByText('Krok 3 z 5')).toBeVisible();
-  await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]);
-  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await page.getByRole('radio', { name: 'Tak, Ewa (drugi rodzic)' }).check(); await expect(card(page, 'Pracodawca')).toHaveCount(0); await next(page);
-  await expect(page.getByText('Krok 4 z 5')).toBeVisible(); expect(await fits(page)).toBe(true); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page);
+  await expect(page.getByText('Pytanie 2 z 13')).toBeVisible(); await expect(page.getByRole('radio', { name: 'Dziecko jest chore, mam zwolnienie' })).toBeChecked(); await next(page);
+  await fill(page, 'Dziecko', [['Imię', 'Ola'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.ola]]); await page.getByRole('radio', { name: 'córka', exact: true }).check(); await expect(page.locator('.step .next')).toHaveText('Dalej'); await next(page);
+  await expect(page.locator('.step .next')).toHaveText('Pomiń na razie'); await answer(page, DISABILITY, 'Nie').check(); await next(page); await expect(answer(page, /domownik, który/, 'Nie')).not.toBeChecked(); await answer(page, /domownik, który/, 'Nie').check(); await next(page); await fill(page, 'Drugi rodzic', [['Imię', 'Ewa'], ['Nazwisko', 'Kowalska'], ['PESEL', PESEL.parent]]); expect(await fits(page)).toBe(true); await next(page);
+  await expect(answer(page, PARENT, 'Nie')).toBeChecked(); await next(page); await page.getByRole('radio', { name: 'Tak, Ewa (drugi rodzic)' }).check(); await next(page); await answer(page, /ktoś jeszcze z\srodziny/, 'Nie').check(); await next(page);
+  await expect(page.getByText('Pytanie 10 z 14')).toBeVisible();
+  await fill(page, 'Twoje dane', [['Imię', 'Adam'], ['Nazwisko', 'Kowalski'], ['PESEL', PESEL.me]]); await next(page); await fill(page, 'Adres i telefon', [['Numer domu', '3'], ['Kod pocztowy', '00-950'], ['Miejscowość', 'Warszawa']]); await next(page);
+  await fill(page, 'Konto do wypłaty', [['Numer konta', ACCOUNT]]); await next(page); expect(await fits(page)).toBe(true); await fill(page, 'Pracodawca', [['Nazwa pracodawcy', 'Firma Testowa'], ['NIP pracodawcy', NIP]]); await next(page); await expect(page.getByRole('radio', { name: 'Nie było' })).toBeChecked(); await next(page);
   await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible(); await expect(createButton(page)).toHaveText('Pobierz PDF');
   const pdf = await create(page);
   expect(pdf.name).toBe('20270107_Z-15_OLA.pdf'); expect(pdf.pages).toBe(5);
@@ -31,19 +30,19 @@ test('H-01 H-13 od pustej przeglądarki do PDF', async ({ page }) => {
 });
 test('H-04 Dalej działa z brakami, a druk je pokazuje', async ({ page }) => {
   await open(page); await skipDays(page); expect((await page.evaluate(() => localStorage.getItem('z15.state')))).toBeNull();
-  await expect(page.locator('.need')).toHaveCount(0); await next(page); await next(page); await next(page);
+  await expect(page.locator('.need')).toHaveCount(0); await to(page, 'druk');
   expect(await gaps(page)).toEqual(['me', 'address', 'payer', 'period', 'child', 'disability', 'household']);
-  for (let i = 0; i < 2; i++) await page.getByRole('link', { name: 'Wstecz' }).click();
-  await expect(card(page, 'Twoje dane').getByText('Uzupełnij teraz albo później, na podglądzie druku').first()).toBeVisible(); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
-  await next(page); await next(page); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
+  for (let i = 0; i < 5; i++) await page.getByRole('link', { name: 'Wstecz' }).click();
+  await expect(card(page, 'Twoje dane').getByText('Uzupełnij teraz albo później, na podglądzie druku').first()).toBeVisible(); await to(page, 'konto'); await expect(card(page, 'Konto do wypłaty').locator('.need')).toHaveCount(0);
+  await to(page, 'druk'); expect((await create(page)).pages).toBe(5); expect((await stored(page)).applications).toHaveLength(1);
 });
 test('literówka w numerze pokazuje się przy polu', async ({ page }) => {
-  await open(page); await first(page).fill('2027-01-07'); await next(page); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
+  await open(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); const box = card(page, 'Dziecko'); await box.getByLabel('PESEL', { exact: true }).fill('12345678901');
   await expect(box.locator('.judge')).toHaveText(/suma kontrolna|w\skalendarzu/); await box.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(box.locator('.need')).toHaveCount(0);
 });
 test('nowe dziecko: dni, dziecko, druk', async ({ page }) => {
-  await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Krok 1 z 3')).toBeVisible(); await setPeriod(page, '2027-01-07'); await next(page);
-  await fill(page, 'Dziecko', [['Imię', 'Jan'], ['PESEL', PESEL.jan]]); await page.getByRole('radio', { name: 'syn', exact: true }).check(); await expect(page.getByRole('radio', { name: 'Ewa', exact: true })).toBeChecked(); await answer(page, DISABILITY, 'Nie').check(); await next(page);
+  await open(page, baseState()); await page.getByRole('button', { name: 'Dodaj dziecko' }).click(); await expect(page.getByText('Pytanie 1 z 7')).toBeVisible(); await setPeriod(page, '2027-01-07'); await to(page, 'dziecko');
+  await fill(page, 'Dziecko', [['Imię', 'Jan'], ['PESEL', PESEL.jan]]); await page.getByRole('radio', { name: 'syn', exact: true }).check(); await next(page); await answer(page, DISABILITY, 'Nie').check(); await to(page, 'rodzic'); await expect(page.getByRole('radio', { name: 'Ewa', exact: true })).toBeChecked(); await to(page, 'druk');
   const pdf = await create(page); expect(pdf.name).toContain('JAN'); const s = await stored(page); expect(s.children.map((c) => [c.firstName, c.lastName, c.otherParentId])).toEqual([['Ola', 'Kowalska', 'ewa'], ['Jan', 'Kowalski', 'ewa']]);
 });
 test('H-02 E-16 kolejny wniosek: wystarczą dni', async ({ page }) => {
@@ -56,11 +55,11 @@ test('ostatni dzień idzie za pierwszym, drugi okres osobno', async ({ page }) =
   await next(page); await page.getByRole('button', { name: 'Strona 2', exact: true }).click(); await expect(field(page, 'period')).toHaveText('07.01.2027; 11.01.2027–12.01.2027');
 });
 test('pytanie o wspólne gospodarstwo tylko przy dziecku od 14 lat', async ({ page }) => {
-  await open(page); await first(page).fill('2027-01-07'); await next(page); await expect(page.getByRole('group', { name: SHARED })).toBeHidden();
-  await fill(page, 'Dziecko', [['PESEL', makePesel('2010-01-05')]]); await expect(page.getByRole('group', { name: SHARED })).toBeVisible(); await expect(answer(page, SHARED, 'Tak')).toBeChecked();
+  await open(page); await first(page).fill('2027-01-07'); await to(page, 'dziecko'); await fill(page, 'Dziecko', [['PESEL', PESEL.ola]]); await to(page, 'domownik'); await next(page); await expect(page).toHaveURL(/rodzic$/);
+  await at(page, '#/wniosek/dziecko'); await fill(page, 'Dziecko', [['PESEL', makePesel('2010-01-05')]]); await to(page, 'gospodarstwo'); await expect(page.getByRole('group', { name: SHARED })).toBeVisible(); await expect(answer(page, SHARED, 'Tak')).toBeChecked();
 });
 test('nieznany drugi rodzic chowa pytanie o jego zasiłek', async ({ page }) => {
-  await open(page); await skipDays(page); await page.getByRole('radio', { name: 'Nieznany' }).check(); await expect(page.getByRole('group', { name: PARENT })).toBeHidden(); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
+  await open(page); await skipDays(page); await to(page, 'rodzic'); await page.getByRole('radio', { name: 'Nieznany' }).check(); await next(page); await expect(page).toHaveURL(/malzonek$/); await expect(page.getByRole('group', { name: PARENT })).toHaveCount(0); expect((await stored(page)).children[0]!.otherParentUnknown).toBe(true);
 });
 test('C1 I10 zmiana dziecka: nowy wniosek bez numeru zwolnienia', async ({ page }) => {
   await open(page, baseState({ children: [child(), child({ id: 'jan', firstName: 'Jan', relationship: 'syn', identity: { pesel: PESEL.jan, birthDate: '', document: '' } })] }));

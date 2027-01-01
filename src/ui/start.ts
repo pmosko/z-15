@@ -22,6 +22,6 @@ export function renderStart(root: HTMLElement, app: App) {
       h('p', {}, h('strong', {}, tr('Dane zostają w tej przeglądarce.')), tr(' Wyjątek: szukanie firmy i podpowiedzi adresów pytają publiczne rejestry. '), link(tr('Co dzieje się z danymi'), '#/pomoc/gdzie-dane')),
       h('p', {}, link(tr('Mam już dane, wczytaj plik'), '#/dane/kopia')),
       app.store.get().applications.length ? h('p', {}, link(tr`Utworzone wnioski: ${app.store.get().applications.length}`, '#/dni')) : null),
-    h('section', { className: 'card first', 'aria-labelledby': 'first' }, h('h2', { id: 'first' }, tr('Kiedy sprawujesz opiekę?')), stepForm(app, 1))),
+    h('section', { className: 'card first', 'aria-labelledby': 'first' }, h('h2', { id: 'first' }, tr('Kiedy sprawujesz opiekę?')), stepForm(app, 'dni'))),
   h('section', { className: 'band' }, h('h2', {}, tr('Jak to działa')), howItWorks()));
 }

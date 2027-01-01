@@ -13,9 +13,17 @@ export async function open(page: Page, state?: State, now = '2027-01-07T10:00:00
 export const stored = (page: Page): Promise<State> => page.evaluate(() => JSON.parse(localStorage.getItem('z15.state')!));
 export const at = async (page: Page, hash: string) => { await page.evaluate((h) => { location.hash = h; }, hash); await expect(page).toHaveURL(new RegExp(`${hash.replace(/[/#]/g, '\\$&')}$`)); };
 export const menu = (page: Page, name: string) => page.getByRole('navigation', { name: 'Główna' }).getByRole('link', { name, exact: true }).click();
-export const next = (page: Page) => page.getByRole('button', { name: 'Dalej', exact: true }).click();
+export const next = (page: Page) => page.locator('.step .next').click();
+/** Idzie kreatorem do wskazanego pytania; po drodze pomija puste. */
+export async function to(page: Page, question: string) {
+  for (let i = 0; i < 18; i++) {
+    const now = await page.evaluate(() => location.hash); if (now === `#/wniosek/${question}`) return;
+    await next(page); await page.waitForTimeout(20);
+  }
+  throw new Error(`Nie ma pytania ${question}`);
+}
 /** Pierwsze „Dalej” bez dni tylko przypomina o dacie. */
-export const skipDays = async (page: Page) => { await next(page); await page.getByRole('button', { name: 'Kontynuuj bez dni' }).click(); };
+export const skipDays = async (page: Page) => { await next(page); await page.getByRole('button', { name: 'Kontynuuj bez dni' }).click(); if (/powod$/.test(page.url())) await next(page); };
 export const answer = (page: Page, question: string | RegExp, option: string) => page.getByRole('group', { name: question }).getByRole('radio', { name: option, exact: true });
 export const first = (page: Page) => page.getByLabel('Pierwszy dzień', { exact: true });
 export const last = (page: Page) => page.getByLabel('Ostatni dzień', { exact: true });

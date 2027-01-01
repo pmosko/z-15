@@ -13,7 +13,7 @@ import { renderHelp } from './ui/help';
 import { renderHome } from './ui/home';
 import { download } from './ui/pdf';
 import { PRINT, hashOf, parseRoute, type Route } from './ui/router';
-import { STEPS, belongs, freshDate, loadParked, loadSession, ownerNow, ready, saveParked, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
+import { belongs, freshDate, loadParked, loadSession, ownerNow, ready, saveParked, saveSession, settle, sync, touch, unfinished, type Session } from './ui/session';
 import { takeLink } from './ui/linkIn';
 import { languageMenu } from './ui/language';
 import { reportUrl } from './ui/report';
@@ -21,7 +21,8 @@ import { renderSettings } from './ui/settings';
 import { renderSign } from './ui/sign';
 import { VERSION, releaseUrl } from './ui/version';
 import { renderStart } from './ui/start';
-import { ensureSession, renderStep } from './ui/steps';
+import { ensureSession, questionTitle, renderStep } from './ui/steps';
+import { nearest } from './ui/questions';
 import { gear } from './ui/icons';
 import { themeSwitch } from './ui/themeSwitch';
 
@@ -94,14 +95,14 @@ const app: App = {
 
 function title(r: Route): string {
   if (r.page === 'data') return SECTION_NAMES[r.section];
-  if (r.page === 'step') return r.step === PRINT ? tr('Druk') : tr`Krok ${r.step}`;
+  if (r.page === 'step') return r.step === PRINT ? tr('Druk') : questionTitle(r.step, app.session?.draft.kind === 'relative');
   return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Pomoc'), settings: tr('Ustawienia') }[r.page];
 }
 function render(moved: boolean) {
   // W innej karcie mogła zostać wybrana inna osoba, a sesja przeżywa odświeżenie strony.
   if (app.session && !belongs(store.get(), app.session)) follow(store.get());
   listeners.clear(); closeDialogs();
-  const lost = (route.page === 'step' && route.step > 1 && !app.session) || (route.page === 'sign' && !app.session?.recordId);
+  const lost = (route.page === 'step' && route.step !== 'dni' && !app.session) || (route.page === 'sign' && !app.session?.recordId);
   if (lost) { route = { page: 'home' }; history.replaceState(null, '', hashOf(route)); }
   // Po utworzeniu PDF sesja żyje tylko do wyjścia z wniosku, żeby kolejny nie nadpisał gotowego.
   if (app.session?.recordId && !app.session.touched && ['home', 'care', 'data'].includes(route.page)) app.setSession(null);
@@ -110,10 +111,10 @@ function render(moved: boolean) {
   const box = h('div', { className: `page ${route.page}` }); main.append(box);
   if (route.page === 'step') {
     ensureSession(app);
-    // Do wersji 1.4 druk miał numer 4.
-    if (!STEPS[app.session!.path].includes(route.step)) { route = { page: 'step', step: route.step === 4 ? PRINT : 1 }; history.replaceState(null, '', hashOf(route)); }
-    keep(freshDate({ ...app.session!, step: route.step }, today()));
-    if (route.step !== 1) app.settle();
+    const step = nearest(store.get(), app.session!, route.step);
+    if (step !== route.step || location.hash !== hashOf(route)) { route = { page: 'step', step }; history.replaceState(null, '', hashOf(route)); }
+    keep(freshDate({ ...app.session!, step, ...(step === PRINT ? {} : { asked: step }) }, today()));
+    if (step !== 'dni') app.settle();
     if (route.step === PRINT) renderForm(box, app); else renderStep(box, app, route.step);
   } else if (route.page === 'home') { if (ready(store.get())) renderHome(box, app); else renderStart(box, app); }
   else if (route.page === 'sign') renderSign(box, app);

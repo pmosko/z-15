@@ -30,7 +30,7 @@ test('320 px: nic nie wystaje na żadnym ekranie', async ({ page }) => {
 });
 test('320 px: pierwsza wizyta i kroki', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 }); await open(page);
-  for (let i = 0; i < 5; i++) { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `krok ${i + 1}`).toBeLessThanOrEqual(0); if (i < 4) await (i ? next : skipDays)(page); }
+  for (let i = 0; i < 13; i++) { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `pytanie ${i + 1}`).toBeLessThanOrEqual(0); if (i < 12) await (i ? next : skipDays)(page); }
 });
 test('zmiana adresu zamyka okienko', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07'); await page.locator('.side [data-group=household]').click(); await expect(dialog(page)).toBeVisible();

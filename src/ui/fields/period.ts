@@ -1,9 +1,10 @@
 import { tr } from '../../i18n';
-import { button, choice, h, setDate, textField, tip } from '../dom';
+import templateUrl from '../../assets/z15.pdf?url';
+import { button, choice, h, link, outside, setDate, textField, tip } from '../dom';
 import { TIPS } from '../tips';
 import { draftOf, type FieldView } from './context';
 
-export const periodView: FieldView = (c) => {
+export const daysView: FieldView = (c) => {
   const box = h('div', { className: 'periods' }), list = () => draftOf(c).periods;
   const starts = () => [...box.querySelectorAll<HTMLInputElement>('.dates .field:first-child input')];
   const draw = () => {
@@ -29,6 +30,20 @@ export const periodView: FieldView = (c) => {
     }), tip(button(tr('+ Dodaj kolejny okres'), () => { c.app.setDraft({ periods: [...list(), { from: '', to: '', zla: '' }] }); draw(); starts().at(-1)?.focus(); }, 'btn add'), TIPS.period));
   };
   draw();
-  if (draftOf(c).kind === 'relative') return [box];
-  return [box, choice(tr('Powód opieki'), [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]], draftOf(c).kind === 'healthy' ? 'healthy' : 'sick', (v) => c.app.setDraft({ kind: v }), h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'))).el];
+  return [box];
+};
+const KIND: [string, string][] = [['sick', tr('Dziecko jest chore, mam zwolnienie')], ['healthy', tr('Dziecko jest zdrowe, ale np. zamknięto przedszkole lub szkołę')]];
+const healthyHint = () => h('small', {}, tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.'));
+/** Dni razem z powodem: przy kolejnym wniosku i w okienku na druku. */
+export const periodView: FieldView = (c) => (draftOf(c).kind === 'relative' ? daysView(c)
+  : [...daysView(c), choice(tr('Powód opieki'), KIND, draftOf(c).kind === 'healthy' ? 'healthy' : 'sick', (v) => c.app.setDraft({ kind: v as 'sick' | 'healthy' }), healthyHint()).el]);
+/** Osobne pytanie kreatora. Tu też wychodzi na jaw jedyny przypadek, którego nie obsługujemy. */
+export const reasonView: FieldView = (c) => {
+  const ses = () => c.app.session!, stop = h('div', { className: 'note' }, h('p', {}, tr('To dodatkowy zasiłek: osobne 56 dni poza wspólnym limitem, z innymi załącznikami. Tego wniosku strona nie wypełni, więc użyj pustego druku ZUS.')),
+    h('p', {}, outside(tr('Otwórz cały druk ZUS (PDF)'), templateUrl), ' · ', link(tr('Kiedy przysługuje'), '#/pomoc/pelny-druk')));
+  const see = () => { stop.hidden = !ses().special; };
+  see();
+  return [choice(tr('Powód opieki'), [...KIND, ['newborn', tr('Noworodek do 8 tygodni, którym jego mama nie może się zająć, np. jest w szpitalu')]], ses().special ? 'newborn' : draftOf(c).kind === 'healthy' ? 'healthy' : 'sick', (v) => {
+    c.app.setSession({ ...ses(), special: v === 'newborn' }); c.app.setDraft({ kind: v === 'healthy' ? 'healthy' : 'sick' }); see();
+  }, h('small', {}, tr('Zdrowe dziecko wybierz też wtedy, gdy choruje jego niania albo gdy drugi rodzic, który się nim zajmuje, choruje, rodzi lub jest w szpitalu.'))).el, stop];
 };

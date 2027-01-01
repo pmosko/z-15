@@ -1,8 +1,12 @@
 export const SECTIONS = ['ty', 'dzieci', 'pracodawca', 'osoby', 'kopia'] as const;
 export type Section = (typeof SECTIONS)[number];
-export type Step = 1 | 2 | 3 | 4 | 5;
-/** Ostatni krok, wspólny dla wszystkich ścieżek: gotowy druk. */
-export const PRINT = 5;
+/** Pytania kreatora w kolejności zadawania; ostatni jest gotowy druk. */
+export const ORDER = ['dni', 'powod', 'dziecko', 'orzeczenie', 'domownik', 'gospodarstwo', 'rodzic', 'rodzic-zasilek', 'malzonek', 'krewni', 'ty', 'adres', 'konto', 'pracodawca', 'zmiana-pracodawcy', 'druk'] as const;
+export type Step = (typeof ORDER)[number];
+export const PRINT = 'druk';
+/** Do wersji 1.6 kroki miały numery. Karta otwarta przed zmianą ma nadal działać. */
+const NUMBERED: readonly Step[] = ['dni', 'dziecko', 'ty', 'pracodawca', 'druk'];
+export const stepOf = (v: unknown): Step | undefined => ORDER.find((x) => x === v) ?? (/^[1-5]$/.test(String(v)) ? NUMBERED[Number(v) - 1] : undefined);
 export type Route = { page: 'home' | 'sign' | 'settings' } | { page: 'care'; manual?: boolean } | { page: 'help'; entry?: string } | { page: 'step'; step: Step } | { page: 'data'; section: Section };
 const PAGES = [['sign', 'podpis'], ['care', 'dni'], ['help', 'pomoc'], ['settings', 'ustawienia']] as const;
 
@@ -20,7 +24,8 @@ export function parseRoute(hash: string): Route {
   if (page === 'help' && /^[a-z-]+$/.test(second ?? '')) return { page, entry: second };
   if (page === 'care' && second === 'dopisane') return { page, manual: true };
   if (page) return { page };
-  if (first === 'wniosek' && /^[1-5]$/.test(second ?? '')) return { page: 'step', step: Number(second) as Step };
+  const step = first === 'wniosek' ? stepOf(second) : undefined;
+  if (step) return { page: 'step', step };
   if (first === 'dane' && SECTIONS.includes(second as Section)) return { page: 'data', section: second as Section };
   // Dawny adres, zanim wygląd przeniósł się do ustawień.
   if (hash === '#/dane/wyglad') return { page: 'settings' };

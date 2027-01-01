@@ -4,16 +4,22 @@ import { careYear } from '../domain/ledger';
 import { withoutRecord } from '../domain/limits';
 import { firstDay, sharesDay } from '../domain/records';
 import { samePerson } from '../store/transfer';
-import type { Draft, IsoDate, Payer, State } from '../domain/types';
-import { PRINT, type Route, type Step } from './router';
+import type { Draft, IsoDate, Payer, State, YesNo } from '../domain/types';
+import { stepOf, type Step } from './router';
 
 const KEY = 'z15.session', PARKED = 'z15.sessions';
-/** Pierwszy raz pytamy o wszystko, przy nowym dziecku tylko o nie, a potem wystarczą dni. */
-export type Path = 'first' | 'child' | 'short';
-export const STEPS: Record<Path, readonly Step[]> = { first: [1, 2, 3, 4, PRINT], child: [1, 2, PRINT], short: [1, PRINT] };
+/** Pierwszy raz pytamy o wszystko, przy nowej osobie tylko o nią, a potem wystarczą dni. */
+export const PATHS = ['first', 'child', 'short'] as const;
+export type Path = (typeof PATHS)[number];
 /** `payer` jest ustawiony tylko przy poprawianiu: wniosek zostaje u pracodawcy, u którego był złożony. */
 export interface Session {
   id: string; /** Czyj to wniosek; brak = jeszcze nie zapisany. */ who?: string; path: Path; step: Step; tried: Step[];
+  /** Ostatnie otwarte pytanie: tam prowadzi „Wstecz” z druku. */
+  asked?: Step;
+  /** Noworodek i dodatkowe 56 dni: tego druku strona nie wypełni. */
+  special?: boolean;
+  /** Czy zasiłek brał ktoś jeszcze z rodziny; brak = jeszcze bez odpowiedzi. */
+  relatives?: YesNo;
   /** Są zmiany, których nie ma jeszcze w utworzonym PDF. */
   touched: boolean;
   /** Osoba wpisana dopiero w tym wniosku: tylko ją wolno zmienić z dziecka w kogoś innego. */
@@ -29,18 +35,13 @@ const blankPeriod = () => ({ from: '', to: '', zla: '' });
 const withPeriod = (d: Draft): Draft => (d.periods.length ? d : { ...d, periods: [blankPeriod()] });
 
 export function sessionFor(draft: Draft, path: Path = 'short'): Session {
-  return { id: crypto.randomUUID(), path, step: 1, tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null, year: null, day: draft.date };
+  return { id: crypto.randomUUID(), path, step: 'dni', tried: [], touched: false, draft: withPeriod(draft), recordId: null, corrects: null, payer: null, year: null, day: draft.date };
 }
 /** `childId` = null: wniosek na dziecko, którego jeszcze nie ma w danych. */
 /** `relative`: nowa osoba, która nie jest dzieckiem. */
 export function startSession(s: State, childId: string | null, today: IsoDate, relative = false): Session {
   const draft = newDraft(s, childId ?? '', today);
   return sessionFor(relative && childId === null ? { ...draft, kind: 'relative' } : draft, !ready(s) ? 'first' : childId === null ? 'child' : 'short');
-}
-export function nextStep(path: Path, step: Step): Route { return { page: 'step', step: STEPS[path].find((n) => n > step) ?? PRINT }; }
-export function prevStep(path: Path, step: Step): Route | null {
-  const before = STEPS[path].filter((n) => n < step).at(-1);
-  return before ? { page: 'step', step: before } : null;
 }
 export const unfinished = (s: Session | null): boolean => !!s && s.touched;
 
@@ -95,11 +96,11 @@ export function loadSession(storage: Storage | null): Session | null {
 function revive(raw: unknown): Session | null {
   try {
     const s = raw as Session | null, d = s?.draft;
-    if (!s || !d || typeof d.childId !== 'string' || typeof d.date !== 'string' || !Array.isArray(d.periods) || !Object.hasOwn(STEPS, s.path) || !Array.isArray(s.tried)) return null;
+    if (!s || !d || typeof d.childId !== 'string' || typeof d.date !== 'string' || !Array.isArray(d.periods) || !PATHS.includes(s.path) || !Array.isArray(s.tried)) return null;
     if (d.periods.some((p) => typeof p !== 'object' || !p)) return null;
     const { extra, place, ...rest } = d, good = extra && typeof extra.text === 'object' && extra.text && Object.values(extra.text).every((v) => typeof v === 'string') && Array.isArray(extra.checks);
     const draft: Draft = { ...newDraftBlank, ...rest, householdDays: text(d.householdDays), notes: text(d.notes), periods: d.periods.map((p) => ({ from: text(p.from), to: text(p.to), zla: text(p.zla) })), ...(good ? { extra } : {}), ...(typeof place === 'string' ? { place } : {}) };
-    return { ...sessionFor(draft, s.path), ...s, year: s.year ?? null, draft: withPeriod(draft) };
+    return { ...sessionFor(draft, s.path), ...s, step: stepOf(s.step) ?? 'dni', asked: stepOf(s.asked), tried: s.tried.map(stepOf).filter((x) => x !== undefined), year: s.year ?? null, draft: withPeriod(draft) };
   } catch { return null; }
 }
 const newDraftBlank: Draft = { childId: '', periods: [], kind: 'sick', date: '', household: null, householdDays: '', shared: null, payerChange: null, previousPayerDays: null, disability: null, parentReceived: null, parentDays: null, notes: '' };

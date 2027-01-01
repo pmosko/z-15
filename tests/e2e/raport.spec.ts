@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { baseState, child, record } from '../helpers/state';
-import { create, createButton, dialog, done, first, next, skipDays, open, openPart, toForm } from './helpers';
+import { create, createButton, dialog, done, first, next, skipDays, open, openPart, toForm, to } from './helpers';
 
 test('H-45 niepełny PDF: ekran podpisu mówi, co uzupełnić, i prowadzi z powrotem', async ({ page }) => {
   await open(page, baseState({ children: [child({ relationship: '', lastHouseholdAnswer: null })] })); await toForm(page, '2027-01-07'); await create(page);
@@ -27,8 +27,8 @@ test('H-47 domownik: puste za pierwszym razem, potem ostatnia odpowiedź', async
   await toForm(page, '2027-02-04'); await expect(page.getByRole('heading', { name: 'Wszystko wypełnione' })).toBeVisible();
 });
 test('liczba braków na liście i na przycisku jest ta sama, a druk mówi, który to krok', async ({ page }) => {
-  await open(page); await skipDays(page); await next(page); await next(page); await next(page);
-  await expect(page.getByText('Krok 5 z 5')).toBeVisible(); const n = await page.locator('.side .todo li').count(); expect(n).toBeGreaterThan(3);
+  await open(page); await skipDays(page); await to(page, 'druk');
+  await expect(page.getByText('Ostatni krok')).toBeVisible(); const n = await page.locator('.side .todo li').count(); expect(n).toBeGreaterThan(3);
   await expect(createButton(page)).toHaveText(`Pobierz mimo ostrzeżeń: ${n}`);
 });
 test('licznik pokazuje ten wniosek osobno, a historia odmienia dni', async ({ page }) => {
@@ -40,5 +40,5 @@ test('H-48 stopka ma link do zgłoszenia, a start prowadzi do odpowiedzi o danyc
   await page.getByRole('link', { name: 'Co dzieje się z danymi' }).click(); await expect(page).toHaveURL(/#\/pomoc\/gdzie-dane$/); await expect(page.locator('footer').getByRole('link', { name: 'Zgłoś błąd' })).toHaveAttribute('href', /%2Fpomoc%2Fgdzie-dane%2C%20pl$/);
 });
 test('H-50 adres druku sprzed wersji 1.5 prowadzi do druku', async ({ page }) => {
-  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.evaluate(() => { location.hash = '#/wniosek/4'; }); await expect(page).toHaveURL(/#\/wniosek\/5$/); await expect(createButton(page)).toBeVisible();
+  await open(page, baseState()); await toForm(page, '2027-01-07'); await page.evaluate(() => { location.hash = '#/wniosek/4'; }); await expect(page).toHaveURL(/#\/wniosek\/druk$/); await expect(createButton(page)).toBeVisible();
 });
