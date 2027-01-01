@@ -13,7 +13,11 @@ export async function open(page: Page, state?: State, now = '2027-01-07T10:00:00
 export const stored = (page: Page): Promise<State> => page.evaluate(() => JSON.parse(localStorage.getItem('z15.state')!));
 export const at = async (page: Page, hash: string) => { await page.evaluate((h) => { location.hash = h; }, hash); await expect(page).toHaveURL(new RegExp(`${hash.replace(/[/#]/g, '\\$&')}$`)); };
 export const menu = (page: Page, name: string) => page.getByRole('navigation', { name: 'Główna' }).getByRole('link', { name, exact: true }).click();
-export const next = (page: Page) => page.locator('.step .next').click();
+/** Adres zmienia się od razu, a ekran chwilę później. Bez czekania następny krok testu trafiłby w poprzednie pytanie. */
+export async function next(page: Page) {
+  const old = await page.locator('.step .next').elementHandle(), hash = await page.evaluate(() => location.hash); await page.locator('.step .next').click();
+  if (await page.evaluate(() => location.hash) !== hash) await page.waitForFunction((el) => !el!.isConnected, old);
+}
 /** Idzie kreatorem do wskazanego pytania; po drodze pomija puste. */
 export async function to(page: Page, question: string) {
   for (let i = 0; i < 18; i++) {
@@ -23,7 +27,7 @@ export async function to(page: Page, question: string) {
   throw new Error(`Nie ma pytania ${question}`);
 }
 /** Kreator najpierw pyta, kim się opiekujesz. */
-export const toDays = async (page: Page) => { await page.locator('.step').first().waitFor(); if (!await first(page).count()) await next(page); };
+export const toDays = async (page: Page) => { await page.locator('.step .next').waitFor(); if (!await first(page).count()) await next(page); };
 /** Pierwsze „Dalej” bez dni tylko przypomina o dacie. */
 export const skipDays = async (page: Page) => { await toDays(page); await next(page); await page.getByRole('button', { name: 'Kontynuuj bez dni' }).click(); };
 export const answer = (page: Page, question: string | RegExp, option: string) => page.getByRole('group', { name: question }).getByRole('radio', { name: option, exact: true });
