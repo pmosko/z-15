@@ -24,7 +24,7 @@ Tabele podają **różnice** względem WB. Wiersze dni: **a** (do 8 lat / chore 
 3. **Ten sam dzień jednego opiekuna** liczy się raz w każdym wierszu i raz w sumie. Dzieci w różnych wierszach w tym samym dniu: 1 w a, 1 w b, 1 w sumie (◐).
 4. **Dni bez podstawy** (np. zdrowe 9 lat bez orzeczenia) nie wchodzą do żadnego wiersza; aplikacja ostrzega.
 5. **Pkt 2** wynika z danych dziecka, jeśli choć jeden dzień opieki przypada od 14. urodzin. Wcześniej NIE.
-6. **Przełącznik chore / zdrowe** jest przy wniosku, domyślnie „chore”, schowany pod „więcej”. Aplikacja nie pyta o powód opieki, a listę załączników pokazuje w całości.
+6. **Powód opieki** (chore albo zdrowe dziecko) jest osobnym pytaniem kreatora, a przy kolejnym wniosku stoi pod dniami. Domyślnie „chore”. Dokładniejszego powodu aplikacja nie zapisuje, a listę załączników pokazuje w całości.
 7. **Zapis:** jeden dzień `07.01.2027`, okres `07.01.2027–13.01.2027`, kilka po średniku. Liczba dni bez zera z przodu, wyśrodkowana w ramce.
 8. **Zbyt długi tekst:** ostrzeżenie, a na druku mniejsza czcionka, najmniej 6 pt. Jeśli nadal się nie mieści, zostaje tyle całych słów, ile wejdzie, a ostrzeżenie mówi, co wypadło.
 
@@ -78,7 +78,7 @@ Tabele podają **różnice** względem WB. Wiersze dni: **a** (do 8 lat / chore 
 | B-13 | Opieka 01–08.07.2026, wniosek 05.01.2027 | odpowiedzi i licznik za 2026; ostrzeżenie, że zostało mniej niż 30 dni (termin 08.01.2027) | R V | ✔ termin, ◐ odpowiedzi | tak | S-12, P-72 |
 | B-14 | Ta sama opieka, wniosek 08.01.2027 / 09.01.2027 | jeszcze w terminie / ostrzeżenie „po terminie” | V | ✔ art. 67 | tak | S-13 |
 | B-15 | Poprawiony wniosek zastępuje wcześniejszy | dni liczone raz; stary oznaczony jako zastąpiony | R E | ◐ | tak | S-09 |
-| B-16 | „Utwórz PDF” drugi raz po poprawce | jeden wpis w historii, dni raz | R E | ● | tak | recenzja |
+| B-16 | „Pobierz PDF” drugi raz po poprawce | jeden wpis w historii, dni raz | R E | ● | tak | recenzja |
 | B-17 | Usunięcie wniosku z historii | licznik i odpowiedzi przeliczone | R E | ● | tak | recenzja |
 | B-18 | Dziecko wyzdrowiało, okres skrócony z 5 do 3 dni | wpis poprawiony, licznik 3; przypomnienie o zgłoszeniu zmiany płatnikowi | R E | ✔ obowiązek, ◐ sposób | tak | S-08 |
 | B-19 | Data domyślna o 00:30 czasu polskiego | dzień lokalny, nie UTC | R | ● | tak | recenzja |
@@ -203,6 +203,7 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | G-14 | b 14 | c 17 | 16 w limicie, sufit 30 | R V | ✔ | tak | S-38 |
 | G-15 | dzieci 6 i 15 lat, te same 5 dni | – | a 5, b 5, suma 5 | R | ◐ | tak | recenzja |
 | G-16 | b 8 (08–15.01), suma 8 | mama, 09–30.01 | 7 dni się powtarza, 6 w limicie, 9 ponad; ostrzeżenie podaje limit 14, a nie wspólny | R E | ✔ | tak | zgłoszenie z 01.01.2027 |
+| G-17 | – | nastolatek 16 lat bez orzeczenia | start pokazuje limit 14, tak jak wniosek; z orzeczeniem albo bez odpowiedzi 30 | R E | ✔ | tak | recenzja |
 
 ## H. Aplikacja
 
@@ -211,13 +212,13 @@ Wiek liczony osobno dla każdego dnia. Dzień urodzin należy już do starszej g
 | H-01 | Pusta przeglądarka → dane → wniosek → PDF | działa też bez podpowiedzi z zewnątrz | E | tak |
 | H-02 | Drugi wniosek na to samo dziecko | tylko daty do wpisania, bez kreatora | E | tak |
 | H-03 | „Użyj ponownie” | dziecko i odpowiedzi jak poprzednio; dane osobowe, konto i płatnik bieżące; dni drugiego rodzica przeliczone; okres pusty | E | tak |
-| H-04 | Kilka ostrzeżeń → „Utwórz mimo ostrzeżeń” | PDF powstaje, bez śladu ostrzeżeń | E | tak |
-| H-05 | Eksport → pusta przeglądarka → import | dane identyczne | E | tak |
-| H-06 | Import: złe hasło | komunikat, dane bez zmian | R E | tak |
-| H-16 | Import: uszkodzony plik | komunikat, dane bez zmian | R E | tak |
-| H-17 | Import: starsza wersja formatu | wczytana po konwersji | R | tak |
+| H-04 | Kilka ostrzeżeń → „Pobierz mimo ostrzeżeń” | PDF powstaje, bez śladu ostrzeżeń | E | tak |
+| H-05 | Kopia do pliku → pusta przeglądarka → wczytanie pliku | dane identyczne | E | tak |
+| H-06 | Wczytanie pliku: złe hasło | komunikat, dane bez zmian | R E | tak |
+| H-16 | Wczytanie pliku: uszkodzony plik | komunikat, dane bez zmian | R E | tak |
+| H-17 | Wczytanie pliku: starsza wersja formatu | wczytana po konwersji | R | tak |
 | H-18 | Nazwa pliku dla „Łucja Żółć” | `20270107_Z-15_LUCJA.pdf` | R | tak |
-| H-07 | Import „dołącz” przy tych samych wnioskach | bez duplikatów | R E | tak |
+| H-07 | Wczytanie pliku z dołączeniem danych, przy tych samych wnioskach | bez duplikatów | R E | tak |
 | H-08 | Przeglądarka blokuje pamięć lub pamięć pełna | komunikat; PDF nadal można utworzyć | E | tak |
 | H-09 | Dwie karty jednocześnie | nic nie ginie po cichu | E | tak |
 | H-10 | Bez internetu po pierwszym otwarciu | pełne działanie | E | tak |

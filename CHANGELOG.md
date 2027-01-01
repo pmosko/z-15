@@ -10,6 +10,12 @@ Co zmieniło się na stronie [Z-15 w minutę](https://pmosko.github.io/z-15/). K
 - Przy dodatkowych 56 dniach na noworodka strona od razu mówi, że potrzebny jest pusty druk ZUS.
 - W każdej chwili można przejść do druku i uzupełnić resztę na nim.
 
+### Poprawione
+- Pytania o zmianę pracodawcy i innych krewnych podają rok opieki. W styczniu to często poprzedni rok.
+- Licznik pokazuje dni drugiego rodzica wpisane na wniosku przy nim, a nie jako „ten wniosek”.
+- Start podaje limit 14 dni, gdy wszystkie dzieci mają co najmniej 14 lat i nie mają orzeczenia.
+- Obrazek przy udostępnianiu linku do strony znów wygląda poprawnie.
+
 ## 1.6.1 – 2027-01-01
 
 ### Poprawione

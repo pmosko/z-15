@@ -45,6 +45,7 @@ describe('H-48 zgłoszenie z formularza', () => {
   });
   test('kontakt, który nie jest adresem, nie staje się linkiem', () => { const g = google(); g.send([row('x'), { title: 'Kontakt (nieobowiązkowy)', text: 'a@b.pl?bcc=c@d.pl' }]); expect(g.mails[0]!.htmlBody).not.toContain('mailto:'); });
   test('długa treść nie ucina linków', () => { const g = google(); g.send([row('ą'.repeat(9000))]); const n = g.tasks[0]!.notes; expect(n.length).toBeLessThanOrEqual(8002 + 8); expect(new URL(/https:\S+$/.exec(n)![0]).searchParams.get('co')).toMatch(/^ą{500,}…$/); });
+  test('długie pola też są skracane', () => { const g = google(); g.send([row('x'), { title: 'Wersja i ekran', text: 'ą'.repeat(3000) }, { title: 'Kontakt (nieobowiązkowy)', text: 'b'.repeat(3000) }]); expect(g.tasks[0]!.notes.length).toBeLessThan(8010); });
   test('emoji na granicy skracania nie zatrzymuje skryptu', () => { for (const pad of [78, 79, 80]) { const g = google(); g.send([row('a'.repeat(pad) + '😀'.repeat(900))]); expect(g.deleted).toEqual(['r1']); expect(g.mails).toHaveLength(1); } });
   test('formularz mówi, że zgłosić można też na GitHubie i że jest to publiczne', () => { const f = google().describeForm(); expect(f.about).toMatch(/GitHubie.*publicznie: https:\/\/github\.com\/pmosko\/z-15\/issues$/s); expect(f.thanks).toContain('https://github.com/pmosko/z-15/issues'); });
   test('pola szablonu na GitHubie zgadzają się z linkiem', () => { const t = readFileSync('.github/ISSUE_TEMPLATE/zgloszenie.yml', 'utf8'); for (const id of ['co', 'gdzie']) expect(t).toContain(`id: ${id}\n`); });

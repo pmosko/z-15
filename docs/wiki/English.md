@@ -3,7 +3,7 @@
 [This website](https://pmosko.github.io/z-15/?lang=en) fills in the Polish ZUS form **Z-15**, the application for the care allowance (zasiłek opiekuńczy) for a child or another ill family member. The interface is in Polish, English and Ukrainian. The PDF is always the official Polish form.
 
 - **Privacy.** There is no account and no server with your data. Everything stays in your browser. Company search and address suggestions ask public registers, and you can turn the suggestions off in Settings.
-- **Days.** A family has 60 days per calendar year in total. For an ill child aged 14 or over the limit is 14 days, and in some situations it is 30 days for a child with a disability certificate.
+- **Days.** A family has 60 days per calendar year in total. For an ill child aged 14 or over and for other ill family members the limit is 14 days, and in some situations it is 30 days for a child with a disability certificate.
 - **Warnings never block.** You can always download the PDF. The decision is yours.
 - **Moving data.** An encrypted file, link or QR code. The password is never inside them.
 

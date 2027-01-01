@@ -21,7 +21,7 @@ const shared: Validator = ({ birth, days, full, child, today }) => {
   if (child?.relative) {
     const young = ['syn', 'córka', 'pasierb', 'pasierbica'].includes(child.relationship.trim().toLocaleLowerCase('pl')) && birth && ageOn(birth, days[0] ?? today) < AGE.adult;
     return [...(full.shared === 'no' ? [warn('shared-household', 'decl.shared.no', tr('Bez wspólnego gospodarstwa w czasie opieki zasiłek na tę osobę nie przysługuje.'))] : []),
-      ...(young ? [warn('relative-child', 'child.relationship', tr('To dziecko nie ma jeszcze 18 lat. Zrób wniosek przez „Dodaj dziecko”, bo druk pyta wtedy o więcej, a limit może być inny.'))] : [])];
+      ...(young ? [warn('relative-child', 'child.relationship', tr('To dziecko nie ma jeszcze 18 lat. Zrób wniosek jak na dziecko, bo druk pyta wtedy o więcej, a limit może być inny.'))] : [])];
   }
   if (!birth || !child || !days.length) return [];
   const older = days.some((d) => ageOn(birth, d) >= AGE.sick);

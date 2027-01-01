@@ -22,8 +22,8 @@ function applies(q: Step, s: State, d: Draft, path: Path): boolean {
   if (q === 'malzonek') return path === 'first' || s.applicant.marital === null || (!!child && ['known', 'cared', 'notParent', 'unanswered'].includes(spouseSection(s, child)));
   return true;
 }
-/** Otwarte pytanie zostaje na liście, nawet gdy odpowiedź sprawiła, że już nie jest potrzebne. */
-export const questions = (s: State, ses: Pick<Session, 'draft' | 'path'>, open?: Step): Step[] => ORDER.filter((q) => q === open || applies(q, s, ses.draft, ses.path));
+/** O małżonka zapytanego w tym wniosku można wrócić, żeby poprawić pomyłkę. Otwarte pytanie zostaje na liście, nawet gdy odpowiedź sprawiła, że już nie jest potrzebne. */
+export const questions = (s: State, ses: Pick<Session, 'draft' | 'path'> & { tried?: Step[] }, open?: Step): Step[] => ORDER.filter((q) => q === open || (q === 'malzonek' && ses.path === 'child' && ses.tried?.includes(q)) || applies(q, s, ses.draft, ses.path));
 export function nextStep(s: State, ses: Session, step: Step): Route { const list = questions(s, ses, step); return { page: 'step', step: list[list.indexOf(step) + 1] ?? PRINT }; }
 export function prevStep(s: State, ses: Session, step: Step): Route | null {
   const list = questions(s, ses, step), before = list[list.indexOf(step) - 1];

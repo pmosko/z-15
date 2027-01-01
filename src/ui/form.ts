@@ -22,6 +22,7 @@ import { openGroup } from './dialog';
 import { button, h, link, outside, tip, redraw } from './dom';
 import { TIPS } from './tips';
 import { VIEWS } from './fields/index';
+import { newbornNote } from './fields/period';
 import { GROUP, GROUPS, fieldName, groupOf, isMissing, missingFields, titleOf, type GroupId } from './groups';
 import { preview } from './pdf';
 import { magnifier } from './icons';
@@ -158,6 +159,7 @@ export function renderForm(root: HTMLElement, app: App) {
   root.append(h('div', { className: 'form' },
     h('div', { className: 'side' }, h('p', { className: 'progress' }, h('strong', {}, ses.path === 'short' ? tr`Krok ${2} z ${2}` : tr('Ostatni krok')), h('span', {}, tr('Sprawdzenie i pobranie'))), h('h1', {}, child?.firstName ? tr`Wniosek: ${child.firstName}` : tr('Wniosek Z-15')),
       correctingNote(ses),
+      ses.special ? h('div', { className: 'note' }, ...newbornNote()) : null,
       h('p', { className: 'lead' }, tr('Żółte pola są puste, czerwone wymagają poprawy. Każde pole na druku możesz kliknąć i zmienić.')),
       language() === 'pl' ? null : h('p', { className: 'note' }, tr('Druk jest po polsku, bo czyta go polski urząd. Pokrewieństwo i uwagi wpisuj po polsku, a imiona tak jak w dokumencie.')),
       aside,

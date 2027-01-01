@@ -15,8 +15,8 @@ test('pasek dni i trzy ostatnie wnioski', async ({ page }) => {
   await expect(page.locator('.left')).toHaveText('zostało 55 z 60'); await expect(page.locator('.legend')).toHaveText('Ty: 2Ewa: 3'); await expect(page.locator('.entries li')).toHaveCount(3); await expect(page.locator('.entries')).not.toContainText('06.01.2027'); await expect(page.locator('.entries')).not.toContainText('02.10.2026');
   await expect(page.getByRole('button', { name: /^Ola/ })).toContainText('Ostatnio 05.01.2027');
 });
-test('limit 30, gdy wszystkie dzieci mają od 14 lat', async ({ page }) => {
-  await open(page, baseState({ children: [child({ identity: { pesel: makePesel('2010-01-05'), birthDate: '', document: '' } })] })); await expect(page.locator('.left')).toHaveText('zostało 30 z 30');
+test('G-17 limit 14, gdy wszystkie dzieci mają od 14 lat i nie mają orzeczenia', async ({ page }) => {
+  await open(page, baseState({ children: [child({ identity: { pesel: makePesel('2010-01-05'), birthDate: '', document: '' } })] })); await expect(page.locator('.left')).toHaveText('zostało 14 z 14');
 });
 test('limit przekroczony', async ({ page }) => { await open(page, baseState({ manual: [manual({ days: { a: 62, b: 0, c: 0 } })] })); await expect(page.locator('.left')).toHaveText('62 z 60'); });
 test('B-15 B-18 poprawiony wniosek zastępuje stary, B-17 usunięcie przelicza', async ({ page }) => {

@@ -22,10 +22,10 @@ test('limity i wiek w wiki są takie jak w kodzie', () => {
   const t = read('Jak-liczymy-dni.md');
   for (const [row, n] of [['a', LIMITS.a], ['b', LIMITS.b], ['c', LIMITS.c]] as const) expect(t).toMatch(new RegExp(`^\\| \\*\\*${row}\\*\\* \\([a-z]+\\) \\|.*\\| ${n} \\|$`, 'm'));
   expect(t).toContain(`najwyżej ${LIMITS.total} dni`); expect(t).toContain(`najwyżej ${LIMITS.totalWithoutA} dni`); for (const n of [AGE.healthy, AGE.sick, AGE.adult]) expect(t).toContain(`${n} lat`);
-  const en = read('English.md'); expect(en).toContain(`${LIMITS.total} days per calendar year`); expect(en).toContain(`aged ${AGE.sick} or over the limit is ${LIMITS.b} days`); expect(en).toContain(`it is ${LIMITS.c} days`);
+  const en = read('English.md'); expect(en).toContain(`${LIMITS.total} days per calendar year`); expect(en).toContain(`aged ${AGE.sick} or over and for other ill family members the limit is ${LIMITS.b} days`); expect(en).toContain(`it is ${LIMITS.c} days`);
 });
 test('komunikaty w wiki brzmią jak na stronie', () => {
   const texts = (allTexts() as string[]).map((t) => t.replace(/\{\d+\}/g, '…')), rows = [...read('Skąd-ostrzeżenia.md').matchAll(/^\| (.+?) \|.*\| `([a-z0-9-]+)` \|$/gm)];
   expect(rows.length).toBeGreaterThan(40); for (const [, message, code] of rows) expect(texts.some((t) => t.startsWith(message!)), `${code}: ${message}`).toBe(true);
 });
-test('wiki po ukraińsku ma te same limity', () => { const t = read('Українська.md'); expect(t).toContain(`${LIMITS.total} днів на календарний рік`); expect(t).toContain(`від ${AGE.sick} років ліміт становить ${LIMITS.b} днів`); expect(t).toContain(`${LIMITS.c} днів`); });
+test('wiki po ukraińsku ma te same limity', () => { const t = read('Українська.md'); expect(t).toContain(`${LIMITS.total} днів на календарний рік`); expect(t).toContain(`від ${AGE.sick} років і на інших хворих членів родини ліміт становить ${LIMITS.b} днів`); expect(t).toContain(`${LIMITS.c} днів`); });

@@ -5,7 +5,9 @@ import { yearOf } from '../domain/dates';
 import { birthDateOf } from '../domain/identifiers';
 import { LIMITS, draftDays, usage } from '../domain/ledger';
 import { limitCheck, yearLimit } from '../domain/limits';
-import type { Draft, FormAnswers, Row, State, Used, Warning } from '../domain/types';
+import type { Draft, FormAnswers, Row, State, Usage, Used, Warning } from '../domain/types';
+import { extraStarted } from '../domain/extra';
+import { warn } from '../validators/context';
 import { validate } from '../validators/index';
 import { today, type App } from './app';
 import { h, rejudge, uid } from './dom';
@@ -20,6 +22,8 @@ export function check(app: App): Checked {
   const before = s.applications.some((r) => r.draft.childId === d.childId);
   // Po utworzeniu PDF „poprzednia odpowiedź” pochodzi z tego samego wniosku.
   const warnings = validate({ state: s, draft: d, answers, today: today(), replacesId: null }).filter((w) => w.code !== 'disability-changed' || before || !ses.recordId);
+  // „Tak” z kreatora bez wpisanej osoby: walidator widzi tylko szkic, a druk ma o tym przypomnieć.
+  if (ses.relatives === 'yes' && !warnings.some((w) => w.code === 'other-relative') && !(['rel1', 'rel2'] as const).some((p) => extraStarted(d, p))) warnings.push(warn('other-relative', 'rel1.firstName', tr('Zasiłek brał też inny członek rodziny. Druk wymaga jego danych na stronie 4 lub 5.')));
   return { s, d, answers, warnings };
 }
 export const warningItem = (w: Warning, ...more: (Node | null)[]) => h('li', { className: w.level, 'data-code': w.code }, h('span', {}, w.message, ' ', whyButton(w.code, w.message)), ...more);
@@ -53,9 +57,9 @@ const ROW_NAME: Record<'b' | 'c', string> = { b: tr('Inne chore osoby i dzieci o
 /** Dni jednego wiersza druku albo wszystkie razem. */
 const inRow = (u: Used, row: Row | null) => (row ? u.rows[row] : u.total);
 /** Pasek dni z podziałem na osoby; szerokości przez CSSOM, bo style w atrybutach są zablokowane. */
-export function daysBar(s: State, year: number, ceiling: number, now = 0, row: Row | null = null): HTMLElement {
+export function daysBar(u: Usage, year: number, ceiling: number, now = 0, row: Row | null = null): HTMLElement {
   // Ponad limitem pasek pokazuje wszystkie dni, a kreska miejsce limitu.
-  const u = usage(s, year), used = inRow(u.all, row), all = Math.max(ceiling, used + now), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${(n / all) * 100}%`; return el; };
+  const used = inRow(u.all, row), all = Math.max(ceiling, used + now), part = (cls: string, n: number) => { const el = h('span', { className: cls }); el.style.width = `${(n / all) * 100}%`; return el; };
   const mark = all > ceiling ? h('span', { className: ceiling / all > .8 ? 'mark-limit flip' : 'mark-limit', 'aria-hidden': 'true' }, tr`limit ${ceiling}`) : null;
   if (mark) mark.style.left = `${(ceiling / all) * 100}%`;
   const bar = h('div', { className: 'bar', role: 'img', 'aria-label': tr`Wykorzystane dni w ${year} r.: ${used + now} z ${ceiling}` }, ...PEOPLE.map(([k]) => part(k, inRow(u[k], row))), now ? part('now', now) : null);
@@ -68,8 +72,8 @@ export function rowLimits({ rows, total }: Used, shown: Row | null = null): HTML
   else if (shown && rows.a) list.push([tr('Razem w rodzinie'), total, LIMITS.total]);
   return list.length ? h('ul', { className: 'row-limits' }, ...list.map(([label, n, max]) => h('li', { className: n > max ? 'over' : '' }, `${label}: `, h('strong', {}, tr`${n} z ${max}`)))) : null;
 }
-export function legend(s: State, year: number, now = 0, row: Row | null = null): HTMLElement {
-  const u = usage(s, year), parents = s.parents.filter((p) => p.firstName);
+export function legend(s: State, u: Usage, now = 0, row: Row | null = null): HTMLElement {
+  const parents = s.parents.filter((p) => p.firstName);
   const name = (k: string, label: string) => (k === 'parent' && parents.length === 1 ? parents[0]!.firstName : label);
   return h('p', { className: 'legend' }, ...PEOPLE.filter(([k]) => k !== 'other' || inRow(u.other, row)).map(([k, label]) => h('span', { className: k }, `${name(k, label)}: ${inRow(u[k], row)}`)), now ? h('span', { className: 'now' }, tr`ten wniosek: ${now}`) : null);
 }
@@ -77,12 +81,12 @@ export function legend(s: State, year: number, now = 0, row: Row | null = null):
 export function counter({ s, d }: Checked): HTMLElement[] {
   const child = s.children.find((c) => c.id === d.childId), birth = child ? birthDateOf(child.identity) : null, picked = draftDays(d, birth).length;
   if (!birth && d.kind !== 'relative') return picked ? [h('p', { className: 'year' }, tr`Wybrane dni: ${picked}`)] : [];
-  const checks = limitCheck(s, d), year = yearOf(today()), before = usage(s, year).all;
+  const checks = limitCheck(s, d), year = yearOf(today()), before = usage(s, year);
   // Bez dat limit wynika z dzisiejszego wieku.
   const row = d.kind === 'relative' ? 'b' : rowForDay(birth!, today(), d.kind, d.disability);
-  return (checks.length ? checks : [{ year, after: before.total, ceiling: yearLimit(s, year), rows: before.rows, row, over: 0 }]).map((y) => {
-    const main = y.row === 'a' ? null : y.row, used: Used = { rows: y.rows, total: y.after }, n = inRow(used, main), max = main ? LIMITS[main] : y.ceiling, now = Math.max(0, n - inRow(usage(s, y.year).all, main));
+  return (checks.length ? checks : [{ year, before, after: before.all.total, ceiling: yearLimit(s, year), rows: before.all.rows, row, over: 0 }]).map((y) => {
+    const main = y.row === 'a' ? null : y.row, used: Used = { rows: y.rows, total: y.after }, n = inRow(used, main), max = main ? LIMITS[main] : y.ceiling, now = Math.max(0, n - inRow(y.before.all, main));
     return h('div', { className: n > max || (y.over && !main) ? 'year over' : 'year' }, h('strong', {}, main ? tr`${ROW_NAME[main]}, ${y.year} r.` : tr`Dni opieki w ${y.year} r.`), h('span', { className: 'total' }, tr`${n} z ${max}`),
-      daysBar(s, y.year, max, now, main), legend(s, y.year, now, main), rowLimits(used, main));
+      daysBar(y.before, y.year, max, now, main), legend(s, y.before, now, main), rowLimits(used, main));
   });
 }

@@ -51,8 +51,8 @@ export const payerName = (p: { name: string; nip: string }) => p.name.trim() || 
 /** Inny pracodawca to inny wniosek: gotowy PDF dla poprzedniego zostaje w historii, a odpowiedzi o zmianie pracy pytamy od nowa. */
 function changePayer(app: App, fn: (s: State) => State) {
   if (!app.save(fn) || !app.session || app.session.payer) return;
-  const { draft, path, step, tried, touched, recordId } = app.session;
-  app.setSession({ ...sessionFor({ ...draft, payerChange: null, previousPayerDays: null }, path), step, tried, touched: touched || !!recordId });
+  const { draft, path, step, tried, touched, recordId, made, relatives, asked, special } = app.session;
+  app.setSession({ ...sessionFor({ ...draft, payerChange: null, previousPayerDays: null }, path), step, tried, ...(recordId ? {} : { made, relatives, asked, special }), touched: touched || !!recordId });
 }
 /** Wybór pracodawcy, gdy jest ich kilku. */
 export function payerPicker(app: App, done: () => void): HTMLElement | null {

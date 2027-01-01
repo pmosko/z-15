@@ -26,7 +26,10 @@ npm run check    # wszystko, razem z testami w przeglądarce
 | `src/pdf` | wypełnianie druku |
 | `src/ui` | ekrany |
 | `src/help` | pytania i odpowiedzi oraz wyszukiwanie |
+| `src/store` | zapis w przeglądarce, kopia, szyfrowanie |
+| `src/lookup` | pytania do publicznych rejestrów |
 | `src/i18n` | tłumaczenia; kluczem jest polski tekst |
+| `scripts` | automaty, strażnicy i generator poradnika |
 | `tests` | testy jednostkowe i w przeglądarce |
 
 ## Licencja

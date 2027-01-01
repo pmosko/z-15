@@ -19,7 +19,7 @@ function zalozFormularz() {
   if (!jest) ScriptApp.newTrigger('poZgloszeniu').forForm(form).onFormSubmit().create();
   powiadom('Z-15: powiadomienia działają', ['Tak będą przychodzić nowe zgłoszenia.'], []);
   var gdzie = pytanie(form, PYTANIA.gdzie).asTextItem();
-  Logger.log('Gotowe. Ten link wyślij Claude albo wpisz w src/ui/report.ts:');
+  Logger.log('Gotowe. Przy pierwszym uruchomieniu wpisz ten link w src/ui/report.ts:');
   Logger.log(form.createResponse().withItemResponse(gdzie.createResponse('WERSJA')).toPrefilledUrl());
 }
 
@@ -90,7 +90,7 @@ function powiadom(temat, akapity, linki) {
 function poZgloszeniu(e) {
   var o = {};
   e.response.getItemResponses().forEach(function (r) { o[r.getItem().getTitle()] = zaslon(r.getResponse()).trim(); });
-  var co = o[PYTANIA.co] || 'puste zgłoszenie', gdzie = o[PYTANIA.gdzie] || 'nie podano', kontakt = o[PYTANIA.kontakt] || '';
+  var co = o[PYTANIA.co] || 'puste zgłoszenie', gdzie = skroc(o[PYTANIA.gdzie] || 'nie podano', 200), kontakt = skroc(o[PYTANIA.kontakt] || '', 200);
   var tytul = co.replace(/\s+/g, ' ');
   tytul = skroc(tytul, 80);
   var akapity = [co, 'Gdzie: ' + gdzie, 'Kontakt: ' + (kontakt || 'nie podano')], linki = [{ nazwa: 'Przenieś na GitHub', adres: linkGitHub(tytul, co, gdzie) }], adres = linkOdpowiedz(kontakt);

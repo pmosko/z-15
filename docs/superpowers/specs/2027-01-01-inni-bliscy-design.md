@@ -17,4 +17,4 @@ Zatwierdzone 31.12.2026: Piotr zgodził się na projekt, wykonanie i publikację
 - Wiersz b bez względu na wiek, limit 14, wspólne gospodarstwo jest warunkiem.
 - Orzeczenie, drugi rodzic i jego zasiłek zostają puste, bo druk pyta o nie „jeśli występujesz o opiekę nad dzieckiem”, a informacja ZUS zalicza dorosłe dzieci i wnuki do innych członków rodziny. Strona mówi, że druk nie rozstrzyga tego wprost.
 - Małżonek na stronie 4 jest potrzebny zawsze. Znany z Danych: jego imię, numery i dni bierzemy stamtąd. Gdy to on jest pod opieką, jego dane powtarzają się na druku.
-- Drugi rodzic dziecka bez ślubu, który brał zasiłek, idzie na stronę 5. Jego dni są już w historii, więc nie liczą się drugi raz.
+- Drugi rodzic dziecka bez ślubu, który brał zasiłek, idzie na stronę 4 lub 5. Jego dni są już w historii, więc nie liczą się drugi raz.

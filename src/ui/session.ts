@@ -31,6 +31,8 @@ export interface Session {
   day: IsoDate;
 }
 export const ready = (s: State) => s.children.length > 0 && s.applicant.lastName.trim() !== '';
+/** Nowa osoba składająca wniosek: bez niego i bez adresu albo pracodawcy, np. świeży profil albo porzucony pierwszy wniosek. */
+const unasked = (s: State) => !s.applications.length && (!s.applicant.address.city.trim() || !s.payer.name.trim());
 const blankPeriod = () => ({ from: '', to: '', zla: '' });
 const withPeriod = (d: Draft): Draft => (d.periods.length ? d : { ...d, periods: [blankPeriod()] });
 
@@ -41,7 +43,7 @@ export function sessionFor(draft: Draft, path: Path = 'short'): Session {
 /** `relative`: nowa osoba, która nie jest dzieckiem. */
 export function startSession(s: State, childId: string | null, today: IsoDate, relative = false): Session {
   const draft = newDraft(s, childId ?? '', today);
-  return sessionFor(relative && childId === null ? { ...draft, kind: 'relative' } : draft, !ready(s) ? 'first' : childId === null ? 'child' : 'short');
+  return sessionFor(relative && childId === null ? { ...draft, kind: 'relative' } : draft, !ready(s) || unasked(s) ? 'first' : childId === null ? 'child' : 'short');
 }
 export const unfinished = (s: Session | null): boolean => !!s && s.touched;
 
@@ -60,6 +62,8 @@ export function repeats(s: State, ses: Session): boolean {
 /** Zaczęty wniosek nie może otworzyć się u innej osoby. */
 export const belongs = (s: State, ses: Session): boolean => !ses.who || ses.who === s.applicant.id;
 export const touch = (ses: Session, patch: Partial<Draft>): Session => ({ ...ses, touched: true, draft: { ...ses.draft, ...patch } });
+/** Odpowiedzi kreatora, które należą do jednego wniosku i roku. */
+const forgetAsked = { relatives: undefined, special: undefined } as const;
 const forgetDays = { payerChange: null, previousPayerDays: null, parentReceived: null, parentDays: null } as const;
 
 /** Po każdej zmianie danych: odpowiedź o dniach należy do konkretnej osoby, a krótka ścieżka wymaga danych. */
@@ -80,10 +84,10 @@ export function settle(s: State, ses: Session, today: IsoDate): { session: Sessi
   if (split) {
     const { extra, ...d } = ses.draft, kept = identityOnly(extra, false);
     const draft: Draft = { ...d, ...forgetDays, householdDays: '', date: today, periods: d.periods.map((p) => ({ ...p, zla: '' })), ...(kept ? { extra: kept } : {}) };
-    return { session: { ...ses, id: crypto.randomUUID(), touched: true, recordId: null, corrects: null, payer: null, year, day: today, draft }, split };
+    return { session: { ...ses, ...forgetAsked, id: crypto.randomUUID(), touched: true, recordId: null, corrects: null, payer: null, year, day: today, draft }, split };
   }
   if (ses.year === year) return { session: ses, split };
-  return { session: { ...ses, year, draft: ses.year === null ? ses.draft : { ...ses.draft, ...forgetDays } }, split };
+  return { session: ses.year === null ? { ...ses, year } : { ...ses, year, relatives: undefined, draft: { ...ses.draft, ...forgetDays } }, split };
 }
 /** Podpowiedziana data wniosku idzie za kalendarzem, wpisana ręcznie zostaje. */
 export const freshDate = (ses: Session, today: IsoDate): Session => (ses.recordId || ses.day === today ? ses : { ...ses, day: today, draft: ses.draft.date === ses.day ? { ...ses.draft, date: today } : ses.draft });

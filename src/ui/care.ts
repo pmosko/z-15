@@ -2,7 +2,7 @@ import { days, tr } from '../i18n';
 import { reuse } from '../domain/answers';
 import { formatPl, yearOf } from '../domain/dates';
 import { kids } from '../domain/family';
-import { childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
+import { LIMITS, childBirth, draftDays, usage, zeroDays } from '../domain/ledger';
 import { deleteRecord, firstDay } from '../domain/records';
 import type { ApplicationRecord, Draft, ManualEntry, Row, State } from '../domain/types';
 import { doubtful } from '../store/transfer';
@@ -31,7 +31,7 @@ export function renderCare(root: HTMLElement, app: App) {
   root.append(h('h1', {}, tr('Dni opieki')), h('section', { className: 'card' }, h('h2', {}, tr('Wykorzystane dni')),
     h('table', {}, h('thead', {}, h('tr', {}, ...[tr('Rok'), tr('Ty'), tr('Drugi rodzic'), tr('Inni'), tr('Razem')].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, ...years.map((y) => { const u = usage(s, y); return h('tr', {}, h('th', { scope: 'row' }, String(y)), ...[u.me, u.parent, u.other, u.all].map((x) => h('td', {}, String(x.total)))); }))),
-    h('p', { className: 'lead' }, tr('Limit rodziny to 60 dni w roku kalendarzowym, a 30, jeśli nie było opieki nad dzieckiem do 14 lat. Rozstrzyga ZUS, licznik tylko pomaga.'))));
+    h('p', { className: 'lead' }, tr`Limit rodziny to ${LIMITS.total} dni w roku kalendarzowym, a ${LIMITS.totalWithoutA}, jeśli nie było opieki nad dzieckiem do 14 lat. Na dzieci od tego wieku bez orzeczenia i inne chore osoby przypada z tego najwyżej ${LIMITS.b} dni. Rozstrzyga ZUS, licznik tylko pomaga.`)));
 
   const records = [...s.applications].sort((a, b) => start(b).localeCompare(start(a)));
   root.append(h('section', { className: 'card' }, h('h2', {}, tr('Wnioski')),

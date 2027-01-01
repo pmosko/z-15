@@ -57,6 +57,7 @@ footer { color: var(--muted); font-size: .9rem; padding-block: 1.5rem 2rem; disp
 @media (max-width: 719.98px) { .split { grid-template-columns: minmax(0, 1fr); } .sections { display: flex; flex-wrap: wrap; } .sections a { padding-inline: .7rem; background: none; border: 1px solid var(--line); }
   .bar-in { gap: .25rem; } .brand { flex: 1; font-size: 1.1rem; white-space: nowrap; } .tools { gap: .35rem; } .menu { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; } .menu a { padding-inline: .25rem; font-size: .92rem; white-space: nowrap; } .menu .gear { padding-inline: .3rem; } .menu a[aria-current] { padding-inline: .4rem; } .gear span { display: none; } .gear svg { display: block; } }
 @media (max-width: 719.98px) { :lang(uk) .menu a { font-size: .86rem; } }
+@media (max-width: 349.98px) { :lang(uk) .menu a { font-size: .78rem; padding-inline: .15rem; } :lang(uk) .menu a[aria-current] { padding-inline: .3rem; } }
 @media (prefers-reduced-motion: no-preference) { .toast { transition: translate .2s; } }
 .answers section + section { margin-top: 1.25rem; } .answers h3 { margin: 0 0 .25rem; } .answer { border-top: 1px solid var(--edge); } .answer summary { font-weight: 600; } .answer p { color: var(--ink); } .answer .basis { color: var(--muted); font-size: .875rem; } .answer .unsure { padding-left: .75rem; border-left: 3px solid var(--edge); }
 input[type=search]::-webkit-search-cancel-button { display: none; }

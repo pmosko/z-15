@@ -66,9 +66,10 @@ To samo zadanie pyta API Sejmu o ustawę zasiłkową, rozporządzenie o dokument
 
 1. Pobierz nowy plik „do wypełnienia i wydruku” ze strony ZUS i zapisz go jako `src/assets/z15.pdf`.
 2. Jeśli zgłoszenie wymienia zmienione pola, popraw `src/pdf/pola-z15.json` (nazwa, położenie). Nie ufaj nazwom pól: na stronie 2 `Nazwisko` to stopień pokrewieństwa.
-3. Odśwież obrazy stron do podglądu: `npm run form-pages` (wymaga `poppler-utils`).
-4. W `public/szablon.json` wpisz nowy `sha256`, numer druku oraz `approvedAt` i `lastCheckedAt`.
-5. `npm run check`, potem obejrzyj wygenerowany PDF i przejdź `docs/testy-reczne.md`.
+3. Odczytaj na nowo ramki pól: `python3 scripts/kratki.py` (wymaga `pip install pdfplumber`).
+4. Odśwież obrazy stron do podglądu: `npm run form-pages` (wymaga `poppler-utils`). Jeśli coś się przesunęło, popraw zaznaczenia części w `src/ui/bands.ts`.
+5. W `public/szablon.json` wpisz nowy `sha256`, numer druku oraz `approvedAt` i `lastCheckedAt`.
+6. `npm run check`, potem obejrzyj wygenerowany PDF i przejdź `docs/testy-reczne.md`.
 
 ## 3. Plan awaryjny: n8n
 

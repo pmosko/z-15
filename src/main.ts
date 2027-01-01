@@ -1,5 +1,6 @@
 import { language, tr } from './i18n';
 import { daysBetween, formatPl } from './domain/dates';
+import { careYear } from './domain/ledger';
 import type { State } from './domain/types';
 import { openStore } from './store/store';
 import { GUIDE, ZUS_PAGE, today, type App } from './ui/app';
@@ -82,7 +83,7 @@ const app: App = {
   waiting: (id) => id in parked,
   forget() { parked = {}; saveParked(tabStorage, parked); app.setSession(null); },
   restart() {
-    const s = store.get(), wipe = app.session?.path === 'first' && !s.applications.length && !s.manual.length && (s.children.length > 0 || s.parents.length > 0 || s.applicant.firstName + s.applicant.lastName !== '');
+    const s = store.get(), wipe = app.session?.path === 'first' && !s.profiles?.length && !s.applications.length && !s.manual.length && (s.children.length > 0 || s.parents.length > 0 || s.applicant.firstName + s.applicant.lastName !== '');
     void (unfinished(app.session) ? ask<boolean | 'all'>(...LEAVE, wipe ? [...KEEP, [tr('Wyczyść też wpisane dane'), 'all']] : KEEP) : Promise.resolve(true)).then((r) => {
       if (!r) return;
       if (r === 'all') { store.clear(); app.forget(); }
@@ -95,7 +96,7 @@ const app: App = {
 
 function title(r: Route): string {
   if (r.page === 'data') return SECTION_NAMES[r.section];
-  if (r.page === 'step') return r.step === PRINT ? tr('Druk') : questionTitle(r.step, app.session?.draft.kind === 'relative');
+  if (r.page === 'step') return r.step === PRINT ? tr('Druk') : questionTitle(r.step, app.session?.draft.kind === 'relative', app.session ? careYear(app.session.draft) : undefined);
   return { home: '', sign: tr('Podpis'), care: tr('Dni opieki'), help: tr('Pomoc'), settings: tr('Ustawienia') }[r.page];
 }
 function render(moved: boolean) {

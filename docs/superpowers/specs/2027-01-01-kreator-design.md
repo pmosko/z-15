@@ -7,7 +7,7 @@ Zatwierdzone 01.01.2027: Piotr wybrał wariant A i wykonanie bez osobnego przegl
 ## Zakres
 - Tak: pierwszy wniosek i wniosek na nową osobę. Każdy działający scenariusz z [katalogu](../../scenariusze.md) da się przejść kreatorem.
 - Tak: przypadek, którego strona nie obsługuje (56 dni na noworodka), jest rozpoznany na drugim pytaniu i prowadzi do pustego druku.
-- Nie: kolejny wniosek na znaną osobę. To nadal dni i druk. Odpowiedzi podpowiedziane z poprzedniego wniosku są wypisane obok druku.
+- Nie: kolejny wniosek na znaną osobę. To nadal dni i druk. Odpowiedzi podpowiedziane z poprzedniego wniosku są wypisane obok druku. Tak samo osoba dodana wcześniej w „Danych”: braki pokazuje druk. Świeży profil drugiego rodzica, bez adresu albo pracodawcy, zaczyna od pełnego kreatora.
 - Nie: zmiana samego druku, danych i zapisu.
 
 ## Rozważone podejścia
@@ -28,7 +28,7 @@ Zatwierdzone 01.01.2027: Piotr wybrał wariant A i wykonanie bez osobnego przegl
 | Rodzina | `rodzic` | drugi rodzic | dziecko |
 | Rodzina | `rodzic-zasilek` | jego dni w tym roku | drugi rodzic jest podany |
 | Rodzina | `malzonek` | małżonek, a gdy trzeba, jego dane i dni | pierwszy wniosek; na nową osobę, gdy brak odpowiedzi albo druk chce jego danych |
-| Rodzina | `krewni` | czy zasiłek brał ktoś jeszcze | zawsze |
+| Rodzina | `krewni` | czy w roku opieki zasiłek brał ktoś jeszcze | zawsze |
 | Ty | `ty`, `adres`, `konto` | Twoje dane | pierwszy wniosek |
 | Praca | `pracodawca`, `zmiana-pracodawcy` | pracodawca i jego zmiana w tym roku | pierwszy wniosek |
 | | `druk` | sprawdzenie i pobranie | zawsze |
@@ -37,8 +37,8 @@ Kolejny wniosek: `dni` i `druk`.
 
 ## Zasady
 - Jeden temat na ekran. Pola to te same widoki, co w okienkach na druku i w Danych, więc odpowiedź wpisana tu jest od razu tam.
-- Nic nie blokuje. Gdy czegoś brakuje, przycisk nazywa się „Pomiń na razie” i nie jest wyróżniony, a puste pole czeka na druku na żółto. Dni przypominają o sobie raz, jak dotąd.
-- „Przejdź do druku” jest przy każdym pytaniu oprócz pierwszego. „Wstecz” z druku wraca do ostatniego otwartego pytania.
+- Nic nie blokuje. Gdy czegoś brakuje, przycisk nazywa się „Pomiń na razie” i nie jest wyróżniony, a puste pole czeka na druku na żółto. Wyjątek: konto jest na druku dobrowolne, więc puste nie jest brakiem. Dni przypominają o sobie raz, jak dotąd.
+- „Przejdź od razu do druku” jest przy każdym pytaniu oprócz pierwszego i wyboru noworodka. „Wstecz” z druku wraca do ostatniego otwartego pytania.
 - Lista pytań wynika z danych, więc po zmianie odpowiedzi może się wydłużyć. Otwarte pytanie nigdy nie znika pod palcem.
 - Pytanie spoza listy (stary link, zmienione dane) otwiera najbliższe następne. Dawne numery kroków działają: 1 dni, 2 dziecko, 3 ty, 4 pracodawca, 5 druk.
 - „Nie” przy innych krewnych czyści to, co o nich wpisano w tym wniosku. Dni z historii zostają.

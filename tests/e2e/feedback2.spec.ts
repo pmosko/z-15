@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makePesel } from '../helpers/ids';
 import { PESEL, baseState, child } from '../helpers/state';
-import { at, create, dialog, done, field, gaps, open, openPart, stored, toForm, warnings } from './helpers';
+import { at, create, dialog, done, field, gaps, open, openPart, stored, toForm, warnings, setPeriod, to } from './helpers';
 
 const show = (page: Page, n: number) => page.getByRole('button', { name: `Strona ${n}`, exact: true }).click();
 const clear = (page: Page, label: string) => page.locator('.field', { has: page.getByLabel(label, { exact: true }) }).getByRole('button', { name: 'Wyczyść' });
@@ -28,9 +28,8 @@ test('H-32 każde pole da się wyczyścić jednym kliknięciem, data też', asyn
   await open(page, baseState()); await at(page, '#/dane/ty');
   for (const label of ['Imię', 'PESEL', 'Numer konta', 'Kod pocztowy', 'Miejscowość']) { const f = page.getByLabel(label, { exact: true }); await expect(f).not.toHaveValue(''); await clear(page, label).click(); await expect(f).toHaveValue(''); await expect(f).toBeFocused(); await expect(clear(page, label)).toBeHidden(); }
   expect((await stored(page)).applicant).toMatchObject({ firstName: '', account: '', identity: { pesel: '' }, address: { city: '', postcode: '' } });
-  await toForm2(page); await clear(page, 'Data wniosku').click(); await expect(page.getByLabel('Data wniosku', { exact: true })).toHaveValue(''); await show(page, 5); await expect(field(page, 'date')).toHaveText('');
+  await at(page, '#/'); await page.getByRole('button', { name: /^Ola/ }).click(); await setPeriod(page, '2027-01-07'); await to(page, 'druk'); await clear(page, 'Data wniosku').click(); await expect(page.getByLabel('Data wniosku', { exact: true })).toHaveValue(''); await show(page, 5); await expect(field(page, 'date')).toHaveText('');
 });
-const toForm2 = async (page: Page) => { await at(page, '#/'); await toForm(page, '2027-01-07'); };
 test('odpowiedzi da się cofnąć: własna znika, podpowiedziana wraca', async ({ page }) => {
   await open(page, baseState()); await toForm(page, '2027-01-07');
   await openPart(page, 'disability'); await dialog(page).getByRole('button', { name: 'Wyczyść odpowiedź' }).click(); await expect(dialog(page).locator('input:checked')).toHaveCount(0); await done(page); expect(await gaps(page)).toEqual(['disability']);

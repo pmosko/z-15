@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { newDraft } from '../domain/answers';
+import { yearOf } from '../domain/dates';
 import { clearExtra, extraStarted } from '../domain/extra';
 import { inCare, isSpouse } from '../domain/family';
 import { careYear, relativesKnown } from '../domain/ledger';
@@ -24,7 +25,7 @@ const SOLO: readonly Ask[] = ['powod', 'domownik', 'gospodarstwo', 'krewni', 'zm
 const PARTS: [string, Ask[]][] = [[tr('Opieka'), ['dni', 'powod']], [tr('Osoba'), ['dziecko', 'orzeczenie', 'domownik', 'gospodarstwo']], [tr('Rodzina'), ['rodzic', 'rodzic-zasilek', 'malzonek', 'krewni']], [tr('Ty'), ['ty', 'adres', 'konto']], [tr('Praca'), ['pracodawca', 'zmiana-pracodawcy']]];
 const KEPT = tr('Zostają w tej przeglądarce, więc następnym razem nie trzeba ich wpisywać.');
 /** Tytuł i objaśnienie; drugi tytuł jest dla osoby, która nie jest dzieckiem. */
-const TEXT: Record<Ask, { title: string; kin?: string; lead?: string }> = {
+const TEXT: Record<Ask, { title: string | ((year: number) => string); kin?: string; lead?: string }> = {
   dni: { title: tr('Kiedy sprawujesz opiekę?'), lead: tr('Podaj dni, za które chcesz dostać zasiłek. Liczą się dni kalendarzowe, więc także weekendy i święta.') },
   powod: { title: tr('Dlaczego potrzebna jest opieka?'), lead: tr('To nie trafia na druk, ale od tego zależy, które limity obowiązują.') },
   dziecko: { title: tr('Dziecko'), kin: tr('Osoba pod opieką'), lead: tr('Te dane trafią na druk. Zapamiętamy je, więc następnym razem wystarczy wybrać osobę.') },
@@ -34,12 +35,13 @@ const TEXT: Record<Ask, { title: string; kin?: string; lead?: string }> = {
   rodzic: { title: tr('Drugi rodzic'), lead: tr('Zapamiętamy go i podpowiemy przy kolejnym dziecku.') },
   'rodzic-zasilek': { title: tr('Zasiłek drugiego rodzica'), lead: tr('Limit dni jest wspólny, więc druk pyta też o dni drugiego rodzica.') },
   malzonek: { title: tr('Małżonek'), lead: tr('Jeśli to drugi rodzic dziecka, wystarczy go wskazać.') },
-  krewni: { title: tr('Czy zasiłek opiekuńczy brał w tym roku ktoś jeszcze z rodziny?'), lead: tr('Np. babcia, która opiekowała się tym samym dzieckiem. Drugiego rodzica i małżonka tu nie licz.') },
+  krewni: { title: (y) => tr`Czy w ${y} r. zasiłek opiekuńczy brał ktoś jeszcze z rodziny?`, lead: tr('Np. babcia, która opiekowała się tym samym dzieckiem. Drugiego rodzica i małżonka tu nie licz.') },
   ty: { title: tr('Twoje dane'), lead: KEPT }, adres: { title: tr('Adres i telefon'), lead: KEPT }, konto: { title: tr('Konto do wypłaty'), lead: KEPT },
   pracodawca: { title: tr('Pracodawca'), lead: KEPT },
-  'zmiana-pracodawcy': { title: tr('Czy w tym roku zmienił się Twój pracodawca?'), lead: tr('Dni wykorzystane u poprzedniego pracodawcy też liczą się do limitu.') },
+  'zmiana-pracodawcy': { title: (y) => tr`Czy w ${y} r. zmienił się Twój pracodawca?`, lead: tr('Dni wykorzystane u poprzedniego pracodawcy też liczą się do limitu.') },
 };
-export const questionTitle = (q: Ask, kin = false): string => (kin && TEXT[q].kin) || TEXT[q].title;
+/** Druk dotyczy roku opieki, a nie dzisiejszego: w styczniu to często rok poprzedni. */
+export function questionTitle(q: Ask, kin = false, year = yearOf(today())): string { const { title, kin: other } = TEXT[q]; return (kin && other) || (typeof title === 'string' ? title : title(year)); }
 const KIN_LEAD: Partial<Record<Ask, string>> = { malzonek: tr('Przy opiece nad kimś innym niż dziecko druk zawsze pyta o małżonka.'), krewni: tr('Np. Twoje rodzeństwo, które opiekowało się tą samą osobą. Małżonka tu nie licz.') };
 
 /** Sesja do pierwszego kroku, gdy żadnej nie ma. */
@@ -61,7 +63,7 @@ function childPick(app: App): HTMLElement | null {
     const now = app.session!, old = now.draft, same = now.corrects && !now.recordId ? { corrects: now.corrects, payer: now.payer } : {};
     // Odpowiedź o domowniku przechodzi na inną osobę tylko wtedy, gdy ktoś ją tu zmienił, a nie gdy była podpowiedzią.
     const fresh = newDraft(app.store.get(), id, old.date), own = old.household !== newDraft(app.store.get(), old.childId, old.date).household && (old.kind === 'relative') === (fresh.kind === 'relative');
-    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), ...(own ? { household: old.household, householdDays: old.householdDays } : {}), kind: fresh.kind === 'relative' ? 'relative' : old.kind === 'relative' ? 'sick' : old.kind, notes: old.notes }), ...same, touched: true });
+    app.setSession({ ...sessionFor({ ...fresh, periods: old.periods.map((p) => ({ ...p, zla: '' })), ...(own ? { household: old.household, householdDays: old.householdDays } : {}), kind: fresh.kind === 'relative' ? 'relative' : old.kind === 'relative' ? 'sick' : old.kind, notes: old.notes }, now.path === 'first' ? 'first' : 'short'), ...same, touched: true });
     app.refresh();
   }).el;
 }
@@ -83,11 +85,12 @@ function carePick(app: App): HTMLElement | null {
 export const correctingNote = (ses: Session) => (ses.corrects ? h('p', { className: 'note' }, tr`Poprawiasz wcześniejszy wniosek. Nowy go zastąpi, a dni policzą się raz.${!ses.payer ? '' : ses.payer.name ? tr` Pracodawca pozostaje taki jak w poprzednim wniosku: ${ses.payer.name}.` : tr(' Pracodawca pozostaje taki jak w poprzednim wniosku.')}`) : null);
 /** Czy zasiłek brał ktoś jeszcze: dopiero „Tak” otwiera dwie części druku. */
 function relativesView(app: App, ctx: FieldContext): HTMLElement[] {
-  const ses = () => app.session!, parts = () => (['rel1', 'rel2'] as const), box = h('div', { className: 'stack' });
-  const now = ses().relatives ?? (parts().some((p) => extraStarted(ses().draft, p)) || relativesKnown(app.store.get(), careYear(ses().draft)) ? 'yes' : null);
-  const draw = (v: YesNo | null) => box.replaceChildren(...(v === 'yes' ? parts().map((id) => h('details', { className: 'card', open: extraStarted(ses().draft, id) }, h('summary', {}, titleOf(GROUP.get(id)!, false)), ...VIEWS[id](ctx))) : []));
+  const ses = () => app.session!, parts = () => (['rel1', 'rel2'] as const), box = h('div', { className: 'stack' }), known = () => relativesKnown(app.store.get(), careYear(ses().draft));
+  const now = parts().some((p) => extraStarted(ses().draft, p)) ? 'yes' : ses().relatives ?? (known() ? 'yes' : null);
+  const draw = (v: YesNo | null) => box.replaceChildren(...(v === 'yes' ? parts().map((id) => h('details', { className: 'card', open: extraStarted(ses().draft, id) }, h('summary', {}, titleOf(GROUP.get(id)!, false)), ...VIEWS[id](ctx)))
+    : v === 'no' && known() ? [h('p', { className: 'note' }, tr('W dopisanych dniach jest zasiłek innego krewnego z tego roku. Liczy się do limitu i druk zapyta o tę osobę. Jeśli to pomyłka, popraw wpis: '), link(tr('Dni opieki'), '#/dni/dopisane'))] : []));
   draw(now);
-  return [choice(questionTitle('krewni'), [['yes', tr('Tak')], ['no', tr('Nie')]], now, (v) => {
+  return [choice(questionTitle('krewni', false, careYear(ses().draft)), [['yes', tr('Tak')], ['no', tr('Nie')]], now, (v) => {
     if (v === 'no' && parts().some((p) => extraStarted(ses().draft, p))) app.setDraft({ extra: parts().reduce(clearExtra, ses().draft).extra });
     app.setSession({ ...ses(), touched: true, relatives: v }); draw(v);
   }, null, 'relatives').el, box];
@@ -122,6 +125,7 @@ export function stepForm(app: App, step: Ask): HTMLElement {
   ctx.live(() => { reset.hidden = !unfinished(app.session); });
   const noDays = () => step === 'dni' && check(app).warnings.some((w) => w.code === 'period-missing');
   const where = h('div', {}), count = () => where.replaceChildren(progress(app, step));
+  const jump = long && step !== 'dni' ? h('p', { className: 'skip-all' }, link(tr('Przejdź od razu do druku'), hashOf({ page: 'step', step: PRINT })), h('small', {}, tr(' Brakujące pola uzupełnisz na nim.'))) : null;
   const mark = () => {
     const c = check(app), tried = app.session!.tried.includes(step);
     if (step === 'dni') {
@@ -134,6 +138,8 @@ export function stepForm(app: App, step: Ask): HTMLElement {
     const special = step === 'powod' && !!app.session!.special, skip = special || unanswered(app, step);
     go.textContent = special ? tr('To jednak zwykły zasiłek, dalej') : skip ? tr('Pomiń na razie') : tr('Dalej');
     go.classList.toggle('primary', !skip);
+    // Tego wniosku strona nie wypełni, więc nie prowadzimy na skróty do zwykłego druku.
+    if (jump) jump.hidden = special;
   };
   const back = prevStep(app.store.get(), ses, step);
   // Bez dat pierwsze kliknięcie tylko o nich przypomina, a drugie przechodzi dalej.
@@ -144,12 +150,12 @@ export function stepForm(app: App, step: Ask): HTMLElement {
     app.go(nextStep(app.store.get(), app.session!, step));
   }, 'btn primary big next');
   root.append(where, box, extra, h('div', { className: 'actions between' }, back ? link(tr('Wstecz'), hashOf(back), 'btn') : h('span'), go));
-  root.append(h('div', { className: 'actions between after' }, reset, long && step !== 'dni' ? h('p', { className: 'skip-all' }, link(tr('Przejdź od razu do druku'), hashOf({ page: 'step', step: PRINT })), h('small', {}, tr(' Brakujące pola uzupełnisz na nim.'))) : null));
+  root.append(h('div', { className: 'actions between after' }, reset, jump));
   count(); app.live(mark); mark();
   root.addEventListener('focusout', () => afterPress(mark));
   return root;
 }
 export function renderStep(root: HTMLElement, app: App, step: Ask) {
   const kin = app.session!.draft.kind === 'relative', lead = (kin && KIN_LEAD[step]) || TEXT[step].lead;
-  root.append(h('div', { className: 'narrow' }, h('h1', {}, questionTitle(step, kin)), correctingNote(app.session!), lead ? h('p', { className: 'lead' }, lead) : null, stepForm(app, step)));
+  root.append(h('div', { className: 'narrow' }, h('h1', {}, questionTitle(step, kin, careYear(app.session!.draft))), correctingNote(app.session!), lead ? h('p', { className: 'lead' }, lead) : null, stepForm(app, step)));
 }

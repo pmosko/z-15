@@ -22,6 +22,9 @@ test.each(LANGS.map(([l]) => l))('treść %s: komplet, do 60 słów, liczby ze s
   for (const a of raw.matchAll(/\ba: '([^\n]*?)', find/g)) expect(a[1]).not.toMatch(/\b(60|30|14) (dni|days|днів|дні)|\b(14|8|18) (lat|years|років)/);
   if (l !== 'pl') { const pl = await loadHelp('pl'); for (const id of ids) { expect(words[id]!.a, id).not.toBe(pl[id]!.a); expect(words[id]!.q, id).not.toBe(pl[id]!.q); } }
 });
+test('ukraińskie odpowiedzi nazywają pokrewieństwo tak jak lista na stronie', async () => {
+  const { default: uk } = await import('../../src/i18n/uk'), a = (await loadHelp('uk')).pasierb!.a; for (const r of ['pasierb', 'pasierbica']) expect(a).toContain(`«${uk[r]}»`);
+});
 test('angielskie odpowiedzi nazywają przyciski tak jak strona', async () => {
   const { default: en } = await import('../../src/i18n/en'), names = new Set(Object.values(en).map((x) => x.toLowerCase()));
   for (const [id, w] of Object.entries(await loadHelp('en'))) for (const [, name] of w.a.matchAll(/“([^”]+)”/g)) expect(names.has(name!.toLowerCase()), `${id}: ${name}`).toBe(true);

@@ -21,6 +21,8 @@ Is your child ill and HR waiting for the application? This website fills in the 
 - **Three languages.** Polish, English and Ukrainian. The PDF is always the official Polish form.
 - **Offline and on the phone.** After the first visit it works without the internet.
 
+![A question from the guide: can anyone at home look after the child](docs/obrazy/kreator-en.png)
+
 ![The form with the child’s details open for editing](docs/obrazy/druk-en.png)
 
 ## Where is my data

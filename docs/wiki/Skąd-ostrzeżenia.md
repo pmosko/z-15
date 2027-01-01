@@ -11,11 +11,11 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | Limit …: … mieści się w limicie, … ponad. | dni rodziny przekraczają roczny limit | art. 33 ustawy zasiłkowej | `limit` |
 | Zdrowe dziecko od 8 lat bez orzeczenia nie daje prawa do zasiłku | zdrowe dziecko od 8 lat bez orzeczenia | art. 32 ust. 1 | `no-basis` |
 | … dziecko kończy …. | w trakcie opieki dziecko kończy wiek, od którego zmieniają się zasady | art. 32 ust. 1, art. 112 Kodeksu cywilnego | `birthday` |
-| Odpowiedź o wspólnym gospodarstwie jest inna niż w danych dziecka. | odpowiedź o wspólnym gospodarstwie nie pasuje do wieku lub danych dziecka | art. 32 ust. 2 | `shared-household` |
+| Odpowiedź o wspólnym gospodarstwie jest inna niż w danych dziecka. | odpowiedź o wspólnym gospodarstwie nie pasuje do wieku lub danych dziecka albo inna chora osoba z Tobą nie mieszka | art. 32 ust. 2 | `shared-household` |
 | Za dni, w które opiekę może zapewnić domownik, zasiłek może nie przysługiwać. | domownik może zapewnić opiekę, więc zasiłek za te dni może nie przysługiwać | art. 34 | `household-risk` |
 | Przy chorym dziecku do 2 lat obecność domownika nie odbiera prawa do zasiłku. | jak wyżej, ale dziecko jest chore i nie ma 2 lat, więc nie wpływa to na prawo do zasiłku | art. 34 | `household-under-2` |
 | W historii drugi rodzic ma zasiłek za ten sam dzień. | oboje rodzice mają zasiłek za ten sam dzień na to samo dziecko | strona ZUS o zasiłku opiekuńczym | `same-day-both` |
-| Drugi rodzic ma w tych dniach zasiłek na inną osobę. | drugi rodzic ma w tych dniach zasiłek na inne dziecko | brak jasnej reguły, dlatego tylko informacja | `parents-other-child` |
+| Drugi rodzic ma w tych dniach zasiłek na inną osobę. | drugi rodzic ma w tych dniach zasiłek na inną osobę | brak jasnej reguły, dlatego tylko informacja | `parents-other-child` |
 | Termin na zasiłek za te dni mija …. | do końca 6 miesięcy na złożenie wniosku zostało mniej niż 30 dni | art. 67 ust. 1 | `claim-soon` |
 | To dziecko nie ma jeszcze 18 lat. | przez „Ktoś inny z rodziny” wpisano niepełnoletnie dziecko | art. 32 ust. 1 pkt 2 i 2a | `relative-child` |
 | Termin na zasiłek za te dni minął … | 6 miesięcy już minęło | art. 67 ust. 1 | `claim-late` |
@@ -27,7 +27,7 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | Nie podano dni opieki. | nie podano dni opieki | druk, strona 2 | `period-missing` |
 | Okres opieki zawiera pustą lub niemożliwą datę. | data jest pusta albo niemożliwa | druk | `date-invalid` |
 | Koniec opieki jest przed początkiem. | koniec opieki jest przed początkiem | druk | `date-order` |
-| Część dni jest już w innym wniosku na tę samą osobę | część dni jest już w innym wniosku na to dziecko | dni liczą się raz | `overlap` |
+| Część dni jest już w innym wniosku na tę samą osobę | część dni jest już w innym wniosku na tę samą osobę | dni liczą się raz | `overlap` |
 | Okres zaczyna się zaraz po poprzednim. | okres zaczyna się zaraz po poprzednim, więc nowy wniosek może być zbędny | strona ZUS | `adjacent` |
 | Okres przechodzi przez Nowy Rok. | okres przechodzi przez Nowy Rok | art. 33 ust. 1, limit na rok kalendarzowy | `year-crossing` |
 | Data wniosku jest wcześniejsza niż początek opieki. | data wniosku jest w przyszłości albo przed początkiem opieki | druk, strona 5 | `sign-date` |
@@ -46,7 +46,7 @@ Numery artykułów bez nazwy odnoszą się do [ustawy zasiłkowej](https://api.s
 | W historii są dni drugiego rodzica po dacie wniosku | drugi rodzic ma dni po dacie wniosku, które nie trafią na druk | druk pyta o zasiłek już otrzymany | `parent-pending` |
 | W historii są dni drugiego rodzica, którego nie ma już w danych. | w historii są dni osoby, której nie ma już w danych | porównanie z historią | `parent-orphan` |
 | W danych nie zaznaczono, czy masz małżonka. | nie wiadomo, czy jest małżonek | druk, strona 4 | `spouse-unanswered` |
-| Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4. | małżonek nie jest rodzicem dziecka, więc druk wymaga jego danych | druk, strona 4 | `spouse-not-parent` |
+| Małżonek nie jest rodzicem tego dziecka, więc druk wymaga jego danych na stronie 4. | małżonek nie jest rodzicem dziecka albo opiekujesz się kimś innym niż dziecko, więc druk wymaga jego danych | druk, strona 4 | `spouse-not-parent` |
 | Zasiłek brał też inny członek rodziny. | zasiłek brał też inny członek rodziny | druk, strony 4 i 5 | `other-relative` |
 | Zaznaczono zasiłek u poprzedniego pracodawcy, ale nie podano liczby dni. | był zasiłek u poprzedniego pracodawcy, ale nie podano dni | druk, strona 3 | `previous-payer-days` |
 | Masz innego pracodawcę niż w … r. | pracodawca jest inny niż w zeszłym roku | druk pyta tylko o bieżący rok | `payer-january` |

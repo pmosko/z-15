@@ -17,4 +17,4 @@ body:
     attributes:
       label: Wersja i ekran
       description: Wersja jest na dole strony.
-      placeholder: v1.6.1, Dni opieki
+      placeholder: np. wersja ze stopki, Dni opieki

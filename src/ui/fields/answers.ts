@@ -51,10 +51,11 @@ export const sharedView: FieldView = (c) => {
 };
 export const payerChangeView: FieldView = (c) => {
   const days = h('div');
-  const q = choice(tr('Czy w tym roku była zmiana pracodawcy (płatnika składek)?'), [['unchanged', tr('Nie było')], ['no', tr('Była, bez zasiłku')], ['yes', tr('Była, z zasiłkiem')]], null, (v) => c.app.setDraft({ payerChange: v, previousPayerDays: null }),
+  const ask = (y: number) => tr`Czy w ${y} r. była zmiana pracodawcy (płatnika składek)?`, q = choice(ask(careYear(draftOf(c))), [['unchanged', tr('Nie było')], ['no', tr('Była, bez zasiłku')], ['yes', tr('Była, z zasiłkiem')]], null, (v) => c.app.setDraft({ payerChange: v, previousPayerDays: null }),
     h('small', {}, tr('NIE na druku znaczy: pracodawca się zmienił, ale u poprzedniego nie było zasiłku.')), 'decl.payer', { ...SUGGESTED, given: () => draftOf(c).payerChange !== null, act: () => c.app.setDraft({ payerChange: null, previousPayerDays: null }) });
   c.live(() => {
     const { d } = resolved(c), own = draftOf(c).previousPayerDays;
+    q.el.querySelector('legend')!.textContent = ask(careYear(d));
     q.set(d.payerChange);
     toggleDays(days, d.payerChange === 'yes', () => daysInputs(d.previousPayerDays ?? zeroDays(), (v) => c.app.setDraft({ previousPayerDays: v }), tr('Poprzedni pracodawca'), 'decl.payer'), JSON.stringify(own === null ? d.previousPayerDays : 'własne'));
   });

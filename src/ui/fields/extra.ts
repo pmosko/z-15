@@ -56,7 +56,7 @@ export const spouseView: FieldView = (c) => {
     if (shown === 'known') return [h('p', { className: 'muted' }, tr('Przy opiece nad kimś innym niż dziecko druk zawsze pyta o małżonka. Imię i numery bierzemy z Danych.')), ...spouseCare(c)];
     if (shown !== 'stranger' && shown !== 'cared') return [];
     const daysBox = h('div', {}, days(c, 'spouse'), COUNTED()), show = () => { daysBox.hidden = extraReceived(draftOf(c)) !== 'yes'; };
-    const q = choice(tr('Czy małżonek dostał w tym roku zasiłek opiekuńczy?'), YES_NO, extraReceived(draftOf(c)), (v) => { change(c, (d) => setExtraReceived(d, v)); if (v === 'no') daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); }, null, 'spouse.received', { act: () => { change(c, (d) => setExtraReceived(d, null)); daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); } });
+    const q = choice(tr`Czy małżonek dostał w ${careYear(draftOf(c))} r. zasiłek opiekuńczy?`, YES_NO, extraReceived(draftOf(c)), (v) => { change(c, (d) => setExtraReceived(d, v)); if (v === 'no') daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); }, null, 'spouse.received', { act: () => { change(c, (d) => setExtraReceived(d, null)); daysBox.replaceChildren(days(c, 'spouse'), COUNTED()); show(); } });
     show();
     if (shown === 'cared') return [h('p', { className: 'muted' }, tr('To małżonkiem się opiekujesz, więc imię i numery przepisujemy z danych osoby pod opieką.')), q.el, daysBox];
     return [h('p', { className: 'muted' }, tr('Druk pyta o małżonka także wtedy, gdy nie jest rodzicem dziecka, bo limit dni jest wspólny dla całej rodziny.')), who(c, 'spouse'), q.el, daysBox];
@@ -88,7 +88,7 @@ const removable = (part: 'rel1' | 'rel2', make: FieldView): FieldView => (c) => 
   return [box, wipe];
 };
 export const rel1View = removable('rel1', (c) => [
-  h('p', { className: 'lead' }, !c.data && draftOf(c).kind === 'relative' ? tr('Wypełnij, gdy ktoś inny z rodziny (nie małżonek) dostał w tym roku zasiłek za opiekę nad tą samą osobą.') : tr('Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w tym roku zasiłek za opiekę nad tym samym dzieckiem.')), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
+  h('p', { className: 'lead' }, !c.data && draftOf(c).kind === 'relative' ? tr`Wypełnij, gdy ktoś inny z rodziny (nie małżonek) dostał w ${careYear(draftOf(c))} r. zasiłek za opiekę nad tą samą osobą.` : tr`Wypełnij, gdy ktoś inny z rodziny (nie drugi rodzic ani małżonek) dostał w ${careYear(draftOf(c))} r. zasiłek za opiekę nad tym samym dzieckiem.`), who(c, 'rel1'), number(c, tr('Dni zasiłku'), 'rel1.days', null), h('p', { className: 'muted' }, tr('Te dni od razu wliczają się do wspólnego limitu rodziny.'))]);
 export const rel2View = removable('rel2', (c) => [
-  h('p', { className: 'lead' }, tr('Wypełnij, gdy ktoś inny z rodziny dostał w tym roku zasiłek za opiekę nad innym dzieckiem albo innym chorym członkiem rodziny.')), who(c, 'rel2'), days(c, 'rel2'),
+  h('p', { className: 'lead' }, tr`Wypełnij, gdy ktoś inny z rodziny dostał w ${careYear(draftOf(c))} r. zasiłek za opiekę nad innym dzieckiem albo innym chorym członkiem rodziny.`), who(c, 'rel2'), days(c, 'rel2'),
   h('div', { className: 'grid' }, text(c, tr('Kto się opiekował?'), 'rel2.caregiverRelation', { hint: tr('Kim jest dla Ciebie, np. babcia') }), text(c, tr('Kim się opiekował?'), 'rel2.caredRelation', { hint: tr('Kim jest dla Ciebie, np. syn') })), COUNTED()]);

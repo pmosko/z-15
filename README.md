@@ -21,6 +21,8 @@ Dziecko chore, a kadry czekają na wniosek? Ta strona wypełnia druk ZUS **Z-15*
 - **Trzy języki.** Polski, angielski i ukraiński. Druk zostaje po polsku.
 - **Offline i na telefonie.** Po pierwszym otwarciu działa bez internetu.
 
+![Pytanie kreatora: czy ktoś w domu może się zająć dzieckiem](docs/obrazy/kreator.png)
+
 ![Druk z otwartym okienkiem edycji dziecka](docs/obrazy/druk.png)
 
 ## Gdzie są moje dane
@@ -43,8 +45,8 @@ npm run dev      # podgląd
 npm run check    # typy, testy, strażnicy, budowanie, testy w przeglądarce
 ```
 
-- [Projekt aplikacji](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md), [inne osoby z rodziny](docs/superpowers/specs/2027-01-01-inni-bliscy-design.md), [kreator](docs/superpowers/specs/2027-01-01-kreator-design.md)
-- [Scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
+- Jak działa teraz: [scenariusze](docs/scenariusze.md) i [testy ręczne](docs/testy-reczne.md)
+- Projekty z kolejnych etapów, z decyzjami z ich daty: [pierwsza wersja](docs/superpowers/specs/2026-12-30-z15-generator-design.md), [profile i języki](docs/superpowers/specs/2026-12-31-profile-jezyki-design.md), [inne osoby z rodziny](docs/superpowers/specs/2027-01-01-inni-bliscy-design.md), [kreator](docs/superpowers/specs/2027-01-01-kreator-design.md)
 - [Hosting](docs/hosting.md)
 - [Lista zmian](CHANGELOG.md)
 - [Wiki](https://github.com/pmosko/z-15/wiki): jak liczymy dni, skąd ostrzeżenia, co z danymi, jak pomóc

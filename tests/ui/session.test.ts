@@ -59,3 +59,7 @@ test('H-50 zapis z numerami kroków sprzed 1.7 otwiera to samo miejsce', () => {
   const old = { ...sessionFor(draft(), 'first'), step: 3, tried: [1, 2, 99] }, box = { getItem: () => JSON.stringify(old) } as unknown as Storage;
   expect(loadSession(box)).toMatchObject({ step: 'ty', tried: ['dni', 'dziecko'] });
 });
+test('inny rok nie dziedziczy odpowiedzi o krewnych', () => {
+  const s = baseState(), on = (from: string) => ({ ...sessionFor(draft({ periods: [period(from)] }), 'first'), year: 2026, relatives: 'no' as const, special: true });
+  expect(settle(s, on('2026-12-29'), '2027-01-07').session.relatives).toBe('no'); expect(settle(s, on('2027-01-05'), '2027-01-07').session.relatives).toBeUndefined();
+});
